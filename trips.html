@@ -23,12 +23,12 @@
     <h1>Мои поездки</h1>
     <p>Брони, предоплаты и отзывы. Предоплата равна комиссии Stayra, остаток вы платите хозяину напрямую.</p>
   </div>
-  <div class="tabs" role="tablist" aria-label="Статус поездок" id="trip-tabs">
-    <button class="tab is-active" role="tab" data-tab="upcoming" aria-selected="true">Предстоящие <span class="count" data-count="upcoming">0</span></button>
-    <button class="tab" role="tab" data-tab="completed" aria-selected="false">Завершённые <span class="count" data-count="completed">0</span></button>
-    <button class="tab" role="tab" data-tab="cancelled" aria-selected="false">Отменённые <span class="count" data-count="cancelled">0</span></button>
-  </div>
-  <div id="trip-list" class="trip-list" role="tabpanel" aria-live="polite"></div>
+  <div class="trip-tabs-wrap"><div class="tabs" role="tablist" aria-label="Статус поездок" id="trip-tabs">
+    <button class="tab is-active" role="tab" id="trip-tab-upcoming" data-tab="upcoming" aria-selected="true" aria-controls="trip-list" tabindex="0">Предстоящие <span class="count" data-count="upcoming">0</span></button>
+    <button class="tab" role="tab" id="trip-tab-completed" data-tab="completed" aria-selected="false" aria-controls="trip-list" tabindex="-1">Завершённые <span class="count" data-count="completed">0</span></button>
+    <button class="tab" role="tab" id="trip-tab-cancelled" data-tab="cancelled" aria-selected="false" aria-controls="trip-list" tabindex="-1">Отменённые <span class="count" data-count="cancelled">0</span></button>
+  </div></div>
+  <div id="trip-list" class="trip-list" role="tabpanel" aria-live="polite" aria-labelledby="trip-tab-upcoming" tabindex="0"></div>
   <p class="muted" style="margin-top:24px;font-size:13px">Демо-данные. Отзывы сохраняются в этом браузере. <a href="#" id="reset-demo">Сбросить отзывы</a></p>
 </div></main>
 
@@ -107,6 +107,52 @@
   <div class="demo-note"><strong>Демо-прототип</strong><p style="margin-top:8px">Данные вымышленные и хранятся в браузере. Реальные данные и бэкенд подключим позже.</p></div>
 </div></footer>
 <script src="js/app.js"></script>
+<style>
+/* UI 16.12.2026: вкладки «Поездок» на узком экране — прокрутка внутри полосы, без скролла страницы */
+.trip-tabs-wrap{max-width:100%;min-width:0}
+#trip-tabs{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+#trip-tabs .tab{flex:none;scroll-margin-inline:8px}
+#trip-list:focus{outline:none}
+#trip-list:focus-visible{outline:3px solid rgba(184,90,56,.45);outline-offset:2px;border-radius:var(--r-card)}
+</style>
 <script src="js/trips.js"></script>
+<script>
+/* UI 16.12.2026: вкладки «Поездок» — стрелки влево/вправо, Home/End, roving tabindex,
+   активная вкладка прокручивается в видимую область полосы вкладок. */
+(function(){
+  var list=document.getElementById('trip-tabs'), panel=document.getElementById('trip-list');
+  if(!list||!panel) return;
+  var tabs=[].slice.call(list.querySelectorAll('[role=tab]'));
+  function active(){ for(var i=0;i<tabs.length;i++) if(tabs[i].getAttribute('aria-selected')==='true') return tabs[i]; return tabs[0]; }
+  function reveal(t){
+    if(!t) return;
+    var lr=list.getBoundingClientRect(), tr=t.getBoundingClientRect(), pad=8;
+    if(tr.left<lr.left+pad) list.scrollLeft-= (lr.left+pad-tr.left);
+    else if(tr.right>lr.right-pad) list.scrollLeft+= (tr.right-(lr.right-pad));
+  }
+  function sync(scroll){
+    var a=active();
+    tabs.forEach(function(t){ t.tabIndex = t===a ? 0 : -1; });
+    if(a&&a.id) panel.setAttribute('aria-labelledby',a.id);
+    if(scroll) reveal(a);
+  }
+  list.addEventListener('keydown',function(e){
+    var i=tabs.indexOf(document.activeElement); if(i<0) return;
+    var n=null;
+    if(e.key==='ArrowRight') n=(i+1)%tabs.length;
+    else if(e.key==='ArrowLeft') n=(i-1+tabs.length)%tabs.length;
+    else if(e.key==='Home') n=0;
+    else if(e.key==='End') n=tabs.length-1;
+    if(n===null) return;
+    e.preventDefault(); tabs[n].focus(); tabs[n].click();
+  });
+  new MutationObserver(function(){ sync(true); }).observe(list,{attributes:true,subtree:true,attributeFilter:['aria-selected']});
+  window.addEventListener('resize',function(){ reveal(active()); });
+  sync(false);
+  requestAnimationFrame(function(){ reveal(active()); });
+})();
+</script>
+<link rel="stylesheet" href="css/motion.css">
+<script src="js/motion.js"></script>
 </body>
 </html>
