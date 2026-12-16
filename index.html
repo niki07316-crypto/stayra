@@ -1,57 +1,2401 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stayra — посуточная аренда квартир и домов</title>
-<meta name="description" content="Найдите квартиру или дом на сутки и дольше в нужном городе. Смотрите цену за ночь, фото, правила и отзывы, а детали согласуйте с хозяином.">
-<meta property="og:title" content="Stayra — посуточная аренда квартир и домов">
-<meta property="og:description" content="Найдите квартиру или дом на сутки и дольше в нужном городе. Смотрите цену за ночь, фото, правила и отзывы, а детали согласуйте с хозяином.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stayra — Посуточная аренда квартир, домов и апартаментов напрямую</title>
+  <meta name="description" content="Бронируйте проверенные квартиры, апартаменты, дома и шале посуточно по всей России. Интерактивная карта, честные цены без скрытых сборов, гарантия заселения и кэшбэк до 10%." />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Leaflet Interactive Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#FFF1F2',
+              100: '#FFE4E6',
+              200: '#FECDD3',
+              500: '#FF385C',
+              600: '#E31C5F',
+              700: '#C81E51',
+            },
+            slateWarm: {
+              50: '#F8FAFC',
+              100: '#F1F5F9',
+              800: '#1E293B',
+              900: '#0F172A',
+            }
+          },
+          boxShadow: {
+            'search': '0 18px 40px -10px rgba(15, 23, 42, 0.18), 0 4px 14px -2px rgba(15, 23, 42, 0.08)',
+            'card': '0 4px 20px -2px rgba(15, 23, 42, 0.05)',
+            'card-hover': '0 20px 36px -8px rgba(15, 23, 42, 0.13)',
+            'float': '0 12px 28px -4px rgba(15, 23, 42, 0.25)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    html { scroll-behavior: smooth; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up { animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    /* Custom Leaflet Price Pins (Airbnb / Sutochno style) */
+    .stayra-pin {
+      background: #ffffff;
+      color: #0f172a;
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 9999px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+      border: 1.5px solid rgba(15, 23, 42, 0.08);
+      white-space: nowrap;
+      transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .stayra-pin:hover,
+    .stayra-pin.is-active {
+      background: #FF385C;
+      color: #ffffff;
+      border-color: #FF385C;
+      transform: scale(1.1);
+      z-index: 999 !important;
+    }
+    .leaflet-div-icon {
+      background: transparent !important;
+      border: none !important;
+    }
+    .leaflet-popup-content-wrapper {
+      border-radius: 20px !important;
+      padding: 0 !important;
+      overflow: hidden;
+      box-shadow: 0 18px 36px -8px rgba(15, 23, 42, 0.25) !important;
+    }
+    .leaflet-popup-content {
+      margin: 0 !important;
+      width: 250px !important;
+    }
+
+    /* Range slider accent */
+    input[type="range"] {
+      accent-color: #FF385C;
+    }
+  </style>
 </head>
-<body>
-<header class="site-header"><div class="container">
-  <a class="logo" href="index.html" aria-label="Stayra — на главную"><span class="logo-mark">S</span>Stayra</a>
-  <nav class="main-nav" aria-label="Основная навигация">
-    <a href="search.html">Поиск</a>
-    <a href="cities.html">Города</a>
-    <a href="trips.html">Поездки</a>
-    <a href="cabinet.html">Кабинет хозяина</a>
-  </nav></div></header>
-<main class="page-main"><div class="container">
-  <section class="hero">
-    <span class="chip chip-terra">Демо-прототип</span>
-    <h1>Жильё на сутки и надолго</h1>
-    <p>Гость вносит предоплату, равную комиссии Stayra. Остальное платит хозяину напрямую. Комиссия зависит от тарифа: Старт 10% (1 объект), Дом 8% (от 3 объектов или «Проверено»), Сеть 7% (от 10 объектов).</p>
-    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px"><a class="btn" href="cities.html">Выбрать город</a><a class="btn btn-ghost" href="cabinet.html#tariff">Тарифы хозяев</a></div>
-  </section>
-  <h2 style="margin:12px 0 16px">Экраны</h2>
-  <div class="screens">
-    <a class="card screen" href="listing.html?id=l1&from=2027-01-04&to=2027-01-08&guests=2"><span class="ico">🧾</span><h3>Путь бронирования</h3><p class="muted">Карточка жилья, запрос на бронь с расчётом «предоплата = комиссия», статус брони. Экран дня 1.</p><span class="chip chip-terra">путь брони</span></a>
-    <a class="card screen" href="cabinet.html"><span class="ico">🏠</span><h3>Кабинет хозяина</h3><p class="muted">Объекты, брони, календарь, сообщения и тариф. Фильтр «Только мои» по имени хозяина.</p><span class="chip chip-terra">cabinet.html</span></a>
-    <a class="card screen" href="trips.html"><span class="ico">🧳</span><h3>Поездки</h3><p class="muted">Предстоящие, завершённые и отменённые поездки. Форма отзыва после выезда.</p><span class="chip chip-terra">trips.html</span></a>
-    <a class="card screen" href="cities.html"><span class="ico">🌆</span><h3>Города</h3><p class="muted">Фото-карточки городов с числом объектов, ценой «от» и поиском по названию.</p><span class="chip chip-terra">cities.html</span></a>
-    <a class="card screen" href="search.html"><span class="ico">🔍</span><h3>Поиск</h3><p class="muted">Заглушка: демо-карточки для брони. Выдача и карта после первой недели.</p><span class="chip">search.html</span></a>
+<body class="bg-slateWarm-50 text-slate-900 font-sans antialiased selection:bg-brand-500 selection:text-white pb-20 md:pb-0">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- TOP PROMO BAR -->
+  <div id="promo-banner" class="bg-slate-900 text-white text-xs sm:text-sm py-2 px-4 relative z-40">
+    <div class="max-w-7xl mx-auto flex items-center justify-center gap-2 sm:gap-3 text-center pr-6">
+      <span class="px-2 py-0.5 rounded-full bg-brand-500 text-[10px] font-bold uppercase tracking-wider shrink-0">Промо</span>
+      <span class="text-slate-200 truncate sm:whitespace-normal">
+        Скидка <strong class="text-white">10% на первую бронь</strong> по промокоду
+        <button onclick="copyPromoCode()" class="underline decoration-brand-500 decoration-2 font-bold text-white hover:text-brand-200 ml-1">STAYRA10</button>
+      </span>
+      <button onclick="document.getElementById('promo-banner').remove()" aria-label="Скрыть" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1">
+        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
   </div>
-</div></main>
-<style>
-.hero{padding:48px 0 36px;display:flex;flex-direction:column;gap:14px;align-items:flex-start;max-width:760px}
-.hero p{font-size:18px;color:var(--muted)}
-.screens{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
-.screen{padding:24px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;color:var(--ink);transition:transform .25s,box-shadow .25s}
-.screen:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg);text-decoration:none}
-.screen .ico{width:52px;height:52px;border-radius:var(--r-sm);background:var(--terra-soft);display:grid;place-items:center;font-size:26px}
-.screen .chip{margin-top:auto}
-</style>
-<footer class="site-footer"><div class="container">
-  <div><strong>Stayra</strong><p class="demo-note" style="margin-top:8px">Жильё по всей России: квартиры, дома, комнаты, отели и хостелы. Гость вносит предоплату, равную комиссии площадки, остальное платит хозяину при заезде. Сбора с гостя сверху нет.</p></div>
-  <div><strong>Тарифы хозяев</strong><ul><li>Старт · 10% · 1 объект</li><li>Дом · 8% · от 3 объектов или «Проверено»</li><li>Сеть · 7% · от 10 объектов</li></ul></div>
-  <div><strong>Разделы</strong><ul><li><a href="search.html">Поиск</a></li><li><a href="cities.html">Города</a></li><li><a href="trips.html">Поездки</a></li><li><a href="cabinet.html">Кабинет хозяина</a></li></ul></div>
-  <div class="demo-note"><strong>Демо-прототип</strong><p style="margin-top:8px">Данные вымышленные и хранятся в браузере. Реальные данные и бэкенд подключим позже.</p></div>
-</div></footer>
-<script src="js/app.js"></script>
+
+  <!-- 1. STICKY HEADER -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 transition-all">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+
+      <!-- Logo -->
+      <a href="index.html" class="flex items-center gap-2.5 group focus:outline-none shrink-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-brand-500 flex items-center justify-center text-white shadow-md shadow-brand-500/25 group-hover:scale-105 transition-transform">
+          <i data-lucide="home" class="w-5 h-5 stroke-[2.5]"></i>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-slate-900 leading-none">
+            stayra<span class="text-brand-500">.ru</span>
+          </span>
+          <span class="text-[10px] font-semibold text-slate-400 tracking-wider uppercase hidden sm:block mt-0.5">
+            Посуточная аренда
+          </span>
+        </div>
+      </a>
+
+      <!-- Center Navigation -->
+      <nav class="hidden xl:flex items-center gap-6 text-sm font-medium text-slate-600">
+        <a href="#destinations" class="hover:text-brand-500 transition-colors">Направления</a>
+        <a href="#catalog" class="hover:text-brand-500 transition-colors">Жильё</a>
+        <a href="cities.html" class="hover:text-brand-500 transition-colors">Все города</a>
+        <a href="trips.html" class="hover:text-brand-500 transition-colors">Мои поездки</a>
+        <a href="#host-calc" class="hover:text-brand-500 transition-colors">Калькулятор хозяина</a>
+        <a href="#faq" class="hover:text-brand-500 transition-colors">Вопросы</a>
+      </nav>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <!-- Host CTA -->
+        <button onclick="openModal('host-modal')" class="hidden md:inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-semibold text-slate-800 hover:bg-slate-100 border border-slate-200/90 transition-all">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-brand-500"></i>
+          <span>Сдать жильё</span>
+        </button>
+
+        <!-- Currency Switcher -->
+        <button onclick="toggleCurrency()" id="currency-btn" title="Переключить валюту" class="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-colors">
+          <i data-lucide="globe" class="w-4 h-4 text-slate-500"></i>
+          <span id="currency-label">RUB · ₽</span>
+        </button>
+
+        <!-- Favorites Button -->
+        <button onclick="toggleFavoritesFilter()" id="header-fav-btn" title="Избранное" class="relative p-2.5 rounded-full text-slate-700 hover:bg-slate-100 transition-colors">
+          <i data-lucide="heart" class="w-5 h-5"></i>
+          <span id="fav-badge" class="hidden absolute top-1 right-1 w-4 h-4 rounded-full bg-brand-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+
+        <!-- Profile & Ecosystem Dropdown -->
+        <div class="relative" id="profile-menu-wrap">
+          <button onclick="toggleProfileMenu()" class="flex items-center gap-2.5 pl-3 pr-2 py-1.5 rounded-full border border-slate-200 bg-white hover:shadow-md transition-all">
+            <i data-lucide="menu" class="w-4 h-4 text-slate-600"></i>
+            <div class="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center">
+              <i data-lucide="user" class="w-4 h-4"></i>
+            </div>
+          </button>
+
+          <div id="profile-dropdown" class="hidden absolute right-0 top-full mt-2.5 w-64 bg-white rounded-2xl shadow-xl border border-slate-200/80 py-2 z-50">
+            <div class="px-4 py-2.5 border-b border-slate-100">
+              <p class="text-xs font-bold uppercase tracking-wider text-brand-500">Аккаунт Stayra</p>
+              <p class="text-xs text-slate-500 mt-0.5">Бонусный кэшбэк до 10%</p>
+            </div>
+            <button onclick="toggleProfileMenu(); openModal('auth-modal')" class="w-full text-left px-4 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-50 flex items-center gap-2.5">
+              <i data-lucide="log-in" class="w-4 h-4 text-brand-500"></i> Войти или зарегистрироваться
+            </button>
+            <div class="my-1 border-t border-slate-100"></div>
+            <a href="trips.html" class="px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
+              <i data-lucide="luggage" class="w-4 h-4 text-slate-400"></i> Мои поездки
+            </a>
+            <a href="search.html" class="px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400"></i> Расширенный поиск
+            </a>
+            <a href="cities.html" class="px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
+              <i data-lucide="building" class="w-4 h-4 text-slate-400"></i> Каталог городов
+            </a>
+            <a href="cabinet.html" class="px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
+              <i data-lucide="layout-dashboard" class="w-4 h-4 text-slate-400"></i> Кабинет хозяина
+            </a>
+            <div class="my-1 border-t border-slate-100"></div>
+            <button onclick="toggleProfileMenu(); openModal('host-modal')" class="w-full text-left px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
+              <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-600"></i> Разместить жильё
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. HERO SECTION WITH FLOATING SEARCH CAPSULE -->
+  <section class="relative overflow-visible">
+    <div class="relative min-h-[540px] sm:min-h-[590px] flex items-center">
+      <div class="absolute inset-0 overflow-hidden">
+        <img
+          src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=2000&q=85"
+          onerror="this.src='https://placehold.co/1920x900/1e293b/ffffff?text=Stayra+Premium+Stays'"
+          alt="Панорамный дом для отдыха"
+          class="w-full h-full object-cover object-center scale-105"
+        />
+        <div class="absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-900/55 to-slateWarm-50"></div>
+        <div class="absolute inset-0 bg-gradient-to-r from-slate-950/65 via-transparent to-slate-950/35"></div>
+      </div>
+
+      <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full pt-10 pb-16 sm:pt-14 sm:pb-24">
+        <div class="max-w-3xl animate-fade-up">
+          <div class="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white text-xs sm:text-sm font-medium mb-5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>0 ₽ скрытых комиссий с гостя · Предоплата от 7% · Остаток при заселении</span>
+          </div>
+
+          <h1 class="font-display font-extrabold text-3xl sm:text-5xl lg:text-[54px] text-white leading-[1.1] tracking-tight mb-4 drop-shadow-sm">
+            Жильё посуточно напрямую у проверенных хозяев
+          </h1>
+          <p class="text-base sm:text-lg text-slate-200 font-normal max-w-2xl mb-8 leading-relaxed">
+            Квартиры, видовые апартаменты, загородные коттеджи и горные шале с мгновенным бронированием, безопасной оплатой и кэшбэком до 10%.
+          </p>
+        </div>
+
+        <!-- FLOATING SEARCH CAPSULE -->
+        <div class="bg-white rounded-3xl lg:rounded-full p-2.5 sm:p-3 shadow-search border border-slate-200/80 max-w-5xl animate-fade-up">
+          <form id="search-form" onsubmit="handleSearch(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-2 lg:gap-0 items-center">
+
+            <!-- City / Destination -->
+            <div class="lg:col-span-4 relative px-4 py-2.5 rounded-2xl lg:rounded-full hover:bg-slate-100/80 transition-colors cursor-pointer">
+              <label for="search-city" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">
+                Куда едем
+              </label>
+              <div class="flex items-center gap-2">
+                <i data-lucide="map-pin" class="w-4 h-4 text-brand-500 shrink-0"></i>
+                <input
+                  id="search-city"
+                  type="text"
+                  placeholder="Город, курорт, район..."
+                  class="w-full bg-transparent text-sm sm:text-base font-semibold text-slate-900 placeholder-slate-400 focus:outline-none"
+                  autocomplete="off"
+                />
+                <button type="button" onclick="clearCity()" id="clear-city-btn" class="hidden text-slate-400 hover:text-slate-600">
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <!-- City Autocomplete Popover -->
+              <div id="city-suggestions" class="hidden absolute left-0 top-full mt-3 w-80 bg-white rounded-2xl shadow-2xl border border-slate-100 p-2.5 z-30">
+                <p class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">Популярные направления</p>
+                <button type="button" onclick="selectCity('Санкт-Петербург')" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 text-sm font-medium flex items-center justify-between">
+                  <span class="flex items-center gap-2"><i data-lucide="compass" class="w-4 h-4 text-brand-500"></i> Санкт-Петербург</span>
+                  <span class="text-xs text-slate-400">от 3 400 ₽</span>
+                </button>
+                <button type="button" onclick="selectCity('Сочи')" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 text-sm font-medium flex items-center justify-between">
+                  <span class="flex items-center gap-2"><i data-lucide="sun" class="w-4 h-4 text-amber-500"></i> Сочи и Сириус</span>
+                  <span class="text-xs text-slate-400">от 3 900 ₽</span>
+                </button>
+                <button type="button" onclick="selectCity('Москва')" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 text-sm font-medium flex items-center justify-between">
+                  <span class="flex items-center gap-2"><i data-lucide="building-2" class="w-4 h-4 text-indigo-500"></i> Москва</span>
+                  <span class="text-xs text-slate-400">от 4 200 ₽</span>
+                </button>
+                <button type="button" onclick="selectCity('Казань')" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 text-sm font-medium flex items-center justify-between">
+                  <span class="flex items-center gap-2"><i data-lucide="landmark" class="w-4 h-4 text-emerald-600"></i> Казань</span>
+                  <span class="text-xs text-slate-400">от 2 900 ₽</span>
+                </button>
+                <button type="button" onclick="selectCity('Калининград')" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 text-sm font-medium flex items-center justify-between">
+                  <span class="flex items-center gap-2"><i data-lucide="anchor" class="w-4 h-4 text-sky-600"></i> Калининград</span>
+                  <span class="text-xs text-slate-400">от 3 100 ₽</span>
+                </button>
+                <button type="button" onclick="selectCity('Красная Поляна')" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 text-sm font-medium flex items-center justify-between">
+                  <span class="flex items-center gap-2"><i data-lucide="mountain-snow" class="w-4 h-4 text-slate-700"></i> Красная Поляна</span>
+                  <span class="text-xs text-slate-400">от 5 500 ₽</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Dates -->
+            <div class="lg:col-span-4 px-4 py-2.5 rounded-2xl lg:rounded-full hover:bg-slate-100/80 transition-colors lg:border-l lg:border-r border-slate-200/80">
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="checkin-date" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Заезд</label>
+                  <input id="checkin-date" type="date" onchange="onDatesChange()" class="w-full bg-transparent text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none cursor-pointer" />
+                </div>
+                <div class="border-l border-slate-200 pl-3">
+                  <label for="checkout-date" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">
+                    Выезд <span id="nights-pill" class="text-brand-500 font-extrabold ml-1">· 3 н.</span>
+                  </label>
+                  <input id="checkout-date" type="date" onchange="onDatesChange()" class="w-full bg-transparent text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none cursor-pointer" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Guests & Submit -->
+            <div class="lg:col-span-4 flex items-center justify-between pl-4 pr-1.5 py-1.5 rounded-2xl lg:rounded-full hover:bg-slate-100/60 transition-colors relative">
+              <div id="guests-trigger" onclick="toggleGuestsDropdown()" class="cursor-pointer flex-1 pr-2">
+                <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Кто едет</span>
+                <div class="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                  <i data-lucide="users" class="w-4 h-4 text-slate-400"></i>
+                  <span id="guests-summary">2 гостя</span>
+                </div>
+              </div>
+
+              <!-- Guests Counter Popover -->
+              <div id="guests-dropdown" class="hidden absolute right-0 lg:right-12 top-full mt-3 w-80 bg-white rounded-2xl shadow-2xl border border-slate-100 p-4 z-30">
+                <div class="flex items-center justify-between py-2.5 border-b border-slate-100">
+                  <div>
+                    <p class="text-sm font-semibold text-slate-900">Взрослые</p>
+                    <p class="text-xs text-slate-400">От 18 лет</p>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <button type="button" onclick="updateGuests('adults', -1)" class="w-8 h-8 rounded-full border border-slate-300 flex items-center justify-center hover:border-slate-900 text-slate-700 font-bold">−</button>
+                    <span id="adults-count" class="w-5 text-center text-sm font-bold">2</span>
+                    <button type="button" onclick="updateGuests('adults', 1)" class="w-8 h-8 rounded-full border border-slate-300 flex items-center justify-center hover:border-slate-900 text-slate-700 font-bold">+</button>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between py-2.5 border-b border-slate-100">
+                  <div>
+                    <p class="text-sm font-semibold text-slate-900">Дети</p>
+                    <p class="text-xs text-slate-400">От 0 до 17 лет</p>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <button type="button" onclick="updateGuests('children', -1)" class="w-8 h-8 rounded-full border border-slate-300 flex items-center justify-center hover:border-slate-900 text-slate-700 font-bold">−</button>
+                    <span id="children-count" class="w-5 text-center text-sm font-bold">0</span>
+                    <button type="button" onclick="updateGuests('children', 1)" class="w-8 h-8 rounded-full border border-slate-300 flex items-center justify-center hover:border-slate-900 text-slate-700 font-bold">+</button>
+                  </div>
+                </div>
+                <div class="pt-3 flex items-center justify-between">
+                  <div>
+                    <p class="text-sm font-semibold text-slate-900">С питомцем</p>
+                    <p class="text-xs text-slate-400">Показывать pet-friendly</p>
+                  </div>
+                  <input type="checkbox" id="pets-guest-toggle" onchange="syncPetToggle(this.checked)" class="w-4 h-4 accent-brand-500 rounded cursor-pointer" />
+                </div>
+              </div>
+
+              <!-- Submit CTA -->
+              <button type="submit" class="bg-gradient-to-r from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white font-bold text-sm sm:text-base px-6 py-3.5 rounded-2xl lg:rounded-full shadow-lg shadow-brand-500/30 hover:shadow-brand-500/45 active:scale-[0.98] transition-all flex items-center gap-2 shrink-0">
+                <i data-lucide="search" class="w-4 h-4 stroke-[2.5]"></i>
+                <span>Найти</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- QUICK FILTER PILLS -->
+        <div class="flex items-center gap-2.5 overflow-x-auto no-scrollbar mt-5 pb-1">
+          <span class="text-xs font-semibold text-slate-800 bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full shrink-0 shadow-sm">
+            Часто ищут:
+          </span>
+          <button type="button" data-quick="instant" onclick="toggleQuickFilter('instant', this)" class="quick-pill flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/95 hover:bg-white text-slate-800 shadow-sm border border-slate-200/80 transition-all shrink-0">
+            <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i>
+            <span>Мгновенная бронь</span>
+          </button>
+          <button type="button" data-quick="noDeposit" onclick="toggleQuickFilter('noDeposit', this)" class="quick-pill flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/95 hover:bg-white text-slate-800 shadow-sm border border-slate-200/80 transition-all shrink-0">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span>Без залога</span>
+          </button>
+          <button type="button" data-quick="pets" id="quick-pill-pets" onclick="toggleQuickFilter('pets', this)" class="quick-pill flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/95 hover:bg-white text-slate-800 shadow-sm border border-slate-200/80 transition-all shrink-0">
+            <i data-lucide="paw-print" class="w-3.5 h-3.5 text-brand-500"></i>
+            <span>Можно с животными</span>
+          </button>
+          <button type="button" data-quick="contactless" onclick="toggleQuickFilter('contactless', this)" class="quick-pill flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/95 hover:bg-white text-slate-800 shadow-sm border border-slate-200/80 transition-all shrink-0">
+            <i data-lucide="key-round" class="w-3.5 h-3.5 text-indigo-600"></i>
+            <span>Бесконтактный заезд 24/7</span>
+          </button>
+          <button type="button" data-quick="work" onclick="toggleQuickFilter('work', this)" class="quick-pill flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/95 hover:bg-white text-slate-800 shadow-sm border border-slate-200/80 transition-all shrink-0">
+            <i data-lucide="laptop" class="w-3.5 h-3.5 text-sky-600"></i>
+            <span>Быстрый Wi-Fi и рабочее место</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. POPULAR DESTINATIONS -->
+  <section id="destinations" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-8 sm:pt-14 sm:pb-12">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-widest text-brand-500">Куда поехать</span>
+        <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900 mt-1">
+          Популярные направления России
+        </h2>
+      </div>
+      <a href="cities.html" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 hover:text-brand-500 transition-colors">
+        <span>Смотреть все города</span>
+        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </a>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+      <!-- SPb -->
+      <div onclick="filterByDestination('Санкт-Петербург')" class="lg:col-span-2 group relative h-60 rounded-2xl overflow-hidden cursor-pointer shadow-card hover:shadow-card-hover transition-all">
+        <img src="https://images.unsplash.com/photo-1556610961-2fecc5927173?auto=format&fit=crop&w=900&q=80" onerror="this.src='https://placehold.co/800x600/334155/ffffff?text=Санкт-Петербург'" alt="Санкт-Петербург" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/25 to-transparent"></div>
+        <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-xs font-semibold border border-white/25">Хит сезона</span>
+        <div class="absolute bottom-4 left-4 right-4 flex items-end justify-between text-white">
+          <div>
+            <h3 class="font-display font-bold text-xl">Санкт-Петербург</h3>
+            <p class="text-xs text-slate-200 mt-0.5">18 420 объектов</p>
+          </div>
+          <span class="font-bold text-sm bg-slate-900/65 backdrop-blur-sm px-2.5 py-1 rounded-lg">от 3 400 ₽</span>
+        </div>
+      </div>
+
+      <!-- Sochi -->
+      <div onclick="filterByDestination('Сочи')" class="lg:col-span-2 group relative h-60 rounded-2xl overflow-hidden cursor-pointer shadow-card hover:shadow-card-hover transition-all">
+        <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80" onerror="this.src='https://placehold.co/800x600/0284c7/ffffff?text=Сочи'" alt="Сочи" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/25 to-transparent"></div>
+        <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-brand-500/90 text-white text-xs font-semibold">Море и пляжи</span>
+        <div class="absolute bottom-4 left-4 right-4 flex items-end justify-between text-white">
+          <div>
+            <h3 class="font-display font-bold text-xl">Сочи</h3>
+            <p class="text-xs text-slate-200 mt-0.5">14 150 объектов</p>
+          </div>
+          <span class="font-bold text-sm bg-slate-900/65 backdrop-blur-sm px-2.5 py-1 rounded-lg">от 3 900 ₽</span>
+        </div>
+      </div>
+
+      <!-- Moscow -->
+      <div onclick="filterByDestination('Москва')" class="lg:col-span-2 group relative h-60 rounded-2xl overflow-hidden cursor-pointer shadow-card hover:shadow-card-hover transition-all">
+        <img src="https://images.unsplash.com/photo-1513326738677-b964603b136d?auto=format&fit=crop&w=900&q=80" onerror="this.src='https://placehold.co/800x600/1e293b/ffffff?text=Москва'" alt="Москва" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/25 to-transparent"></div>
+        <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-xs font-semibold border border-white/25">Столица</span>
+        <div class="absolute bottom-4 left-4 right-4 flex items-end justify-between text-white">
+          <div>
+            <h3 class="font-display font-bold text-xl">Москва</h3>
+            <p class="text-xs text-slate-200 mt-0.5">24 890 объектов</p>
+          </div>
+          <span class="font-bold text-sm bg-slate-900/65 backdrop-blur-sm px-2.5 py-1 rounded-lg">от 4 200 ₽</span>
+        </div>
+      </div>
+
+      <!-- Kazan -->
+      <div onclick="filterByDestination('Казань')" class="lg:col-span-2 group relative h-52 rounded-2xl overflow-hidden cursor-pointer shadow-card hover:shadow-card-hover transition-all">
+        <img src="https://images.unsplash.com/photo-1596484552834-6a58f850e0a1?auto=format&fit=crop&w=900&q=80" onerror="this.src='https://placehold.co/800x600/0f766e/ffffff?text=Казань'" alt="Казань" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/25 to-transparent"></div>
+        <div class="absolute bottom-4 left-4 right-4 flex items-end justify-between text-white">
+          <div>
+            <h3 class="font-display font-bold text-lg">Казань</h3>
+            <p class="text-xs text-slate-200">6 310 объектов</p>
+          </div>
+          <span class="font-bold text-xs bg-slate-900/65 backdrop-blur-sm px-2.5 py-1 rounded-lg">от 2 900 ₽</span>
+        </div>
+      </div>
+
+      <!-- Kaliningrad -->
+      <div onclick="filterByDestination('Калининград')" class="lg:col-span-2 group relative h-52 rounded-2xl overflow-hidden cursor-pointer shadow-card hover:shadow-card-hover transition-all">
+        <img src="https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=900&q=80" onerror="this.src='https://placehold.co/800x600/475569/ffffff?text=Калининград'" alt="Калининград" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/25 to-transparent"></div>
+        <div class="absolute bottom-4 left-4 right-4 flex items-end justify-between text-white">
+          <div>
+            <h3 class="font-display font-bold text-lg">Калининград</h3>
+            <p class="text-xs text-slate-200">5 780 объектов</p>
+          </div>
+          <span class="font-bold text-xs bg-slate-900/65 backdrop-blur-sm px-2.5 py-1 rounded-lg">от 3 100 ₽</span>
+        </div>
+      </div>
+
+      <!-- Krasnaya Polyana -->
+      <div onclick="filterByDestination('Красная Поляна')" class="lg:col-span-2 group relative h-52 rounded-2xl overflow-hidden cursor-pointer shadow-card hover:shadow-card-hover transition-all">
+        <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=80" onerror="this.src='https://placehold.co/800x600/1e3a8a/ffffff?text=Красная+Поляна'" alt="Красная Поляна" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/25 to-transparent"></div>
+        <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-indigo-600/90 text-white text-xs font-semibold">Горы и шале</span>
+        <div class="absolute bottom-4 left-4 right-4 flex items-end justify-between text-white">
+          <div>
+            <h3 class="font-display font-bold text-lg">Красная Поляна</h3>
+            <p class="text-xs text-slate-200">3 940 объектов</p>
+          </div>
+          <span class="font-bold text-xs bg-slate-900/65 backdrop-blur-sm px-2.5 py-1 rounded-lg">от 5 500 ₽</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. MAIN CATALOG + TOOLBAR + INTERACTIVE SPLIT MAP -->
+  <section id="catalog" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+
+    <!-- Header & Controls Row -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+      <div>
+        <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900">
+          Проверенное жильё для вашей поездки
+        </h2>
+        <p id="catalog-subtitle" class="text-sm text-slate-500 mt-1">
+          Показаны лучшие предложения с высоким рейтингом и проверенными фото
+        </p>
+      </div>
+
+      <!-- Competitor-grade Controls: Total Price Toggle, Sort, Advanced Filters, Map Toggle -->
+      <div class="flex flex-wrap items-center gap-2.5">
+
+        <!-- Airbnb-style Total Price Switch -->
+        <label class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-white border border-slate-200/90 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer shadow-sm hover:border-slate-300 select-none">
+          <input type="checkbox" id="total-price-toggle" onchange="toggleTotalPriceMode(this.checked)" class="sr-only peer" />
+          <div class="w-9 h-5 bg-slate-200 rounded-full peer-checked:bg-brand-500 relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-transform peer-checked:after:translate-x-4"></div>
+          <span>Итого за все ночи</span>
+        </label>
+
+        <!-- Sort Select -->
+        <div class="relative">
+          <select id="sort-select" onchange="setSort(this.value)" class="appearance-none bg-white border border-slate-200/90 rounded-full pl-3.5 pr-8 py-2 text-xs sm:text-sm font-semibold text-slate-700 hover:border-slate-300 focus:outline-none cursor-pointer shadow-sm">
+            <option value="popular">По популярности</option>
+            <option value="price_asc">Сначала дешевле</option>
+            <option value="price_desc">Сначала дороже</option>
+            <option value="rating">По рейтингу</option>
+          </select>
+          <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        </div>
+
+        <!-- Filters Drawer Trigger -->
+        <button onclick="openModal('filters-modal')" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-slate-200/90 hover:border-slate-900 text-xs sm:text-sm font-semibold text-slate-800 shadow-sm transition-all">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 text-brand-500"></i>
+          <span>Фильтры</span>
+          <span id="filters-count-badge" class="hidden w-5 h-5 rounded-full bg-slate-900 text-white text-[11px] font-bold flex items-center justify-center">0</span>
+        </button>
+
+        <!-- Split Map Toggle Button -->
+        <button onclick="toggleMapView()" id="map-toggle-btn" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
+          <i data-lucide="map" class="w-4 h-4"></i>
+          <span id="map-toggle-text">На карте</span>
+        </button>
+
+        <!-- Reset Button -->
+        <button id="reset-filters-btn" onclick="resetAllFilters()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-brand-50 hover:bg-brand-100 text-brand-600 text-xs font-bold transition-colors">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Сбросить</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Category Tabs -->
+    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-4 mb-6 border-b border-slate-200/80">
+      <button onclick="setCategory('all', this)" class="cat-tab px-4 py-2.5 rounded-full text-sm font-semibold bg-slate-900 text-white transition-all shrink-0 flex items-center gap-2">
+        <i data-lucide="layout-grid" class="w-4 h-4"></i>
+        <span>Все варианты</span>
+      </button>
+      <button onclick="setCategory('flat', this)" class="cat-tab px-4 py-2.5 rounded-full text-sm font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80 transition-all shrink-0 flex items-center gap-2">
+        <i data-lucide="building-2" class="w-4 h-4"></i>
+        <span>Квартиры</span>
+      </button>
+      <button onclick="setCategory('apartments', this)" class="cat-tab px-4 py-2.5 rounded-full text-sm font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80 transition-all shrink-0 flex items-center gap-2">
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
+        <span>Апартаменты</span>
+      </button>
+      <button onclick="setCategory('house', this)" class="cat-tab px-4 py-2.5 rounded-full text-sm font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80 transition-all shrink-0 flex items-center gap-2">
+        <i data-lucide="trees" class="w-4 h-4"></i>
+        <span>Дома и коттеджи</span>
+      </button>
+      <button onclick="setCategory('view', this)" class="cat-tab px-4 py-2.5 rounded-full text-sm font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80 transition-all shrink-0 flex items-center gap-2">
+        <i data-lucide="mountain" class="w-4 h-4"></i>
+        <span>Панорамный вид</span>
+      </button>
+      <button onclick="setCategory('sea', this)" class="cat-tab px-4 py-2.5 rounded-full text-sm font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80 transition-all shrink-0 flex items-center gap-2">
+        <i data-lucide="waves" class="w-4 h-4"></i>
+        <span>У моря и воды</span>
+      </button>
+      <button onclick="setCategory('spa', this)" class="cat-tab px-4 py-2.5 rounded-full text-sm font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80 transition-all shrink-0 flex items-center gap-2">
+        <i data-lucide="flame" class="w-4 h-4"></i>
+        <span>С баней / чаном</span>
+      </button>
+    </div>
+
+    <!-- CATALOG + MAP SPLIT CONTAINER -->
+    <div id="catalog-split-wrapper" class="grid grid-cols-1 gap-6 items-start">
+
+      <!-- Left/Full Listings Grid -->
+      <div id="listings-col">
+        <div id="listings-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="hidden text-center py-16 bg-white rounded-3xl border border-slate-200/70">
+          <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-4">
+            <i data-lucide="search-x" class="w-7 h-7"></i>
+          </div>
+          <h3 class="font-display font-bold text-lg text-slate-900">Подходящих вариантов не найдено</h3>
+          <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">Попробуйте ослабить фильтры цены, количества гостей или выбрать другой город.</p>
+          <button onclick="resetAllFilters()" class="mt-5 px-6 py-2.5 rounded-full bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold transition-colors">
+            Сбросить все фильтры
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Interactive Leaflet Map (Hidden until toggled) -->
+      <div id="map-col" class="hidden lg:sticky lg:top-24 h-[440px] lg:h-[680px] rounded-3xl overflow-hidden border border-slate-200/90 shadow-card bg-slate-100 relative z-10">
+        <div id="stayra-map" class="w-full h-full"></div>
+        <div class="absolute top-3 left-3 right-12 z-[400] pointer-events-none flex items-center justify-between">
+          <span class="pointer-events-auto px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-md shadow-md text-xs font-bold text-slate-800 border border-slate-200/70">
+            Нажмите на цену на карте для просмотра
+          </span>
+        </div>
+        <button onclick="toggleMapView()" class="absolute top-3 right-3 z-[400] w-9 h-9 rounded-full bg-white hover:bg-slate-100 shadow-md flex items-center justify-center text-slate-700" title="Закрыть карту">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. TRANSPARENT PAYMENT & TRUST MODEL (Stayra USP + Competitor Comparison) -->
+  <section id="guarantees" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="bg-white rounded-3xl p-6 sm:p-10 lg:p-12 border border-slate-200/80 shadow-card">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+        <div class="max-w-2xl">
+          <span class="text-xs font-bold uppercase tracking-widest text-brand-500">Честная модель Stayra</span>
+          <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900 mt-1.5">
+            Никаких сервисных сборов поверх цены хозяина
+          </h2>
+          <p class="text-sm sm:text-base text-slate-500 mt-2">
+            В отличие от зарубежных и российских агрегаторов с наценкой 15–22%, на Stayra вы вносите онлайн только небольшую предоплату (7–10%), а остаток платите хозяину при заселении.
+          </p>
+        </div>
+        <div class="inline-flex items-center gap-3 px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-200/70 text-emerald-900 shrink-0">
+          <i data-lucide="shield-check" class="w-6 h-6 text-emerald-600 shrink-0"></i>
+          <div class="text-xs">
+            <p class="font-bold">100% защита предоплаты</p>
+            <p class="text-emerald-700">Замораживается до вашего заезда</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
+        <div class="p-5 rounded-2xl bg-slateWarm-50 border border-slate-100">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-4">
+            <i data-lucide="lock" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-display font-bold text-base text-slate-900 mb-1.5">Безопасная сделка</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Деньги резервируются на защищённом счёте. Если жильё не соответствует фото — вернём предоплату или переселим за наш счёт.
+          </p>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-slateWarm-50 border border-slate-100">
+          <div class="w-11 h-11 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center mb-4">
+            <i data-lucide="badge-check" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-display font-bold text-base text-slate-900 mb-1.5">Видео- и фотопроверка</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Объекты со статусом «Проверено» проходят сверку паспорта собственника, правоустанавливающих документов и реальности интерьера.
+          </p>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-slateWarm-50 border border-slate-100">
+          <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mb-4">
+            <i data-lucide="headset" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-display font-bold text-base text-slate-900 mb-1.5">Живая служба заботы 24/7</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Отвечаем в чате и по телефону в среднем за 2 минуты — без бесконечных ботов, даже при ночном заезде.
+          </p>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-slateWarm-50 border border-slate-100">
+          <div class="w-11 h-11 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center mb-4">
+            <i data-lucide="coins" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-display font-bold text-base text-slate-900 mb-1.5">Кэшбэк до 10% бонусами</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            После каждого выезда начисляем бонусные рубли (1 бонус = 1 ₽), которыми можно оплачивать предоплату следующих поездок.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. VERIFIED GUEST REVIEWS -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-widest text-brand-500">Реальный опыт</span>
+        <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900 mt-1">
+          Отзывы гостей после выезда
+        </h2>
+      </div>
+      <div class="flex items-center gap-2 text-sm font-semibold text-slate-700">
+        <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200/70">
+          <i data-lucide="star" class="w-4 h-4 fill-amber-400 text-amber-400"></i> 4.94 средняя оценка
+        </span>
+        <span class="text-slate-400">· только реальные брони</span>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-card flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-1 text-amber-400">
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            </div>
+            <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">Бронь подтверждена</span>
+          </div>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            «Снимали видовые апартаменты у Невского на 4 ночи. Кодовый замок — заехали в час ночи без звонков. Очень удобно, что предоплата на сайте всего 8%, а остальное перевели хозяйке уже в квартире!»
+          </p>
+        </div>
+        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-brand-100 text-brand-600 font-bold text-sm flex items-center justify-center">ЕК</div>
+          <div>
+            <p class="text-sm font-bold text-slate-900">Екатерина Морозова</p>
+            <p class="text-xs text-slate-400">Санкт-Петербург · Декабрь 2026</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-card flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-1 text-amber-400">
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            </div>
+            <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">Бронь подтверждена</span>
+          </div>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            «Ездили с корги в шале в Красной Поляне. Фильтр "С животными" и карта с ценами сэкономили кучу времени. Камин, вид на горы один в один как на фото, плюс вернулось 1 150 бонусов на следующую поездку».
+          </p>
+        </div>
+        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 font-bold text-sm flex items-center justify-center">АВ</div>
+          <div>
+            <p class="text-sm font-bold text-slate-900">Артём Волков</p>
+            <p class="text-xs text-slate-400">Красная Поляна · Ноябрь 2026</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-card flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-1 text-amber-400">
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            </div>
+            <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">Суперхозяин</span>
+          </div>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            «Сдаю на Stayra 4 квартиры в Казани. Комиссия по тарифу "Дом" всего 8% вместо 18–20% на других площадках, а гости приходят адекватные и без накруток сверху. Кабинет простой и понятный».
+          </p>
+        </div>
+        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 font-bold text-sm flex items-center justify-center">ДК</div>
+          <div>
+            <p class="text-sm font-bold text-slate-900">Денис Крылов</p>
+            <p class="text-xs text-slate-400">Собственник · Казань</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. INTERACTIVE HOST INCOME CALCULATOR & TARIFFS (Airbnb Host Calculator Style) -->
+  <section id="host-calc" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="relative rounded-3xl overflow-hidden bg-slate-900 text-white shadow-2xl">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 p-6 sm:p-10 lg:p-14 items-center">
+
+        <!-- Left Description & Tariffs -->
+        <div class="lg:col-span-6 space-y-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-500/20 border border-brand-500/40 text-brand-100 text-xs font-semibold">
+            <i data-lucide="trending-up" class="w-3.5 h-3.5 text-brand-500"></i>
+            <span>Для собственников и управляющих</span>
+          </div>
+          <h2 class="font-display font-extrabold text-2xl sm:text-4xl leading-tight">
+            Узнайте, сколько принесёт ваше жильё на Stayra
+          </h2>
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+            Прозрачные тарифы без сбора с гостя сверху — ваши цены выглядят выгоднее, чем на других площадках, а загрузка выше:
+          </p>
+
+          <!-- Stayra 3 Tariffs Pills -->
+          <div class="grid grid-cols-3 gap-3 pt-1">
+            <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+              <span class="text-2xl font-display font-extrabold text-brand-500">10%</span>
+              <p class="text-xs font-bold text-white mt-1">Старт</p>
+              <p class="text-[11px] text-slate-400">1–2 объекта</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-brand-500/15 border border-brand-500/40">
+              <span class="text-2xl font-display font-extrabold text-brand-400">8%</span>
+              <p class="text-xs font-bold text-white mt-1">Дом</p>
+              <p class="text-[11px] text-slate-300">от 3 объектов или «Проверено»</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+              <span class="text-2xl font-display font-extrabold text-emerald-400">7%</span>
+              <p class="text-xs font-bold text-white mt-1">Сеть</p>
+              <p class="text-[11px] text-slate-400">от 10 объектов</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <button onclick="openModal('host-modal')" class="px-6 py-3.5 rounded-full bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm shadow-lg shadow-brand-500/30 transition-all">
+              Разместить объект бесплатно
+            </button>
+            <a href="cabinet.html" class="px-5 py-3.5 rounded-full bg-white/10 hover:bg-white/15 text-white font-semibold text-sm transition-colors">
+              Открыть кабинет хозяина →
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Interactive Income Widget -->
+        <div class="lg:col-span-6 bg-white text-slate-900 rounded-3xl p-6 sm:p-8 shadow-xl">
+          <div class="flex items-center justify-between mb-5">
+            <h3 class="font-display font-bold text-lg">Калькулятор дохода хозяина</h3>
+            <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">Расчёт онлайн</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Город</label>
+              <select id="calc-city" onchange="updateHostCalc()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-semibold text-sm bg-slateWarm-50 focus:outline-none focus:border-brand-500">
+                <option value="6200">Москва (~6 200 ₽/сут)</option>
+                <option value="4800" selected>Санкт-Петербург (~4 800 ₽/сут)</option>
+                <option value="5400">Сочи (~5 400 ₽/сут)</option>
+                <option value="8900">Красная Поляна (~8 900 ₽/сут)</option>
+                <option value="3800">Казань (~3 800 ₽/сут)</option>
+                <option value="3700">Калининград (~3 700 ₽/сут)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Количество объектов</label>
+              <select id="calc-objects" onchange="updateHostCalc()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-semibold text-sm bg-slateWarm-50 focus:outline-none focus:border-brand-500">
+                <option value="0.10">1 объект · Тариф «Старт» (10%)</option>
+                <option value="0.08" selected>3+ или «Проверено» · «Дом» (8%)</option>
+                <option value="0.07">10+ объектов · «Сеть» (7%)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-6">
+            <div class="flex items-center justify-between text-sm mb-2">
+              <span class="font-semibold text-slate-600">Занятость в месяц:</span>
+              <span id="calc-nights-label" class="font-display font-extrabold text-slate-900">21 ночь / мес</span>
+            </div>
+            <input type="range" id="calc-nights" min="5" max="30" value="21" oninput="updateHostCalc()" class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer" />
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+              <span>5 ночей</span>
+              <span>15 ночей</span>
+              <span>30 ночей</span>
+            </div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-slateWarm-50 border border-slate-200/80 space-y-3">
+            <div class="flex items-baseline justify-between">
+              <span class="text-sm text-slate-600 font-medium">Чистыми на руки в месяц:</span>
+              <span id="calc-net-income" class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900">92 736 ₽</span>
+            </div>
+            <div class="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-200/70">
+              <span>Экономия комиссии vs агрегаторы (18%):</span>
+              <span id="calc-savings" class="font-bold text-emerald-600">+10 080 ₽ / мес</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. FAQ ACCORDION -->
+  <section id="faq" class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+    <div class="text-center mb-8">
+      <span class="text-xs font-bold uppercase tracking-widest text-brand-500">Помощь и правила</span>
+      <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900 mt-1">
+        Частые вопросы гостей и хозяев
+      </h2>
+    </div>
+
+    <div class="space-y-3">
+      <details class="group bg-white rounded-2xl border border-slate-200/80 px-6 py-4 shadow-sm" open>
+        <summary class="flex items-center justify-between cursor-pointer list-none font-display font-bold text-base text-slate-900">
+          <span>Как устроена оплата бронирования на Stayra?</span>
+          <i data-lucide="chevron-down" class="w-5 h-5 text-slate-400 group-open:rotate-180 transition-transform"></i>
+        </summary>
+        <p class="text-sm text-slate-600 mt-3 leading-relaxed">
+          При бронировании вы оплачиваете на сайте только небольшую предоплату, равную комиссии тарифа хозяина (от 7% до 10%). Никаких дополнительных сервисных сборов сверху нет. Оставшиеся 90–93% стоимости вы передаёте напрямую собственнику при заселении после осмотра жилья.
+        </p>
+      </details>
+
+      <details class="group bg-white rounded-2xl border border-slate-200/80 px-6 py-4 shadow-sm">
+        <summary class="flex items-center justify-between cursor-pointer list-none font-display font-bold text-base text-slate-900">
+          <span>Что делать, если хозяин отменит бронь или квартира не совпадёт с фото?</span>
+          <i data-lucide="chevron-down" class="w-5 h-5 text-slate-400 group-open:rotate-180 transition-transform"></i>
+        </summary>
+        <p class="text-sm text-slate-600 mt-3 leading-relaxed">
+          Ваша предоплата защищена до момента заезда. Если объект не соответствует описанию или хозяин не выходит на связь, служба поддержки 24/7 мгновенно вернёт 100% предоплаты на карту или бесплатно подберёт аналогичный вариант поблизости.
+        </p>
+      </details>
+
+      <details class="group bg-white rounded-2xl border border-slate-200/80 px-6 py-4 shadow-sm">
+        <summary class="flex items-center justify-between cursor-pointer list-none font-display font-bold text-base text-slate-900">
+          <span>В чём разница между мгновенным бронированием и запросом?</span>
+          <i data-lucide="chevron-down" class="w-5 h-5 text-slate-400 group-open:rotate-180 transition-transform"></i>
+        </summary>
+        <p class="text-sm text-slate-600 mt-3 leading-relaxed">
+          У объектов со значком молнии календарь синхронизирован автоматически — вы можете сразу внести предоплату и получить адрес, контакты хозяина и код от двери. В остальных объектах хозяин подтверждает даты в течение 15–30 минут.
+        </p>
+      </details>
+
+      <details class="group bg-white rounded-2xl border border-slate-200/80 px-6 py-4 shadow-sm">
+        <summary class="flex items-center justify-between cursor-pointer list-none font-display font-bold text-base text-slate-900">
+          <span>Как начисляются и тратятся кэшбэк-бонусы?</span>
+          <i data-lucide="chevron-down" class="w-5 h-5 text-slate-400 group-open:rotate-180 transition-transform"></i>
+        </summary>
+        <p class="text-sm text-slate-600 mt-3 leading-relaxed">
+          После выезда и оставленного отзыва на ваш счёт возвращается до 10% стоимости поездки бонусами. Ими можно оплатить до 50% предоплаты любого следующего бронирования на Stayra в течение 12 месяцев.
+        </p>
+      </details>
+    </div>
+  </section>
+
+  <!-- 9. FOOTER -->
+  <footer class="bg-white border-t border-slate-200/80 text-slate-600">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 pb-10 border-b border-slate-200/80">
+        <div class="lg:col-span-2">
+          <a href="index.html" class="flex items-center gap-2.5 mb-4">
+            <div class="w-9 h-9 rounded-xl bg-brand-500 flex items-center justify-center text-white">
+              <i data-lucide="home" class="w-5 h-5"></i>
+            </div>
+            <span class="font-display font-extrabold text-xl text-slate-900">
+              stayra<span class="text-brand-500">.ru</span>
+            </span>
+          </a>
+          <p class="text-sm text-slate-500 max-w-sm leading-relaxed mb-5">
+            Сервис посуточной аренды квартир, апартаментов, коттеджей и шале по всей России. Прямой контакт с хозяином и честная цена без переплат.
+          </p>
+          <div class="flex items-center gap-3">
+            <a href="#guarantees" aria-label="Telegram" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-brand-50 hover:text-brand-500 flex items-center justify-center transition-colors">
+              <i data-lucide="send" class="w-4 h-4"></i>
+            </a>
+            <a href="#guarantees" aria-label="VK" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-brand-50 hover:text-brand-500 flex items-center justify-center transition-colors font-bold text-xs">
+              VK
+            </a>
+            <a href="tel:88005553535" aria-label="Позвонить" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-brand-50 hover:text-brand-500 flex items-center justify-center transition-colors">
+              <i data-lucide="phone" class="w-4 h-4"></i>
+            </a>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="font-display font-bold text-sm text-slate-900 mb-4">Путешественникам</h4>
+          <ul class="space-y-2.5 text-sm">
+            <li><a href="search.html" class="hover:text-brand-500 transition-colors">Поиск жилья</a></li>
+            <li><a href="cities.html" class="hover:text-brand-500 transition-colors">Все города России</a></li>
+            <li><a href="trips.html" class="hover:text-brand-500 transition-colors">Мои поездки</a></li>
+            <li><a href="#guarantees" class="hover:text-brand-500 transition-colors">Гарантия заселения</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-display font-bold text-sm text-slate-900 mb-4">Собственникам</h4>
+          <ul class="space-y-2.5 text-sm">
+            <li><button onclick="openModal('host-modal')" class="hover:text-brand-500 transition-colors">Разместить жильё</button></li>
+            <li><a href="cabinet.html" class="hover:text-brand-500 transition-colors">Кабинет хозяина</a></li>
+            <li><a href="cabinet.html#tariff" class="hover:text-brand-500 transition-colors">Тарифы 7% · 8% · 10%</a></li>
+            <li><a href="#host-calc" class="hover:text-brand-500 transition-colors">Калькулятор дохода</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-display font-bold text-sm text-slate-900 mb-4">Служба заботы 24/7</h4>
+          <a href="tel:88005553535" class="text-base font-bold text-slate-900 hover:text-brand-500">8 (800) 555-35-35</a>
+          <p class="text-xs text-slate-400 mt-0.5 mb-3">Бесплатно по России</p>
+          <a href="mailto:help@stayra.ru" class="text-sm text-slate-600 hover:text-brand-500">help@stayra.ru</a>
+        </div>
+      </div>
+
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+        <p>© 2026 Stayra (stayra.ru). Все права защищены.</p>
+        <div class="flex flex-wrap items-center gap-5">
+          <a href="#faq" class="hover:text-slate-600">Правила бронирования</a>
+          <a href="#guarantees" class="hover:text-slate-600">Политика конфиденциальности</a>
+          <a href="cabinet.html" class="hover:text-slate-600">Оферта для хозяев</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- FLOATING MOBILE/DESKTOP "SHOW ON MAP" PILL (Airbnb signature UX) -->
+  <button onclick="toggleMapView(true)" id="floating-map-pill" class="hidden md:inline-flex fixed bottom-7 left-1/2 -translate-x-1/2 z-30 items-center gap-2 px-5 py-3 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-float hover:scale-105 transition-all">
+    <span id="floating-map-label">Показать на карте</span>
+    <i data-lucide="map" class="w-4 h-4 text-brand-400"></i>
+  </button>
+
+  <!-- MOBILE APP-LIKE BOTTOM TAB BAR -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 grid grid-cols-5 text-[11px] font-semibold text-slate-500">
+    <a href="#search-form" class="flex flex-col items-center justify-center py-1 text-brand-500">
+      <i data-lucide="search" class="w-5 h-5 mb-0.5"></i>
+      <span>Поиск</span>
+    </a>
+    <button onclick="toggleFavoritesFilter()" class="flex flex-col items-center justify-center py-1 hover:text-slate-900 relative">
+      <i data-lucide="heart" class="w-5 h-5 mb-0.5"></i>
+      <span>Избранное</span>
+    </button>
+    <button onclick="toggleMapView(true)" class="flex flex-col items-center justify-center py-1 hover:text-slate-900">
+      <i data-lucide="map-pin" class="w-5 h-5 mb-0.5"></i>
+      <span>Карта</span>
+    </button>
+    <a href="trips.html" class="flex flex-col items-center justify-center py-1 hover:text-slate-900">
+      <i data-lucide="luggage" class="w-5 h-5 mb-0.5"></i>
+      <span>Поездки</span>
+    </a>
+    <button onclick="openModal('auth-modal')" class="flex flex-col items-center justify-center py-1 hover:text-slate-900">
+      <i data-lucide="user" class="w-5 h-5 mb-0.5"></i>
+      <span>Профиль</span>
+    </button>
+  </nav>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: ADVANCED FILTERS (Price, Rooms, Amenities)       -->
+  <!-- ========================================================= -->
+  <div id="filters-modal" onclick="backdropClose(event, 'filters-modal')" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-fade-up">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-display font-bold text-lg text-slate-900">Фильтры поиска</h3>
+        <button onclick="closeModal('filters-modal')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-6">
+        <!-- Price per night -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="font-display font-bold text-sm text-slate-900">Максимальная цена за сутки</label>
+            <span id="filter-price-label" class="text-sm font-extrabold text-brand-500">до 20 000 ₽</span>
+          </div>
+          <input type="range" id="filter-max-price" min="2500" max="20000" step="500" value="20000" oninput="onFilterModalChange()" class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer" />
+          <div class="flex justify-between text-xs text-slate-400 mt-1">
+            <span>2 500 ₽</span>
+            <span>10 000 ₽</span>
+            <span>20 000 ₽+</span>
+          </div>
+        </div>
+
+        <!-- Bedrooms / Rooms -->
+        <div>
+          <label class="block font-display font-bold text-sm text-slate-900 mb-2.5">Комнаты и спальни</label>
+          <div class="flex flex-wrap gap-2" id="rooms-selector">
+            <button type="button" data-rooms="0" onclick="selectMinRooms(0)" class="room-pill px-4 py-2 rounded-full text-xs font-bold bg-slate-900 text-white">Неважно</button>
+            <button type="button" data-rooms="1" onclick="selectMinRooms(1)" class="room-pill px-4 py-2 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">1+</button>
+            <button type="button" data-rooms="2" onclick="selectMinRooms(2)" class="room-pill px-4 py-2 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">2+</button>
+            <button type="button" data-rooms="3" onclick="selectMinRooms(3)" class="room-pill px-4 py-2 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">3+</button>
+          </div>
+        </div>
+
+        <!-- Amenities -->
+        <div>
+          <label class="block font-display font-bold text-sm text-slate-900 mb-2.5">Удобства в жилье</label>
+          <div class="grid grid-cols-2 gap-2.5 text-sm">
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+              <input type="checkbox" value="wifi" onchange="onFilterModalChange()" class="amenity-cb w-4 h-4 accent-brand-500" />
+              <span>Быстрый Wi-Fi</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+              <input type="checkbox" value="ac" onchange="onFilterModalChange()" class="amenity-cb w-4 h-4 accent-brand-500" />
+              <span>Кондиционер</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+              <input type="checkbox" value="parking" onchange="onFilterModalChange()" class="amenity-cb w-4 h-4 accent-brand-500" />
+              <span>Своя парковка</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+              <input type="checkbox" value="kitchen" onchange="onFilterModalChange()" class="amenity-cb w-4 h-4 accent-brand-500" />
+              <span>Кухня и посуда</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+              <input type="checkbox" value="washer" onchange="onFilterModalChange()" class="amenity-cb w-4 h-4 accent-brand-500" />
+              <span>Стиральная машина</span>
+            </label>
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+              <input type="checkbox" value="sauna" onchange="onFilterModalChange()" class="amenity-cb w-4 h-4 accent-brand-500" />
+              <span>Баня / сауна / джакузи</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Only Superhost -->
+        <label class="flex items-center justify-between p-4 rounded-2xl bg-slateWarm-50 border border-slate-200/80 cursor-pointer">
+          <div>
+            <p class="font-bold text-sm text-slate-900">Только «Суперхозяин» и «Проверено»</p>
+            <p class="text-xs text-slate-500">Объекты с рейтингом от 4.9 и проверенными документами</p>
+          </div>
+          <input type="checkbox" id="filter-superhost" onchange="onFilterModalChange()" class="w-5 h-5 accent-brand-500 cursor-pointer" />
+        </label>
+      </div>
+
+      <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+        <button type="button" onclick="resetAllFilters(); closeModal('filters-modal')" class="text-sm font-semibold text-slate-600 hover:text-slate-900 underline">
+          Сбросить всё
+        </button>
+        <button type="button" onclick="closeModal('filters-modal')" id="apply-filters-btn" class="px-6 py-3 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition-colors">
+          Показать варианты
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: RICH PROPERTY BOOKING & TRANSPARENT SPLIT        -->
+  <!-- ========================================================= -->
+  <div id="booking-modal" onclick="backdropClose(event, 'booking-modal')" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] overflow-y-auto shadow-2xl animate-fade-up">
+
+      <!-- Photo Gallery Header -->
+      <div class="relative h-64 sm:h-80 bg-slate-200">
+        <img id="modal-img" src="" alt="" class="w-full h-full object-cover" />
+        <button onclick="switchModalPhoto(-1)" class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-slate-900 flex items-center justify-center shadow-md">
+          <i data-lucide="chevron-left" class="w-5 h-5"></i>
+        </button>
+        <button onclick="switchModalPhoto(1)" class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-slate-900 flex items-center justify-center shadow-md">
+          <i data-lucide="chevron-right" class="w-5 h-5"></i>
+        </button>
+        <button onclick="closeModal('booking-modal')" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/95 hover:bg-white text-slate-900 flex items-center justify-center shadow-md">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+        <div class="absolute bottom-4 left-4 right-4 flex items-center justify-between">
+          <span id="modal-badge" class="px-3 py-1 rounded-full bg-slate-900/85 backdrop-blur-md text-white text-xs font-semibold"></span>
+          <span id="modal-photo-counter" class="px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-xs font-bold">1 / 2</span>
+        </div>
+      </div>
+
+      <!-- Content Grid -->
+      <div class="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Info -->
+        <div class="lg:col-span-7 space-y-4">
+          <div>
+            <p id="modal-city" class="text-xs font-bold uppercase tracking-wider text-brand-500"></p>
+            <h3 id="modal-title" class="font-display font-bold text-xl sm:text-2xl text-slate-900 mt-1"></h3>
+            <p id="modal-specs" class="text-sm text-slate-500 mt-1.5"></p>
+          </div>
+
+          <div class="flex items-center gap-3 py-3 border-y border-slate-100">
+            <div id="modal-host-avatar" class="w-10 h-10 rounded-full bg-brand-100 text-brand-600 font-bold text-sm flex items-center justify-center shrink-0">АС</div>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-bold text-slate-900 truncate">Хозяин: <span id="modal-host-name"></span></p>
+              <p id="modal-host-tariff" class="text-xs text-emerald-700 font-medium"></p>
+            </div>
+            <div class="flex items-center gap-1 bg-amber-50 px-2.5 py-1 rounded-xl shrink-0">
+              <i data-lucide="star" class="w-4 h-4 text-amber-400 fill-amber-400"></i>
+              <span id="modal-rating" class="text-sm font-bold text-slate-900"></span>
+            </div>
+          </div>
+
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Удобства объекта</h4>
+            <div id="modal-amenities" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div class="pt-2">
+            <a id="modal-full-link" href="listing.html?id=l1" class="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600 hover:text-brand-700">
+              <span>Открыть отдельную страницу объекта</span>
+              <i data-lucide="external-link" class="w-4 h-4"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Transparent Price & Prepay Calculator -->
+        <div class="lg:col-span-5 bg-slateWarm-50 rounded-2xl p-5 border border-slate-200/90 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-baseline justify-between mb-3">
+              <div>
+                <span id="modal-price" class="font-display font-extrabold text-2xl text-slate-900"></span>
+                <span class="text-xs text-slate-500"> / сутки</span>
+              </div>
+              <span class="text-xs font-bold text-emerald-700 bg-emerald-100/80 px-2.5 py-0.5 rounded-full">Свободно</span>
+            </div>
+
+            <!-- Breakdown Lines -->
+            <div class="space-y-2 text-sm border-t border-slate-200/80 pt-3">
+              <div class="flex justify-between text-slate-600">
+                <span id="modal-calc-nights">4 900 ₽ × 3 ночи</span>
+                <span id="modal-calc-subtotal" class="font-semibold text-slate-900">14 700 ₽</span>
+              </div>
+              <div id="modal-discount-row" class="hidden flex justify-between text-emerald-700 font-medium">
+                <span>Скидка STAYRA10 (−10%)</span>
+                <span id="modal-calc-discount">−1 470 ₽</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>Сервисный сбор с гостя</span>
+                <span class="font-bold text-emerald-600">0 ₽</span>
+              </div>
+              <div class="flex justify-between font-bold text-slate-900 pt-2 border-t border-slate-200/80">
+                <span>Итого за проживание</span>
+                <span id="modal-calc-total">14 700 ₽</span>
+              </div>
+            </div>
+
+            <!-- Stayra Prepay Split Box -->
+            <div class="mt-3 p-3 rounded-xl bg-brand-50 border border-brand-200/70 space-y-1 text-xs">
+              <div class="flex justify-between font-extrabold text-brand-700 text-sm">
+                <span id="modal-prepay-label">Предоплата сейчас (8%)</span>
+                <span id="modal-calc-prepay">1 176 ₽</span>
+              </div>
+              <div class="flex justify-between text-slate-600 font-medium">
+                <span>Хозяину при заселении</span>
+                <span id="modal-calc-rest">13 524 ₽</span>
+              </div>
+            </div>
+
+            <!-- Promo Code Input -->
+            <div class="mt-3 flex gap-2">
+              <input id="modal-promo-input" type="text" placeholder="Промокод (STAYRA10)" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold uppercase bg-white focus:outline-none focus:border-brand-500" />
+              <button type="button" onclick="applyPromoInModal()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+                Применить
+              </button>
+            </div>
+          </div>
+
+          <button onclick="confirmBooking()" class="w-full py-3.5 rounded-full bg-gradient-to-r from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white font-bold text-sm shadow-lg shadow-brand-500/25 transition-all">
+            Забронировать онлайн
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: AUTH -->
+  <div id="auth-modal" onclick="backdropClose(event, 'auth-modal')" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative animate-fade-up">
+      <button onclick="closeModal('auth-modal')" class="absolute top-5 right-5 w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <h3 class="font-display font-bold text-2xl text-slate-900">Вход в Stayra</h3>
+      <p class="text-sm text-slate-500 mt-1">Управляйте поездками, избранным и кэшбэк-бонусами</p>
+      <form onsubmit="event.preventDefault(); closeModal('auth-modal'); showToast('Код подтверждения отправлен по SMS');" class="mt-6 space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Номер телефона</label>
+          <input type="tel" required placeholder="+7 (999) 000-00-00" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-500 focus:outline-none text-sm font-medium" />
+        </div>
+        <button type="submit" class="w-full py-3.5 rounded-full bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm transition-colors">
+          Получить код в SMS
+        </button>
+      </form>
+      <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+        <a href="trips.html" class="hover:text-brand-500 font-semibold">Мои поездки →</a>
+        <a href="cabinet.html" class="hover:text-brand-500 font-semibold">Кабинет хозяина →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: HOST ONBOARDING -->
+  <div id="host-modal" onclick="backdropClose(event, 'host-modal')" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative animate-fade-up">
+      <button onclick="closeModal('host-modal')" class="absolute top-5 right-5 w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <div class="w-11 h-11 rounded-2xl bg-brand-50 text-brand-500 flex items-center justify-center mb-4">
+        <i data-lucide="home" class="w-6 h-6"></i>
+      </div>
+      <h3 class="font-display font-bold text-2xl text-slate-900">Сдать жильё на Stayra</h3>
+      <p class="text-sm text-slate-500 mt-1">Бесплатная публикация, синхронизация календарей и комиссия всего 7–10%.</p>
+      <form onsubmit="event.preventDefault(); closeModal('host-modal'); showToast('Черновик создан! Открываем кабинет хозяина...'); setTimeout(function(){ window.location.href='cabinet.html'; }, 900);" class="mt-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Город объекта</label>
+          <input type="text" required placeholder="Например, Санкт-Петербург" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-500 focus:outline-none text-sm font-medium" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Тип жилья</label>
+          <select class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-500 focus:outline-none text-sm font-medium bg-white">
+            <option>Квартира или студия</option>
+            <option>Апартаменты</option>
+            <option>Загородный дом / шале</option>
+            <option>Гостевой дом / отель</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full py-3.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition-colors">
+          Перейти в кабинет хозяина
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Stayra Shared Core -->
+  <script src="js/app.js"></script>
+
+  <!-- APPLICATION LOGIC -->
+  <script>
+    const AMENITY_LABELS = {
+      wifi: 'Быстрый Wi-Fi',
+      ac: 'Кондиционер',
+      parking: 'Парковка',
+      kitchen: 'Кухня',
+      washer: 'Стиральная машина',
+      sauna: 'Баня / SPA',
+      work: 'Рабочая зона'
+    };
+
+    // 12 Realistic Properties with Coordinates for Interactive Map
+    const listingsData = [
+      {
+        id: 1,
+        legacyId: 'l1',
+        title: "Видовые апартаменты у Невского проспекта",
+        city: "Санкт-Петербург",
+        district: "Центральный р-н · 4 мин до м. Маяковская",
+        lat: 59.9318, lng: 30.3545,
+        tags: ["view", "apartments"],
+        price: 4900,
+        rating: 4.97,
+        reviews: 142,
+        host: "Анна Соколова",
+        commissionPct: 8,
+        superhost: true,
+        instant: true,
+        noDeposit: true,
+        pets: false,
+        contactless: true,
+        work: true,
+        rooms: 1,
+        maxGuests: 3,
+        amenities: ["wifi", "ac", "kitchen", "washer", "work"],
+        specs: "42 м² · до 3 гостей · 1 спальня",
+        images: [
+          "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=900&q=80"
+        ]
+      },
+      {
+        id: 2,
+        legacyId: 'l2',
+        title: "Светлая студия с панорамой моря в Сириусе",
+        city: "Сочи",
+        district: "Имеретинская наб. · 150 м до пляжа",
+        lat: 43.3985, lng: 39.9615,
+        tags: ["sea", "apartments", "view"],
+        price: 5400,
+        rating: 4.94,
+        reviews: 98,
+        host: "Мария Орлова",
+        commissionPct: 8,
+        superhost: true,
+        instant: true,
+        noDeposit: false,
+        pets: true,
+        contactless: true,
+        work: true,
+        rooms: 1,
+        maxGuests: 3,
+        amenities: ["wifi", "ac", "kitchen", "washer"],
+        specs: "36 м² · до 3 гостей · Терраса",
+        images: [
+          "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=900&q=80"
+        ]
+      },
+      {
+        id: 3,
+        legacyId: 'l3',
+        title: "Дизайнерская двушка на Патриарших прудах",
+        city: "Москва",
+        district: "Пресненский р-н · Исторический центр",
+        lat: 55.7642, lng: 37.5923,
+        tags: ["flat"],
+        price: 7800,
+        rating: 4.98,
+        reviews: 215,
+        host: "Ирина Лебедева",
+        commissionPct: 7,
+        superhost: true,
+        instant: false,
+        noDeposit: true,
+        pets: true,
+        contactless: false,
+        work: true,
+        rooms: 2,
+        maxGuests: 4,
+        amenities: ["wifi", "ac", "kitchen", "washer", "work"],
+        specs: "58 м² · до 4 гостей · 2 комнаты",
+        images: [
+          "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=80"
+        ]
+      },
+      {
+        id: 4,
+        legacyId: 'l4',
+        title: "Альпийское шале с камином и купелью у гор",
+        city: "Красная Поляна",
+        district: "Эсто-Садок · 600 м до подъёмника",
+        lat: 43.6828, lng: 40.2612,
+        tags: ["house", "view", "spa"],
+        price: 11500,
+        rating: 4.99,
+        reviews: 81,
+        host: "Денис Крылов",
+        commissionPct: 8,
+        superhost: true,
+        instant: true,
+        noDeposit: false,
+        pets: true,
+        contactless: true,
+        work: true,
+        rooms: 3,
+        maxGuests: 6,
+        amenities: ["wifi", "ac", "parking", "kitchen", "washer", "sauna"],
+        specs: "115 м² · до 6 гостей · 3 спальни · Чан",
+        images: [
+          "https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1542718610-a1d656d1884c?auto=format&fit=crop&w=900&q=80"
+        ]
+      },
+      {
+        id: 5,
+        legacyId: 'l1',
+        title: "Апартаменты у Казанского Кремля и набережной",
+        city: "Казань",
+        district: "Вахитовский р-н · 5 мин пешком до Кремля",
+        lat: 55.7963, lng: 49.1088,
+        tags: ["flat", "view"],
+        price: 3600,
+        rating: 4.91,
+        reviews: 148,
+        host: "Денис Крылов",
+        commissionPct: 8,
+        superhost: true,
+        instant: true,
+        noDeposit: true,
+        pets: false,
+        contactless: true,
+        work: true,
+        rooms: 1,
+        maxGuests: 4,
+        amenities: ["wifi", "ac", "parking", "kitchen", "washer"],
+        specs: "45 м² · до 4 гостей · Закрытый двор",
+        images: [
+          "https://images.unsplash.com/photo-1560185007-cde436f6a4d0?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1560185127-6ed189bf02f4?auto=format&fit=crop&w=900&q=80"
+        ]
+      },
+      {
+        id: 6,
+        legacyId: 'l2',
+        title: "Скандинавская квартира в историческом Амалиенау",
+        city: "Калининград",
+        district: "Центральный р-н · Квартал немецких вилл",
+        lat: 54.7185, lng: 20.4728,
+        tags: ["flat"],
+        price: 3900,
+        rating: 4.96,
+        reviews: 93,
+        host: "Анна Соколова",
+        commissionPct: 8,
+        superhost: true,
+        instant: true,
+        noDeposit: true,
+        pets: true,
+        contactless: true,
+        work: true,
+        rooms: 2,
+        maxGuests: 4,
+        amenities: ["wifi", "kitchen", "washer", "parking", "work"],
+        specs: "50 м² · до 4 гостей · Кофемашина",
+        images: [
+          "https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=900&q=80"
+        ]
+      },
+      {
+        id: 7,
+        legacyId: 'l3',
+        title: "Коттедж в сосновом бору с баней у Финского залива",
+        city: "Санкт-Петербург",
+        district: "Курортный р-н · Репино · 400 м до берега",
+        lat: 60.1695, lng: 29.8691,
+        tags: ["house", "sea", "spa"],
+        price: 9800,
+        rating: 4.95,
+        reviews: 67,
+        host: "Игорь Беляев",
+        commissionPct: 10,
+        superhost: false,
+        instant: false,
+        noDeposit: false,
+        pets: true,
+        contactless: true,
+        work: false,
+        rooms: 3,
+        maxGuests: 6,
+        amenities: ["wifi", "parking", "kitchen", "sauna"],
+        specs: "98 м² · до 6 гостей · Сауна и терраса",
+        images: [
+          "https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=900&q=80"
+        ]
+      },
+      {
+        id: 8,
+        legacyId: 'l4',
+        title: "Пентхаус в Москва-Сити с панорамой на закат",
+        city: "Москва",
+        district: "Пресненская наб. · Башня Нева · 54 этаж",
+        lat: 55.7505, lng: 37.5356,
+        tags: ["view", "apartments", "spa"],
+        price: 13200,
+        rating: 4.98,
+        reviews: 114,
+        host: "Ирина Лебедева",
+        commissionPct: 7,
+        superhost: true,
+        instant: true,
+        noDeposit: true,
+        pets: false,
+        contactless: true,
+        work: true,
+        rooms: 2,
+        maxGuests: 2,
+        amenities: ["wifi", "ac", "parking", "kitchen", "sauna", "work"],
+        specs: "74 м² · до 2 гостей · Джакузи у окна",
+        images: [
+          "https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80"
+        ]
+      },
+      {
+        id: 9,
+        legacyId: 'l1',
+        title: "Лофт с кирпичными сводами на набережной Фонтанки",
+        city: "Санкт-Петербург",
+        district: "Адмиралтейский р-н · Вид на воду",
+        lat: 59.9242, lng: 30.3284,
+        tags: ["flat", "view"],
+        price: 4300,
+        rating: 4.93,
+        reviews: 176,
+        host: "Анна Соколова",
+        commissionPct: 8,
+        superhost: true,
+        instant: true,
+        noDeposit: true,
+        pets: true,
+        contactless: true,
+        work: true,
+        rooms: 1,
+        maxGuests: 3,
+        amenities: ["wifi", "kitchen", "washer", "work"],
+        specs: "39 м² · до 3 гостей · Высокие потолки",
+        images: [
+          "https://images.unsplash.com/photo-1536376072261-38c75010e6c9?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1505691938895-1758d7feb511?auto=format&fit=crop&w=900&q=80"
+        ]
+      },
+      {
+        id: 10,
+        legacyId: 'l2',
+        title: "Вилла с подогреваемым бассейном и видом на море",
+        city: "Сочи",
+        district: "Хостинский р-н · Тихий склон",
+        lat: 43.5482, lng: 39.7918,
+        tags: ["house", "sea", "view", "spa"],
+        price: 15900,
+        rating: 4.99,
+        reviews: 52,
+        host: "Мария Орлова",
+        commissionPct: 8,
+        superhost: true,
+        instant: true,
+        noDeposit: false,
+        pets: true,
+        contactless: true,
+        work: true,
+        rooms: 4,
+        maxGuests: 8,
+        amenities: ["wifi", "ac", "parking", "kitchen", "washer", "sauna"],
+        specs: "165 м² · до 8 гостей · Бассейн +30°C",
+        images: [
+          "https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=900&q=80"
+        ]
+      },
+      {
+        id: 11,
+        legacyId: 'l3',
+        title: "Уютная евродвушка рядом с аквапарком Ривьера",
+        city: "Казань",
+        district: "Ново-Савиновский р-н · Панорама Казанки",
+        lat: 55.8165, lng: 49.1265,
+        tags: ["flat", "view"],
+        price: 3200,
+        rating: 4.88,
+        reviews: 119,
+        host: "Игорь Беляев",
+        commissionPct: 10,
+        superhost: false,
+        instant: true,
+        noDeposit: true,
+        pets: false,
+        contactless: true,
+        work: false,
+        rooms: 2,
+        maxGuests: 4,
+        amenities: ["wifi", "ac", "parking", "kitchen", "washer"],
+        specs: "44 м² · до 4 гостей · Детская площадка",
+        images: [
+          "https://images.unsplash.com/photo-1484154218962-a197022b5858?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1502005229762-cf1b2da7c5d6?auto=format&fit=crop&w=900&q=80"
+        ]
+      },
+      {
+        id: 12,
+        legacyId: 'l4',
+        title: "Апартаменты на первой линии Балтийского променада",
+        city: "Калининград",
+        district: "Зеленоградск · 50 м до пляжа",
+        lat: 54.9604, lng: 20.4746,
+        tags: ["sea", "apartments", "view"],
+        price: 4600,
+        rating: 4.97,
+        reviews: 104,
+        host: "Анна Соколова",
+        commissionPct: 8,
+        superhost: true,
+        instant: true,
+        noDeposit: true,
+        pets: false,
+        contactless: true,
+        work: true,
+        rooms: 1,
+        maxGuests: 3,
+        amenities: ["wifi", "ac", "kitchen", "washer", "work"],
+        specs: "41 м² · до 3 гостей · Балкон на море",
+        images: [
+          "https://images.unsplash.com/photo-1560448075-bb485b067938?auto=format&fit=crop&w=900&q=80",
+          "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=900&q=80"
+        ]
+      }
+    ];
+
+    // Load saved favorites from localStorage
+    let savedFavs = [];
+    try {
+      savedFavs = JSON.parse(localStorage.getItem('stayra_favs') || '[]');
+    } catch (e) { savedFavs = []; }
+
+    // Application State
+    const state = {
+      category: 'all',
+      cityQuery: '',
+      sort: 'popular',
+      showTotalPrice: false,
+      mapOpen: false,
+      maxPrice: 20000,
+      minRooms: 0,
+      onlySuperhost: false,
+      selectedAmenities: new Set(),
+      quickFilters: {
+        instant: false,
+        noDeposit: false,
+        pets: false,
+        contactless: false,
+        work: false
+      },
+      favorites: new Set(savedFavs),
+      showOnlyFavorites: false,
+      adults: 2,
+      children: 0,
+      nights: 3,
+      currency: 'RUB',
+      imageIndices: {},
+      activeModalItem: null,
+      modalPhotoIdx: 0,
+      promoApplied: false
+    };
+
+    let leafletMap = null;
+    let leafletMarkers = {};
+
+    // Initialize on DOM Load
+    document.addEventListener('DOMContentLoaded', () => {
+      const today = new Date();
+      const checkout = new Date(today);
+      checkout.setDate(checkout.getDate() + 3);
+
+      document.getElementById('checkin-date').value = today.toISOString().split('T')[0];
+      document.getElementById('checkout-date').value = checkout.toISOString().split('T')[0];
+
+      updateFavBadge();
+      updateHostCalc();
+      renderListings();
+      lucide.createIcons();
+    });
+
+    // Dates Calculation
+    function onDatesChange() {
+      const inEl = document.getElementById('checkin-date');
+      const outEl = document.getElementById('checkout-date');
+      if (!inEl.value || !outEl.value) return;
+
+      const d1 = new Date(inEl.value);
+      let d2 = new Date(outEl.value);
+      if (d2 <= d1) {
+        d2 = new Date(d1);
+        d2.setDate(d2.getDate() + 1);
+        outEl.value = d2.toISOString().split('T')[0];
+      }
+      const diff = Math.max(1, Math.round((d2 - d1) / 86400000));
+      state.nights = diff;
+      document.getElementById('nights-pill').textContent = `· ${diff} н.`;
+      renderListings();
+    }
+
+    // Profile Dropdown & Click Outside
+    function toggleProfileMenu() {
+      document.getElementById('profile-dropdown').classList.toggle('hidden');
+    }
+
+    const cityInput = document.getElementById('search-city');
+    const citySuggestions = document.getElementById('city-suggestions');
+    const clearCityBtn = document.getElementById('clear-city-btn');
+
+    cityInput.addEventListener('focus', () => citySuggestions.classList.remove('hidden'));
+    cityInput.addEventListener('input', (e) => {
+      state.cityQuery = e.target.value.trim();
+      clearCityBtn.classList.toggle('hidden', !state.cityQuery);
+      renderListings();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#search-city') && !e.target.closest('#city-suggestions')) {
+        citySuggestions.classList.add('hidden');
+      }
+      if (!e.target.closest('#guests-dropdown') && !e.target.closest('#guests-trigger')) {
+        document.getElementById('guests-dropdown').classList.add('hidden');
+      }
+      if (!e.target.closest('#profile-menu-wrap')) {
+        document.getElementById('profile-dropdown').classList.add('hidden');
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        ['booking-modal', 'filters-modal', 'auth-modal', 'host-modal'].forEach(closeModal);
+      }
+    });
+
+    function selectCity(city) {
+      cityInput.value = city;
+      state.cityQuery = city;
+      clearCityBtn.classList.remove('hidden');
+      citySuggestions.classList.add('hidden');
+      renderListings();
+    }
+
+    function clearCity() {
+      cityInput.value = '';
+      state.cityQuery = '';
+      clearCityBtn.classList.add('hidden');
+      renderListings();
+    }
+
+    function filterByDestination(city) {
+      selectCity(city);
+      document.getElementById('catalog').scrollIntoView({ behavior: 'smooth' });
+      showToast(`Выбрано направление: ${city}`);
+    }
+
+    // Guests Counter
+    function toggleGuestsDropdown() {
+      document.getElementById('guests-dropdown').classList.toggle('hidden');
+    }
+
+    function updateGuests(type, delta) {
+      if (type === 'adults') {
+        state.adults = Math.max(1, Math.min(12, state.adults + delta));
+        document.getElementById('adults-count').textContent = state.adults;
+      } else {
+        state.children = Math.max(0, Math.min(8, state.children + delta));
+        document.getElementById('children-count').textContent = state.children;
+      }
+      const total = state.adults + state.children;
+      const word = total === 1 ? 'гость' : (total < 5 ? 'гостя' : 'гостей');
+      document.getElementById('guests-summary').textContent = `${total} ${word}`;
+      renderListings();
+    }
+
+    function syncPetToggle(checked) {
+      const btn = document.getElementById('quick-pill-pets');
+      if (state.quickFilters.pets !== checked) {
+        toggleQuickFilter('pets', btn);
+      }
+    }
+
+    function handleSearch(e) {
+      e.preventDefault();
+      state.cityQuery = cityInput.value.trim();
+      renderListings();
+      document.getElementById('catalog').scrollIntoView({ behavior: 'smooth' });
+      showToast(state.cityQuery ? `Найдены варианты: ${state.cityQuery}` : 'Показаны доступные варианты');
+    }
+
+    // Quick Filters & Advanced Filters
+    function toggleQuickFilter(key, btn) {
+      state.quickFilters[key] = !state.quickFilters[key];
+      if (btn) {
+        if (state.quickFilters[key]) {
+          btn.classList.remove('bg-white/95', 'text-slate-800', 'border-slate-200/80');
+          btn.classList.add('bg-slate-900', 'text-white', 'border-slate-900');
+        } else {
+          btn.classList.add('bg-white/95', 'text-slate-800', 'border-slate-200/80');
+          btn.classList.remove('bg-slate-900', 'text-white', 'border-slate-900');
+        }
+      }
+      if (key === 'pets') {
+        document.getElementById('pets-guest-toggle').checked = state.quickFilters.pets;
+      }
+      renderListings();
+    }
+
+    function selectMinRooms(n) {
+      state.minRooms = n;
+      document.querySelectorAll('.room-pill').forEach(b => {
+        const active = Number(b.dataset.rooms) === n;
+        b.className = active
+          ? 'room-pill px-4 py-2 rounded-full text-xs font-bold bg-slate-900 text-white'
+          : 'room-pill px-4 py-2 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+      });
+      onFilterModalChange();
+    }
+
+    function onFilterModalChange() {
+      const maxP = Number(document.getElementById('filter-max-price').value);
+      state.maxPrice = maxP;
+      document.getElementById('filter-price-label').textContent = maxP >= 20000 ? 'до 20 000 ₽+' : `до ${maxP.toLocaleString('ru-RU')} ₽`;
+
+      state.onlySuperhost = document.getElementById('filter-superhost').checked;
+
+      state.selectedAmenities.clear();
+      document.querySelectorAll('.amenity-cb:checked').forEach(cb => state.selectedAmenities.add(cb.value));
+
+      renderListings();
+    }
+
+    function setSort(val) {
+      state.sort = val;
+      renderListings();
+    }
+
+    function toggleTotalPriceMode(checked) {
+      state.showTotalPrice = checked;
+      renderListings();
+    }
+
+    function setCategory(cat, btn) {
+      state.category = cat;
+      state.showOnlyFavorites = false;
+      document.querySelectorAll('.cat-tab').forEach(tab => {
+        tab.classList.remove('bg-slate-900', 'text-white');
+        tab.classList.add('bg-white', 'text-slate-600');
+      });
+      if (btn) {
+        btn.classList.remove('bg-white', 'text-slate-600');
+        btn.classList.add('bg-slate-900', 'text-white');
+      }
+      renderListings();
+    }
+
+    // Favorites with localStorage persistence
+    function toggleFavorite(id, event) {
+      if (event) event.stopPropagation();
+      if (state.favorites.has(id)) {
+        state.favorites.delete(id);
+        showToast('Удалено из избранного');
+      } else {
+        state.favorites.add(id);
+        showToast('Сохранено в избранное ❤️');
+      }
+      try {
+        localStorage.setItem('stayra_favs', JSON.stringify(Array.from(state.favorites)));
+      } catch (e) {}
+      updateFavBadge();
+      renderListings();
+    }
+
+    function updateFavBadge() {
+      const badge = document.getElementById('fav-badge');
+      badge.textContent = state.favorites.size;
+      badge.classList.toggle('hidden', state.favorites.size === 0);
+    }
+
+    function toggleFavoritesFilter() {
+      if (state.favorites.size === 0) {
+        showToast('Нажмите на сердечко на карточке, чтобы добавить жильё в избранное');
+        return;
+      }
+      state.showOnlyFavorites = !state.showOnlyFavorites;
+      document.getElementById('catalog').scrollIntoView({ behavior: 'smooth' });
+      renderListings();
+    }
+
+    // Photo Switcher on Card
+    function switchPhoto(id, dir, event) {
+      event.stopPropagation();
+      const item = listingsData.find(x => x.id === id);
+      if (!item) return;
+      const current = state.imageIndices[id] || 0;
+      const next = (current + dir + item.images.length) % item.images.length;
+      state.imageIndices[id] = next;
+      const imgEl = document.getElementById(`card-img-${id}`);
+      if (imgEl) imgEl.src = item.images[next];
+    }
+
+    // Currency Formatter
+    function toggleCurrency() {
+      state.currency = state.currency === 'RUB' ? 'USD' : 'RUB';
+      document.getElementById('currency-label').textContent = state.currency === 'RUB' ? 'RUB · ₽' : 'USD · $';
+      renderListings();
+      showToast(`Валюта отображения: ${state.currency}`);
+    }
+
+    function formatPrice(rubAmount) {
+      if (state.currency === 'USD') {
+        return '$' + Math.round(rubAmount / 92).toLocaleString('en-US');
+      }
+      return Math.round(rubAmount).toLocaleString('ru-RU') + ' ₽';
+    }
+
+    // Reset All Filters
+    function resetAllFilters() {
+      state.category = 'all';
+      state.cityQuery = '';
+      state.showOnlyFavorites = false;
+      state.maxPrice = 20000;
+      state.minRooms = 0;
+      state.onlySuperhost = false;
+      state.selectedAmenities.clear();
+      state.quickFilters = { instant: false, noDeposit: false, pets: false, contactless: false, work: false };
+
+      cityInput.value = '';
+      clearCityBtn.classList.add('hidden');
+      document.getElementById('pets-guest-toggle').checked = false;
+      document.getElementById('filter-max-price').value = 20000;
+      document.getElementById('filter-price-label').textContent = 'до 20 000 ₽+';
+      document.getElementById('filter-superhost').checked = false;
+      document.querySelectorAll('.amenity-cb').forEach(cb => cb.checked = false);
+      selectMinRooms(0);
+
+      document.querySelectorAll('.quick-pill').forEach(btn => {
+        btn.classList.add('bg-white/95', 'text-slate-800', 'border-slate-200/80');
+        btn.classList.remove('bg-slate-900', 'text-white', 'border-slate-900');
+      });
+
+      const firstTab = document.querySelector('.cat-tab');
+      setCategory('all', firstTab);
+    }
+
+    // Filter + Sort Helper
+    function getFilteredListings() {
+      const totalGuests = state.adults + state.children;
+      const list = listingsData.filter(item => {
+        if (state.showOnlyFavorites && !state.favorites.has(item.id)) return false;
+        if (state.category !== 'all' && !item.tags.includes(state.category)) return false;
+        if (state.cityQuery) {
+          const q = state.cityQuery.toLowerCase();
+          if (!item.city.toLowerCase().includes(q) && !item.title.toLowerCase().includes(q) && !item.district.toLowerCase().includes(q)) return false;
+        }
+        if (item.maxGuests < totalGuests) return false;
+        if (state.maxPrice < 20000 && item.price > state.maxPrice) return false;
+        if (state.minRooms > 0 && item.rooms < state.minRooms) return false;
+        if (state.onlySuperhost && !item.superhost) return false;
+
+        for (const am of state.selectedAmenities) {
+          if (!item.amenities.includes(am)) return false;
+        }
+
+        if (state.quickFilters.instant && !item.instant) return false;
+        if (state.quickFilters.noDeposit && !item.noDeposit) return false;
+        if (state.quickFilters.pets && !item.pets) return false;
+        if (state.quickFilters.contactless && !item.contactless) return false;
+        if (state.quickFilters.work && !item.work) return false;
+        return true;
+      });
+
+      if (state.sort === 'price_asc') list.sort((a, b) => a.price - b.price);
+      else if (state.sort === 'price_desc') list.sort((a, b) => b.price - a.price);
+      else if (state.sort === 'rating') list.sort((a, b) => b.rating - a.rating);
+
+      return list;
+    }
+
+    // Render Listings + Sync Interactive Map
+    function renderListings() {
+      const grid = document.getElementById('listings-grid');
+      const emptyState = document.getElementById('empty-state');
+      const resetBtn = document.getElementById('reset-filters-btn');
+      const subtitle = document.getElementById('catalog-subtitle');
+      const applyBtn = document.getElementById('apply-filters-btn');
+
+      const filtered = getFilteredListings();
+
+      // Count active advanced filters
+      let advCount = 0;
+      if (state.maxPrice < 20000) advCount++;
+      if (state.minRooms > 0) advCount++;
+      if (state.onlySuperhost) advCount++;
+      advCount += state.selectedAmenities.size;
+      advCount += Object.values(state.quickFilters).filter(Boolean).length;
+
+      const countBadge = document.getElementById('filters-count-badge');
+      countBadge.textContent = advCount;
+      countBadge.classList.toggle('hidden', advCount === 0);
+
+      const hasActiveFilters = state.category !== 'all' || state.cityQuery !== '' || state.showOnlyFavorites || advCount > 0;
+      resetBtn.classList.toggle('hidden', !hasActiveFilters);
+      if (applyBtn) applyBtn.textContent = `Показать варианты (${filtered.length})`;
+
+      if (state.showOnlyFavorites) {
+        subtitle.textContent = `Избранные объекты: ${filtered.length}`;
+      } else if (state.cityQuery) {
+        subtitle.textContent = `Найдено по запросу «${state.cityQuery}»: ${filtered.length} объектов`;
+      } else {
+        subtitle.textContent = `Доступно ${filtered.length} проверенных объектов · расчёт на ${state.nights} н.`;
+      }
+
+      // Grid columns adjust when Split Map is open
+      grid.className = state.mapOpen
+        ? 'grid grid-cols-1 sm:grid-cols-2 gap-5'
+        : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6';
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+        grid.innerHTML = filtered.map(item => {
+          const isFav = state.favorites.has(item.id);
+          const imgIdx = state.imageIndices[item.id] || 0;
+          const displayAmount = state.showTotalPrice ? item.price * state.nights : item.price;
+          const displayUnit = state.showTotalPrice ? `за ${state.nights} н.` : '/ сутки';
+          const prepayRub = Math.round(item.price * state.nights * (item.commissionPct / 100));
+
+          return `
+            <article
+              onmouseenter="highlightPin(${item.id}, true)"
+              onmouseleave="highlightPin(${item.id}, false)"
+              onclick="openBookingModal(${item.id})"
+              class="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-card hover:shadow-card-hover transition-all duration-300 cursor-pointer flex flex-col"
+            >
+              <div class="relative aspect-[4/3] overflow-hidden bg-slate-100">
+                <img
+                  id="card-img-${item.id}"
+                  src="${item.images[imgIdx]}"
+                  onerror="this.src='https://placehold.co/600x450/e2e8f0/475569?text=Stayra'"
+                  alt="${item.title}"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+
+                <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                  ${item.superhost ? `
+                    <span class="px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-sm text-slate-900 text-[11px] font-bold shadow-sm flex items-center gap-1">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Проверено
+                    </span>
+                  ` : ''}
+                  ${item.instant ? `
+                    <span class="px-2 py-1 rounded-full bg-slate-900/80 backdrop-blur-sm text-white text-[11px] font-semibold flex items-center" title="Мгновенное бронирование">
+                      <i data-lucide="zap" class="w-3 h-3 text-amber-400"></i>
+                    </span>
+                  ` : ''}
+                </div>
+
+                <button
+                  onclick="toggleFavorite(${item.id}, event)"
+                  aria-label="В избранное"
+                  class="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-900/35 hover:bg-slate-900/60 backdrop-blur-sm flex items-center justify-center transition-transform active:scale-90"
+                >
+                  <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'text-brand-500 fill-brand-500' : 'text-white'}"></i>
+                </button>
+
+                <button onclick="switchPhoto(${item.id}, -1, event)" class="opacity-0 group-hover:opacity-100 absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 hover:bg-white text-slate-800 flex items-center justify-center shadow transition-opacity">
+                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+                <button onclick="switchPhoto(${item.id}, 1, event)" class="opacity-0 group-hover:opacity-100 absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 hover:bg-white text-slate-800 flex items-center justify-center shadow transition-opacity">
+                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <div class="p-4 flex-1 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between gap-2 text-xs text-slate-500 mb-1">
+                    <span class="font-semibold text-slate-700 truncate">${item.city}</span>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400 fill-amber-400"></i>
+                      <span class="font-bold text-slate-900">${item.rating}</span>
+                      <span class="text-slate-400">(${item.reviews})</span>
+                    </div>
+                  </div>
+
+                  <h3 class="font-display font-bold text-[15px] text-slate-900 leading-snug line-clamp-2 group-hover:text-brand-500 transition-colors">
+                    ${item.title}
+                  </h3>
+
+                  <p class="text-xs text-slate-500 mt-1">${item.specs}</p>
+
+                  <div class="flex flex-wrap items-center gap-1.5 mt-2.5 text-[11px] text-slate-600">
+                    ${item.noDeposit ? '<span class="bg-slate-100 px-2 py-0.5 rounded-md">Без залога</span>' : ''}
+                    ${item.contactless ? '<span class="bg-slate-100 px-2 py-0.5 rounded-md">24/7 заезд</span>' : ''}
+                    ${item.pets ? '<span class="bg-slate-100 px-2 py-0.5 rounded-md">С питомцем</span>' : ''}
+                  </div>
+                </div>
+
+                <div class="pt-3 mt-3 border-t border-slate-100 flex items-end justify-between">
+                  <div>
+                    <span class="font-display font-extrabold text-lg text-slate-900">${formatPrice(displayAmount)}</span>
+                    <span class="text-xs text-slate-500"> ${displayUnit}</span>
+                    <p class="text-[11px] text-emerald-700 font-medium">Предоплата сейчас ${formatPrice(prepayRub)}</p>
+                  </div>
+                  <span class="text-xs font-bold text-brand-500 group-hover:translate-x-0.5 transition-transform">
+                    Бронь →
+                  </span>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      lucide.createIcons();
+      if (state.mapOpen) updateMapMarkers(filtered);
+    }
+
+    // =========================================================
+    // INTERACTIVE LEAFLET MAP WITH PRICE PINS
+    // =========================================================
+    function toggleMapView(scrollToCatalog) {
+      state.mapOpen = !state.mapOpen;
+      const wrapper = document.getElementById('catalog-split-wrapper');
+      const mapCol = document.getElementById('map-col');
+      const btnText = document.getElementById('map-toggle-text');
+      const floatLabel = document.getElementById('floating-map-label');
+
+      if (state.mapOpen) {
+        wrapper.className = 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start';
+        document.getElementById('listings-col').className = 'lg:col-span-7 order-2 lg:order-1';
+        mapCol.className = 'lg:col-span-5 order-1 lg:order-2 lg:sticky lg:top-24 h-[380px] lg:h-[680px] rounded-3xl overflow-hidden border border-slate-200/90 shadow-card bg-slate-100 relative z-10';
+        btnText.textContent = 'Скрыть карту';
+        if (floatLabel) floatLabel.textContent = 'Показать списком';
+
+        if (scrollToCatalog) {
+          document.getElementById('catalog').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        setTimeout(() => {
+          initLeafletIfNeeded();
+          leafletMap.invalidateSize();
+          renderListings();
+        }, 80);
+      } else {
+        wrapper.className = 'grid grid-cols-1 gap-6 items-start';
+        document.getElementById('listings-col').className = '';
+        mapCol.className = 'hidden';
+        btnText.textContent = 'На карте';
+        if (floatLabel) floatLabel.textContent = 'Показать на карте';
+        renderListings();
+      }
+    }
+
+    function initLeafletIfNeeded() {
+      if (leafletMap || typeof L === 'undefined') return;
+      leafletMap = L.map('stayra-map', { zoomControl: false }).setView([55.75, 37.61], 5);
+      L.control.zoom({ position: 'bottomright' }).addTo(leafletMap);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap',
+        maxZoom: 18
+      }).addTo(leafletMap);
+    }
+
+    function updateMapMarkers(items) {
+      if (!leafletMap || typeof L === 'undefined') return;
+      Object.values(leafletMarkers).forEach(m => leafletMap.removeLayer(m));
+      leafletMarkers = {};
+
+      if (!items.length) return;
+      const bounds = [];
+
+      items.forEach(item => {
+        const amount = state.showTotalPrice ? item.price * state.nights : item.price;
+        const icon = L.divIcon({
+          className: 'custom-pin-wrap',
+          html: `<div id="map-pin-${item.id}" class="stayra-pin">${formatPrice(amount)}</div>`,
+          iconSize: [90, 34],
+          iconAnchor: [45, 17]
+        });
+
+        const popupHtml = `
+          <div onclick="openBookingModal(${item.id})" class="cursor-pointer font-sans">
+            <img src="${item.images[0]}" class="w-full h-32 object-cover" />
+            <div class="p-3">
+              <div class="flex items-center justify-between text-[11px] text-slate-500 font-semibold">
+                <span>${item.city}</span>
+                <span>★ ${item.rating}</span>
+              </div>
+              <p class="font-bold text-slate-900 text-xs mt-0.5 line-clamp-2">${item.title}</p>
+              <p class="font-extrabold text-brand-600 text-sm mt-1.5">${formatPrice(item.price)} <span class="text-[11px] font-normal text-slate-500">/ сутки</span></p>
+            </div>
+          </div>
+        `;
+
+        const marker = L.marker([item.lat, item.lng], { icon }).addTo(leafletMap).bindPopup(popupHtml);
+        leafletMarkers[item.id] = marker;
+        bounds.push([item.lat, item.lng]);
+      });
+
+      if (bounds.length === 1) {
+        leafletMap.setView(bounds[0], 13);
+      } else if (bounds.length > 1) {
+        leafletMap.fitBounds(bounds, { padding: [45, 45], maxZoom: 13 });
+      }
+    }
+
+    function highlightPin(id, active) {
+      const el = document.getElementById(`map-pin-${id}`);
+      if (el) el.classList.toggle('is-active', active);
+    }
+
+    // =========================================================
+    // RICH PROPERTY BOOKING MODAL & PROMO CODE
+    // =========================================================
+    function openBookingModal(id) {
+      const item = listingsData.find(x => x.id === id);
+      if (!item) return;
+      state.activeModalItem = item;
+      state.modalPhotoIdx = 0;
+      state.promoApplied = false;
+      document.getElementById('modal-promo-input').value = '';
+
+      updateModalContent();
+      openModal('booking-modal');
+      lucide.createIcons();
+    }
+
+    function switchModalPhoto(dir) {
+      const item = state.activeModalItem;
+      if (!item) return;
+      state.modalPhotoIdx = (state.modalPhotoIdx + dir + item.images.length) % item.images.length;
+      document.getElementById('modal-img').src = item.images[state.modalPhotoIdx];
+      document.getElementById('modal-photo-counter').textContent = `${state.modalPhotoIdx + 1} / ${item.images.length}`;
+    }
+
+    function applyPromoInModal() {
+      const code = document.getElementById('modal-promo-input').value.trim().toUpperCase();
+      if (code === 'STAYRA10') {
+        state.promoApplied = true;
+        updateModalContent();
+        showToast('Промокод STAYRA10 применён: скидка 10%!');
+      } else {
+        showToast('Неверный промокод. Попробуйте STAYRA10');
+      }
+    }
+
+    function updateModalContent() {
+      const item = state.activeModalItem;
+      if (!item) return;
+
+      document.getElementById('modal-img').src = item.images[state.modalPhotoIdx];
+      document.getElementById('modal-photo-counter').textContent = `${state.modalPhotoIdx + 1} / ${item.images.length}`;
+      document.getElementById('modal-city').textContent = `${item.city} · ${item.district}`;
+      document.getElementById('modal-title').textContent = item.title;
+      document.getElementById('modal-specs').textContent = item.specs;
+      document.getElementById('modal-rating').textContent = `${item.rating} (${item.reviews})`;
+      document.getElementById('modal-price').textContent = formatPrice(item.price);
+      document.getElementById('modal-badge').textContent = item.instant ? '⚡ Мгновенное бронирование' : '✓ Проверенный собственник';
+
+      // Host Info & Stayra Tariff Integration
+      const initials = item.host.split(' ').map(p => p[0]).join('');
+      document.getElementById('modal-host-avatar').textContent = initials;
+      document.getElementById('modal-host-name').textContent = item.host;
+
+      let pct = item.commissionPct;
+      if (window.Stayra && typeof window.Stayra.tariffOf === 'function') {
+        const tf = window.Stayra.tariffOf(item.host);
+        if (tf && tf.tariff) pct = tf.tariff.pct;
+      }
+      document.getElementById('modal-host-tariff').textContent = `Проверенный собственник · предоплата ${pct}%`;
+
+      // Amenities chips
+      document.getElementById('modal-amenities').innerHTML = item.amenities.map(k =>
+        `<span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">${AMENITY_LABELS[k] || k}</span>`
+      ).join('');
+
+      // Deep link to listing.html with dates & guests
+      const dIn = document.getElementById('checkin-date').value;
+      const dOut = document.getElementById('checkout-date').value;
+      const gTotal = state.adults + state.children;
+      document.getElementById('modal-full-link').href = `listing.html?id=${item.legacyId}&from=${dIn}&to=${dOut}&guests=${gTotal}`;
+
+      // Financial Breakdown
+      const subtotal = item.price * state.nights;
+      const discount = state.promoApplied ? Math.round(subtotal * 0.10) : 0;
+      const total = subtotal - discount;
+      const prepay = Math.round(total * (pct / 100));
+      const rest = total - prepay;
+
+      document.getElementById('modal-calc-nights').textContent = `${formatPrice(item.price)} × ${state.nights} н.`;
+      document.getElementById('modal-calc-subtotal').textContent = formatPrice(subtotal);
+
+      const discRow = document.getElementById('modal-discount-row');
+      discRow.classList.toggle('hidden', !state.promoApplied);
+      document.getElementById('modal-calc-discount').textContent = `−${formatPrice(discount)}`;
+
+      document.getElementById('modal-calc-total').textContent = formatPrice(total);
+      document.getElementById('modal-prepay-label').textContent = `Предоплата сейчас (${pct}%)`;
+      document.getElementById('modal-calc-prepay').textContent = formatPrice(prepay);
+      document.getElementById('modal-calc-rest').textContent = formatPrice(rest);
+    }
+
+    function confirmBooking() {
+      const item = state.activeModalItem;
+      closeModal('booking-modal');
+      showToast(`Бронь «${item ? item.title : ''}» оформлена! Детали сохранены.`);
+    }
+
+    // Host Income Calculator
+    function updateHostCalc() {
+      const ratePerNight = Number(document.getElementById('calc-city').value);
+      const commissionRate = Number(document.getElementById('calc-objects').value);
+      const nights = Number(document.getElementById('calc-nights').value);
+
+      document.getElementById('calc-nights-label').textContent = `${nights} ночей / мес`;
+
+      const gross = ratePerNight * nights;
+      const stayraFee = Math.round(gross * commissionRate);
+      const net = gross - stayraFee;
+      const competitorFee = Math.round(gross * 0.18);
+      const savings = competitorFee - stayraFee;
+
+      document.getElementById('calc-net-income').textContent = net.toLocaleString('ru-RU') + ' ₽';
+      document.getElementById('calc-savings').textContent = '+' + savings.toLocaleString('ru-RU') + ' ₽ / мес';
+    }
+
+    // Promo Banner Copy
+    function copyPromoCode() {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText('STAYRA10').catch(() => {});
+      }
+      showToast('Промокод STAYRA10 скопирован! Вставьте его при бронировании.');
+    }
+
+    // Modal Helpers
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function backdropClose(event, id) {
+      if (event.target.id === id) closeModal(id);
+    }
+
+    // Toast Notification
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'pointer-events-auto bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-xl border border-slate-700/80 flex items-center gap-2.5 animate-fade-up';
+      toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-brand-500 shrink-0"></span><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+  </script>
 </body>
 </html>
