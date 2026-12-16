@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Статусы брони — Stayra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="site-header"><div class="container">
+  <a class="logo" href="index.html" aria-label="Stayra — на главную"><span class="logo-mark">S</span>Stayra</a>
+  <nav class="main-nav" aria-label="Основная навигация">
+    <a href="search.html">Поиск</a>
+    <a href="cities.html">Города</a>
+    <a href="trips.html" class="is-active" aria-current="page">Поездки</a>
+    <a href="cabinet.html">Кабинет хозяина</a>
+  </nav>
+  <div class="header-tools">
+    <a class="tool" href="favorites.html" aria-label="Избранное" title="Избранное"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5 6.4 5c2 0 3.6 1.1 4.6 2.7h2C14 6.1 15.600 5 17.600 5 21 5 22.800 8.600 21.500 11.800 19.500 16.400 12 21 12 21z"/></svg></a>
+    <a class="tool" href="messages.html" aria-label="Сообщения" title="Сообщения"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.500a8.500 8.500 0 0 1-12.300 7.600L3 20.500l1.500-4.800A8.500 8.500 0 1 1 21 11.500z"/></svg></a>
+  </div></div></header>
+<main class="page-main"><div class="container">
+  <div class="page-head"><span class="chip chip-warn">Черновик на согласование</span><h1 style="margin-top:10px">Статусы брони и возврат предоплаты</h1><p>Как бронь проходит путь от запроса до завершения. Правила возврата предоплаты пока не определены: ниже место под них, без выдуманных условий.</p></div>
+  <div class="card card-pad"><h2 style="margin-bottom:14px">Путь брони</h2>
+    <div class="flow" id="flow"></div>
+    <p class="muted" style="margin-top:12px;font-size:14px">Мгновенное бронирование пропускает «Запрошена»: гость сразу вносит предоплату. Для брони по запросу сначала нужен ответ хозяина.</p></div>
+  <div style="margin-top:20px" class="card"><div class="table-wrap"><table class="t stack" id="st-table"><thead><tr><th>Статус</th><th>Что видит гость</th><th>Что видит хозяин</th><th>Предоплата</th></tr></thead><tbody></tbody></table></div></div>
+  <section class="card card-pad" style="margin-top:20px"><h2>Возврат предоплаты</h2>
+    <p class="muted" style="margin:6px 0 14px">Это открытый вопрос продукта: предоплата равна комиссии Stayra, поэтому возврат определяет политику платформы. Цифры и сроки пока не заданы.</p>
+    <div class="table-wrap"><table class="t stack"><thead><tr><th>Случай</th><th>Возврат предоплаты</th></tr></thead><tbody>
+      <tr><td data-label="Случай"><b>Отмена гостем</b><div class="muted" style="font-size:13px">за разное время до заезда</div></td><td data-label="Возврат"><span class="chip chip-warn">Условия уточняются</span></td></tr>
+      <tr><td data-label="Случай"><b>Отмена хозяином</b></td><td data-label="Возврат"><span class="chip chip-warn">Условия уточняются</span></td></tr>
+      <tr><td data-label="Случай"><b>Незаезд</b></td><td data-label="Возврат"><span class="chip chip-warn">Условия уточняются</span></td></tr>
+    </tbody></table></div></section>
+  <p class="muted" style="margin:16px 4px;font-size:13px">Все гости и хозяева видят одни и те же статусы. Комиссия равна предоплате, сбора с гостя сверху нет.</p>
+</div></main>
+<footer class="site-footer"><div class="container">
+  <div><strong>Stayra</strong><p class="demo-note" style="margin-top:8px">Жильё по всей России: квартиры, дома, комнаты, отели и хостелы. Гость вносит предоплату, равную комиссии площадки, остальное платит хозяину при заезде. Сбора с гостя сверху нет.</p></div>
+  <div><strong>Тарифы хозяев</strong><ul><li>Старт · 10% · 1 объект</li><li>Дом · 8% · от 3 объектов или «Проверено»</li><li>Сеть · 7% · от 10 объектов</li></ul></div>
+  <div><strong>Разделы</strong><ul><li><a href="search.html">Поиск</a></li><li><a href="cities.html">Города</a></li><li><a href="trips.html">Поездки</a></li><li><a href="favorites.html">Избранное</a></li><li><a href="messages.html">Сообщения</a></li><li><a href="cabinet.html">Кабинет хозяина</a></li><li><a href="statuses.html">Статусы брони</a></li></ul></div>
+  <div class="demo-note"><strong>Демо-прототип</strong><p style="margin-top:8px">Данные вымышленные и хранятся в браузере. Реальные данные и бэкенд подключим позже.</p></div>
+</div></footer>
+<script src="js/app.js"></script>
+<script src="js/bookings.js"></script>
+<script src="js/statuses.js"></script>
+</body>
+</html>

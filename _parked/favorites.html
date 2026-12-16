@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Избранное — Stayra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="site-header"><div class="container">
+  <a class="logo" href="index.html" aria-label="Stayra — на главную"><span class="logo-mark">S</span>Stayra</a>
+  <nav class="main-nav" aria-label="Основная навигация">
+    <a href="search.html">Поиск</a>
+    <a href="cities.html">Города</a>
+    <a href="trips.html">Поездки</a>
+    <a href="cabinet.html">Кабинет хозяина</a>
+  </nav>
+  <div class="header-tools">
+    <a class="tool is-active" href="favorites.html" aria-label="Избранное" title="Избранное" aria-current="page"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5 6.4 5c2 0 3.6 1.1 4.6 2.7h2C14 6.1 15.600 5 17.600 5 21 5 22.800 8.600 21.500 11.800 19.500 16.400 12 21 12 21z"/></svg></a>
+    <a class="tool" href="messages.html" aria-label="Сообщения" title="Сообщения"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.500a8.500 8.500 0 0 1-12.300 7.600L3 20.500l1.500-4.800A8.500 8.500 0 1 1 21 11.500z"/></svg></a>
+  </div></div></header>
+<main class="page-main"><div class="container">
+  <div class="page-head"><h1>Избранное</h1><p>Жильё, которое вы отметили сердечком. Цены на странице показаны за ночь, итоговую сумму увидите в карточке.</p></div>
+  <div class="fav-grid" id="fav-grid"></div>
+</div></main>
+<style>
+.fav-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.fav-card{position:relative;overflow:hidden;transition:transform .25s,box-shadow .25s}
+.fav-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg)}
+.fav-card .photo{aspect-ratio:16/10;background:linear-gradient(135deg,#E9B79B,#B85A38)}
+.fav-card .photo img{width:100%;height:100%;object-fit:cover}
+.fav-card .info{padding:14px 18px 18px;display:grid;gap:4px}
+.fav-card h3 a{color:var(--ink)} .fav-card h3 a::after{content:"";position:absolute;inset:0;z-index:1}
+.fav-card .heart{position:absolute;right:12px;top:12px;width:40px;height:40px;border-radius:50%;border:0;background:var(--terra);color:#fff;display:grid;place-items:center;cursor:pointer;z-index:3;transition:transform .2s}
+.fav-card .heart svg{fill:currentColor}.fav-card .heart:hover{transform:scale(1.1)}
+@media (max-width:980px){.fav-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.fav-grid{grid-template-columns:1fr}}
+</style>
+<footer class="site-footer"><div class="container">
+  <div><strong>Stayra</strong><p class="demo-note" style="margin-top:8px">Жильё по всей России: квартиры, дома, комнаты, отели и хостелы. Гость вносит предоплату, равную комиссии площадки, остальное платит хозяину при заезде. Сбора с гостя сверху нет.</p></div>
+  <div><strong>Тарифы хозяев</strong><ul><li>Старт · 10% · 1 объект</li><li>Дом · 8% · от 3 объектов или «Проверено»</li><li>Сеть · 7% · от 10 объектов</li></ul></div>
+  <div><strong>Разделы</strong><ul><li><a href="search.html">Поиск</a></li><li><a href="cities.html">Города</a></li><li><a href="trips.html">Поездки</a></li><li><a href="favorites.html">Избранное</a></li><li><a href="messages.html">Сообщения</a></li><li><a href="cabinet.html">Кабинет хозяина</a></li><li><a href="statuses.html">Статусы брони</a></li></ul></div>
+  <div class="demo-note"><strong>Демо-прототип</strong><p style="margin-top:8px">Данные вымышленные и хранятся в браузере. Реальные данные и бэкенд подключим позже.</p></div>
+</div></footer>
+<script src="js/app.js"></script>
+<script src="js/data.js"></script>
+<script src="js/favorites.js"></script>
+</body>
+</html>

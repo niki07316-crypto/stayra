@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бронирование — Stayra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="site-header"><div class="container">
+  <a class="logo" href="index.html" aria-label="Stayra — на главную"><span class="logo-mark">S</span>Stayra</a>
+  <nav class="main-nav" aria-label="Основная навигация">
+    <a href="search.html" class="is-active" aria-current="page">Поиск</a>
+    <a href="cities.html">Города</a>
+    <a href="trips.html">Поездки</a>
+    <a href="cabinet.html">Кабинет хозяина</a>
+  </nav></div></header>
+<main class="page-main"><div class="container">
+  <p style="padding-top:18px"><a href="#" id="back-l">← Назад к карточке</a></p>
+  <div id="bk-missing" hidden></div>
+  <div class="bk-layout" id="bk-layout">
+    <div>
+      <h1 id="bk-h1" style="margin:8px 0 6px">Бронирование</h1>
+      <p class="muted" id="bk-lead" style="margin-bottom:22px"></p>
+      <form class="card card-pad bk-form" id="bk-form" novalidate>
+        <h2>Ваши данные</h2>
+        <div class="field"><label for="g-name">Имя и фамилия</label><input class="input" id="g-name" autocomplete="name" placeholder="Например, Елена Миронова"><div class="field-error" id="e-name"></div></div>
+        <div class="two"><div class="field"><label for="g-phone">Телефон</label><input class="input" id="g-phone" type="tel" autocomplete="tel" placeholder="+7 900 000-00-00"><div class="field-error" id="e-phone"></div></div>
+        <div class="field"><label for="g-email">Электронная почта</label><input class="input" id="g-email" type="email" autocomplete="email" placeholder="name@example.ru"><div class="field-error" id="e-email"></div></div></div>
+        <div class="field"><label for="g-note">Сообщение хозяину</label><textarea class="textarea" id="g-note" style="min-height:90px" placeholder="Время заезда, особые пожелания"></textarea><span class="muted" style="font-size:13px">Контакты хозяина откроются после предоплаты, поэтому телефон и почту в сообщении указывать не нужно.</span></div>
+        <div id="pay-block">
+          <h2 style="margin-top:6px">Способ оплаты предоплаты</h2>
+          <div class="methods" role="radiogroup" aria-label="Способ оплаты">
+            <label class="method on"><input type="radio" name="pm" value="СБП" checked><span><b>СБП</b><br><span class="muted" style="font-size:13px">Через приложение вашего банка</span></span></label>
+            <label class="method"><input type="radio" name="pm" value="Банковская карта"><span><b>Банковская карта</b><br><span class="muted" style="font-size:13px">Visa, Mastercard, Мир</span></span></label>
+          </div>
+        </div>
+        <div class="field"><label class="agree"><input type="checkbox" id="g-agree"><span>Я согласен с правилами бронирования и статусами брони. Условия возврата предоплаты уточняются.</span></label><div class="field-error" id="e-agree"></div></div>
+        <button class="btn" type="submit" id="bk-submit">Оплатить предоплату</button>
+      </form>
+    </div>
+    <aside class="card card-pad bk-sum" id="bk-sum"></aside>
+  </div>
+</div></main>
+<style>
+.bk-layout{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:32px;align-items:start}
+.bk-form{display:grid;gap:16px}
+.bk-form .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.methods{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.method{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1.5px solid var(--line);border-radius:16px;background:#fff;cursor:pointer;transition:border-color .2s,background .2s}
+.method:hover{border-color:var(--terra)}
+.method.on{border-color:var(--terra);background:var(--terra-tint)}
+.method input,.agree input{accent-color:var(--terra);width:20px;height:20px;margin-top:2px;flex:none}
+.agree{display:flex;gap:12px;align-items:flex-start;font-size:14px;cursor:pointer}
+.bk-sum{position:sticky;top:90px;display:grid;gap:14px}
+.sum-photo{aspect-ratio:16/8;border-radius:16px;background-size:cover;background-position:center}
+@media (max-width:980px){.bk-layout{grid-template-columns:1fr}.bk-sum{position:static;order:-1}.bk-form .two,.methods{grid-template-columns:1fr}}
+</style>
+<footer class="site-footer"><div class="container">
+  <div><strong>Stayra</strong><p class="demo-note" style="margin-top:8px">Жильё по всей России: квартиры, дома, комнаты, отели и хостелы. Гость вносит предоплату, равную комиссии площадки, остальное платит хозяину при заезде. Сбора с гостя сверху нет.</p></div>
+  <div><strong>Тарифы хозяев</strong><ul><li>Старт · 10% · 1 объект</li><li>Дом · 8% · от 3 объектов или «Проверено»</li><li>Сеть · 7% · от 10 объектов</li></ul></div>
+  <div><strong>Разделы</strong><ul><li><a href="search.html">Поиск</a></li><li><a href="cities.html">Города</a></li><li><a href="trips.html">Поездки</a></li><li><a href="cabinet.html">Кабинет хозяина</a></li></ul></div>
+  <div class="demo-note"><strong>Демо-прототип</strong><p style="margin-top:8px">Данные вымышленные и хранятся в браузере. Реальные данные и бэкенд подключим позже.</p></div>
+</div></footer>
+<script src="js/app.js"></script>
+<script src="js/data.js"></script>
+<script src="js/bookings.js"></script>
+<script src="js/booking.js"></script>
+</body>
+</html>

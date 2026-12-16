@@ -1,0 +1,24 @@
+# зависимости и сборка
+node_modules/
+dist/
+build/
+out/
+coverage/
+.tanstack/
+.next/
+.cache/
+.vite/
+# секреты и окружение
+.env
+.env.*
+!.env.example
+# системное и логи
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+*.swp
+.idea/
+.vscode/
+test-results/
+playwright-report/

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кабинет хозяина — Stayra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="site-header"><div class="container">
+  <a class="logo" href="index.html" aria-label="Stayra — на главную"><span class="logo-mark">S</span>Stayra</a>
+  <nav class="main-nav" aria-label="Основная навигация">
+    <a href="search.html">Поиск</a>
+    <a href="cities.html">Города</a>
+    <a href="trips.html">Поездки</a>
+    <a href="cabinet.html" class="is-active" aria-current="page">Кабинет хозяина</a>
+  </nav></div></header>
+<main class="page-main"><div class="container">
+  <div class="page-head">
+    <h1>Кабинет хозяина</h1>
+    <p>Объекты, брони, календарь и сообщения в одном месте. Предоплата гостя равна комиссии Stayra по вашему тарифу.</p>
+  </div>
+
+  <section class="card card-pad host-bar" aria-label="Фильтр по хозяину">
+    <div class="field host-name">
+      <label for="host-name">Имя хозяина</label>
+      <input class="input pill" id="host-name" type="text" autocomplete="off" placeholder="Например, Анна Соколова" value="Анна Соколова">
+    </div>
+    <label class="switch" for="only-mine">
+      <input type="checkbox" id="only-mine" checked>
+      <span class="track" aria-hidden="true"></span>
+      <span>Только мои</span>
+    </label>
+    <div class="host-tariff" id="host-tariff" aria-live="polite"></div>
+  </section>
+
+  <section class="commission-banner" id="commission-banner" style="margin-top:16px" aria-live="polite"></section>
+
+  <div style="margin-top:26px"><div class="tabs" role="tablist" aria-label="Разделы кабинета" id="cab-tabs">
+    <button class="tab is-active" role="tab" data-tab="objects" aria-selected="true">Объекты <span class="count" data-count="objects">0</span></button>
+    <button class="tab" role="tab" data-tab="bookings" aria-selected="false">Брони <span class="count" data-count="bookings">0</span></button>
+    <button class="tab" role="tab" data-tab="calendar" aria-selected="false">Календарь</button>
+    <button class="tab" role="tab" data-tab="messages" aria-selected="false">Сообщения <span class="count" data-count="messages">0</span></button>
+    <button class="tab" role="tab" data-tab="tariff" aria-selected="false">Тариф</button>
+  </div></div>
+
+  <div class="result-line muted" id="result-line" aria-live="polite"></div>
+  <section id="cab-panel" role="tabpanel" aria-live="polite"></section>
+</div></main>
+<style>
+.host-bar{display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap}
+.host-name{flex:1 1 280px;max-width:380px}
+.host-bar .switch{padding-bottom:10px}
+.host-tariff{margin-left:auto;padding-bottom:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.result-line{margin:18px 4px 12px;font-size:14px;font-weight:600;min-height:21px}
+.obj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.obj{padding:20px;display:flex;flex-direction:column;gap:10px;transition:transform .2s,box-shadow .2s}
+.obj:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.obj .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.obj .meta{color:var(--muted);font-size:14px}
+.obj .price{font-weight:800;font-size:20px}
+.obj .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:12px;border-top:1px dashed var(--line);font-size:14px}
+.host-badge{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:700;color:var(--ink)}
+.avatar{width:24px;height:24px;border-radius:50%;background:var(--terra-soft);color:var(--terra-dark);display:inline-grid;place-items:center;font-size:12px;font-weight:800}
+.num{text-align:right;white-space:nowrap}
+.msg{display:flex;gap:14px;padding:16px 20px;border-bottom:1px solid var(--line);transition:background .2s}
+.msg:last-child{border-bottom:0}
+.msg:hover{background:var(--terra-tint)}
+.msg .body{flex:1;min-width:0}
+.msg .line1{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.msg .text{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg .avatar{width:42px;height:42px;font-size:16px;flex:none}
+.cal-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.cal-tools .select{max-width:360px;border-radius:var(--r-pill)}
+.cal-title{font-weight:800;font-size:18px;min-width:150px;text-align:center}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal .dow{font-size:12px;font-weight:800;color:var(--muted);text-align:center;padding:4px 0}
+.cal .day{aspect-ratio:1.25;border-radius:12px;background:#fff;border:1px solid var(--line);padding:6px 8px;font-weight:700;font-size:14px;position:relative;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.cal .day.out{background:transparent;border-color:transparent}
+.cal .day.busy{background:var(--terra-soft);border-color:#EFCDB8;color:var(--terra-dark)}
+.cal .day.today{box-shadow:inset 0 0 0 2px var(--terra)}
+.cal .day small{font-size:11px;font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legend{display:flex;gap:16px;margin-top:14px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:5px;vertical-align:-2px;margin-right:6px;background:var(--terra-soft);border:1px solid #EFCDB8}
+.legend i.t{background:#fff;border:2px solid var(--terra)}
+.calc{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}
+.calc .field{max-width:220px}
+.calc .out{display:flex;gap:12px;flex-wrap:wrap}
+.calc .out div{background:var(--terra-tint);border-radius:var(--r-md);padding:10px 16px}
+.calc .out b{display:block;font-size:20px}
+.steps{margin:12px 0 0;padding-left:20px;display:grid;gap:8px}
+.two-col{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-top:16px}
+@media (max-width:760px){
+  .host-tariff{margin-left:0}
+  .host-name{max-width:none}
+  .two-col{grid-template-columns:1fr}
+  .cal .day{aspect-ratio:auto;min-height:48px;padding:4px 5px;font-size:13px}
+  .cal .day small{display:none}
+  .commission-banner .big{font-size:28px}
+}
+</style>
+<footer class="site-footer"><div class="container">
+  <div><strong>Stayra</strong><p class="demo-note" style="margin-top:8px">Жильё по всей России: квартиры, дома, комнаты, отели и хостелы. Гость вносит предоплату, равную комиссии площадки, остальное платит хозяину при заезде. Сбора с гостя сверху нет.</p></div>
+  <div><strong>Тарифы хозяев</strong><ul><li>Старт · 10% · 1 объект</li><li>Дом · 8% · от 3 объектов или «Проверено»</li><li>Сеть · 7% · от 10 объектов</li></ul></div>
+  <div><strong>Разделы</strong><ul><li><a href="search.html">Поиск</a></li><li><a href="cities.html">Города</a></li><li><a href="trips.html">Поездки</a></li><li><a href="cabinet.html">Кабинет хозяина</a></li></ul></div>
+  <div class="demo-note"><strong>Демо-прототип</strong><p style="margin-top:8px">Данные вымышленные и хранятся в браузере. Реальные данные и бэкенд подключим позже.</p></div>
+</div></footer>
+<script src="js/app.js"></script>
+<script src="js/cabinet.js"></script>
+</body>
+</html>

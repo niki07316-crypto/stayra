@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Города — Stayra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="site-header"><div class="container">
+  <a class="logo" href="index.html" aria-label="Stayra — на главную"><span class="logo-mark">S</span>Stayra</a>
+  <nav class="main-nav" aria-label="Основная навигация">
+    <a href="search.html">Поиск</a>
+    <a href="cities.html" class="is-active" aria-current="page">Города</a>
+    <a href="trips.html">Поездки</a>
+    <a href="cabinet.html">Кабинет хозяина</a>
+  </nav></div></header>
+<main class="page-main"><div class="container">
+  <div class="page-head">
+    <h1>Города</h1>
+    <p>Квартиры, апартаменты и дома у моря, кремлей и набережных. Выберите город и сравните жильё по району, цене за ночь и отзывам гостей.</p>
+  </div>
+  <div class="city-tools">
+    <div class="field" style="flex:1 1 320px;max-width:460px">
+      <label class="sr-only" for="city-q">Найти город</label>
+      <input class="input pill" id="city-q" type="search" placeholder="Найти город" autocomplete="off">
+    </div>
+    <div class="muted" id="city-count" aria-live="polite" style="font-weight:600"></div>
+  </div>
+  <div class="city-grid" id="city-grid"></div>
+  <div id="city-empty" hidden></div>
+  <p class="muted" style="margin-top:28px;font-size:13px">Количество объектов и цены в демо вымышленные. Фото: Wikimedia Commons, свободные лицензии (<a href="img/CREDITS.json">авторы и лицензии</a>).</p>
+</div></main>
+<style>
+.city-tools{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:22px}
+.city-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.city{display:flex;flex-direction:column;overflow:hidden;color:var(--ink);transition:transform .25s,box-shadow .25s}
+.city:hover{transform:translateY(-5px);box-shadow:var(--shadow-lg);text-decoration:none}
+.city .photo{position:relative;aspect-ratio:3/2;overflow:hidden;background:linear-gradient(135deg,#E9B79B,#B85A38)}
+.city .photo img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.city:hover .photo img{transform:scale(1.05)}
+.city .badge{position:absolute;left:14px;top:14px;background:rgba(255,252,246,.94);color:var(--ink);font-weight:800;font-size:13px;padding:6px 14px;border-radius:var(--r-pill)}
+.city .info{padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
+.city .line{color:var(--muted);font-size:15px}
+.city .row{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:12px;border-top:1px dashed var(--line)}
+.city .from{font-size:14px;color:var(--muted)}
+.city .from b{font-size:20px;color:var(--ink);font-weight:800}
+.city .go{width:38px;height:38px;border-radius:50%;background:var(--terra-soft);color:var(--terra-dark);display:grid;place-items:center;font-weight:800;transition:background .2s,color .2s}
+.city:hover .go{background:var(--terra);color:#fff}
+@media (max-width:980px){.city-grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:620px){.city-grid{grid-template-columns:1fr;gap:16px}}
+</style>
+<footer class="site-footer"><div class="container">
+  <div><strong>Stayra</strong><p class="demo-note" style="margin-top:8px">Жильё по всей России: квартиры, дома, комнаты, отели и хостелы. Гость вносит предоплату, равную комиссии площадки, остальное платит хозяину при заезде. Сбора с гостя сверху нет.</p></div>
+  <div><strong>Тарифы хозяев</strong><ul><li>Старт · 10% · 1 объект</li><li>Дом · 8% · от 3 объектов или «Проверено»</li><li>Сеть · 7% · от 10 объектов</li></ul></div>
+  <div><strong>Разделы</strong><ul><li><a href="search.html">Поиск</a></li><li><a href="cities.html">Города</a></li><li><a href="trips.html">Поездки</a></li><li><a href="cabinet.html">Кабинет хозяина</a></li></ul></div>
+  <div class="demo-note"><strong>Демо-прототип</strong><p style="margin-top:8px">Данные вымышленные и хранятся в браузере. Реальные данные и бэкенд подключим позже.</p></div>
+</div></footer>
+<script src="js/app.js"></script>
+<script src="js/cities.js"></script>
+</body>
+</html>

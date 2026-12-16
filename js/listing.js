@@ -1,0 +1,102 @@
+(function(){
+  var S=Stayra, D=StayraData, esc=S.esc, $=function(i){return document.getElementById(i);};
+  var q=new URLSearchParams(location.search), l=D.byId(q.get('id'));
+  if(!l){ $('l-layout').hidden=true; var nf=$('l-notfound'); nf.hidden=false; nf.innerHTML='<div class="card empty" style="margin-top:20px"><div class="ico">🏠</div><h3>Жильё не найдено</h3><p>Возможно, ссылка устарела. Вернитесь к поиску и выберите вариант заново.</p><a class="btn" href="search.html">Перейти к поиску</a></div>'; return; }
+  var st={from:q.get('from')||'2027-01-04',to:q.get('to')||'2027-01-08',guests:Math.max(1,+q.get('guests')||2),room:q.get('room')||(l.rooms?l.rooms[0].id:null),month:null,picking:false};
+  st.month={y:+st.from.slice(0,4),m:+st.from.slice(5,7)-1};
+  var idx=D.LISTINGS.indexOf(l);
+  function pad(n){return String(n).padStart(2,'0');}
+  function iso(y,m,d){return y+'-'+pad(m+1)+'-'+pad(d);}
+  /* Демо-занятость: детерминированно по номеру объекта */
+  var busy=[[iso(2026,11,20+(idx%4)),iso(2026,11,24+(idx%4))],[iso(2027,0,12+(idx*3)%10),iso(2027,0,16+(idx*3)%10)],[iso(2027,1,6+(idx%7)),iso(2027,1,10+(idx%7))]];
+  function isBusy(k){ return busy.some(function(b){return k>=b[0]&&k<b[1];}); }
+  function rangeBusy(f,t){ return busy.some(function(b){return f<b[1]&&t>b[0];}); }
+  var heartSvg='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5 6.4 5c2 0 3.6 1.1 4.6 2.7h2C14 6.1 15.6 5 17.6 5 21 5 22.8 8.6 21.5 11.8 19.5 16.4 12 21 12 21z"/></svg>';
+  document.title=l.title+' — Stayra';
+  var back=q.get('from')?'search.html?city='+encodeURIComponent(l.city)+'&from='+st.from+'&to='+st.to+'&guests='+st.guests:'search.html?city='+encodeURIComponent(l.city);
+  $('back-link').href=back;
+
+  $('gallery').innerHTML=['g1','g2','g3'].map(function(c,i){ return '<div class="'+c+'" style="background-image:url('+l.img+');background-position:'+['center','12% 30%','88% 70%'][i]+(i?';background-size:240%':'')+'" role="img" aria-label="Фото жилья"></div>'; }).join('');
+  $('l-head').innerHTML='<div class="row"><span class="chip chip-terra">'+D.TYPES[l.type]+'</span>'+(l.instant?'<span class="chip chip-ok">Мгновенное бронирование</span>':'<span class="chip">Бронь по запросу</span>')+(l.verified?'<span class="chip chip-ok">✓ Проверено</span>':'')+'</div>'+
+    '<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><h1>'+esc(l.title)+'</h1></div>'+
+    '<div class="muted">'+esc(l.city)+' · '+esc(l.area)+'</div>'+
+    '<div style="font-weight:700">★ '+String(l.rating).replace('.',',')+' <span class="muted" style="font-weight:600">· '+S.count(l.reviews,['отзыв','отзыва','отзывов'])+' · '+(l.type==='hotel'||l.type==='hostel'?esc(l.beds):'до '+S.count(l.guests,['гостя','гостей','гостей'])+' · '+esc(l.beds))+'</span></div>';
+  var desc={flat:'Уютная квартира с продуманной планировкой: всё нужное для проживания рядом, до транспорта и главных мест города можно дойти пешком.',house:'Дом для компании или семьи: свободная планировка, место для отдыха и парковка на участке.',room:'Отдельная комната в квартире хозяина. Общая кухня и ванная, тихий дом, удобный заезд.',hotel:'Номера разных категорий, круглосуточная стойка и возможность выбрать подходящий тип номера.',hostel:'Койко-места и отдельные комнаты в центре города. Общая кухня, шкафчики и тихие часы.'};
+  $('sec-about').innerHTML='<h2>Об объекте</h2><p>'+desc[l.type]+'</p><p class="muted" style="margin-top:8px;font-size:13px">Демо-описание. В продукте текст собирается по единому шаблону с обязательными полями.</p>';
+  $('sec-amen').innerHTML='<h2>Удобства</h2><div class="amen-grid">'+l.amen.map(function(a){return '<div><i></i>'+D.AMEN[a]+'</div>';}).join('')+'</div>';
+  $('sec-rules').innerHTML='<h2>Правила</h2><div class="amen-grid"><div><i></i>Заезд после 14:00</div><div><i></i>Выезд до 12:00</div><div><i></i>Без вечеринок</div><div><i></i>Курение только на улице</div></div><p class="muted" style="margin-top:8px;font-size:13px">Демо-правила. Хозяин задаёт свои правила при добавлении объекта.</p>';
+  var MAPBG='<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="100" fill="#F1E6D2"/><path d="M-5 78 C 20 66, 35 92, 60 78 S 95 66, 105 74 L105 90 C 90 80, 70 98, 55 92 S 20 82,-5 90Z" fill="#DCE6E3"/><rect x="62" y="8" width="26" height="20" rx="6" fill="#D9E3C8"/><g stroke="#FFFCF6" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M0 30 L100 22"/><path d="M0 55 L100 48"/><path d="M30 0 L38 100"/><path d="M66 0 L60 100"/></g></svg>';
+  $('sec-map').innerHTML='<h2>Расположение</h2><div class="mini-map">'+MAPBG+'<span class="pin on">'+esc(l.title)+'</span></div><p class="muted" style="margin-top:8px;font-size:13px">Макет карты. Точный адрес гость видит после предоплаты.</p>';
+  /* отзывы */
+  var crit=[['Чистота',0.1],['Расположение',0],['Соответствие описанию',-0.1],['Общение с хозяином',0.05]];
+  var names=['Елена М.','Павел Г.','Наталья К.'], texts=['Всё как на фото, чисто и тепло. Хозяин ответил сразу и подсказал, где оставить вещи после выезда.','Удобное место, до центра недалеко. Заселились без проблем, остаток отдали хозяину на месте.','Хорошее соотношение цены и качества. Вернёмся ещё.'];
+  $('sec-reviews').innerHTML='<h2>Отзывы</h2><div class="rating-big"><span class="n">'+String(l.rating).replace('.',',')+'</span><span class="muted">'+S.count(l.reviews,['отзыв','отзыва','отзывов'])+'. Отзыв можно оставить только после завершённой брони.</span></div>'+
+    '<div class="crit-bars">'+crit.map(function(c){ var v=Math.min(5,Math.max(3,l.rating+c[1])); return '<div><div class="b"><span>'+c[0]+'</span><span>'+v.toFixed(1).replace('.',',')+'</span></div><div class="bar"><i style="width:'+(v/5*100)+'%"></i></div></div>'; }).join('')+'</div>'+
+    names.map(function(n,i){ return '<div class="rev"><div class="who"><span class="avatar">'+n[0]+'</span><div>'+n+'<div class="muted" style="font-size:13px;font-weight:600">'+['ноябрь','октябрь','сентябрь'][i]+' 2026 · ★ '+(i===2?'4':'5')+'</div></div></div><p style="margin-top:8px">'+texts[i]+'</p></div>'; }).join('');
+  var hostInfo=S.tariffOf(l.host), hh=S.findHost(l.host);
+  $('sec-host').innerHTML='<h2>Хозяин</h2><div class="card host-card"><span class="avatar">'+esc(l.host.split(' ').map(function(w){return w[0];}).join(''))+'</span><div style="flex:1;min-width:200px"><b>'+esc(l.host)+'</b><div class="muted" style="font-size:14px">'+(hh?S.count(hh.objects,['объект','объекта','объектов'])+' на Stayra · ':'')+'отвечает в среднем за '+l.resp+' мин</div></div>'+(l.verified?'<span class="chip chip-ok">✓ Проверено</span>':'')+'</div><p class="muted" style="margin-top:8px;font-size:13px">Контакты хозяина откроются после предоплаты.</p>';
+  $('sec-cancel').innerHTML='<h2>Политика отмены</h2><div class="card card-pad"><p>Условия возврата предоплаты уточняются и появятся здесь до запуска. Статус брони виден в разделе «Поездки» после бронирования.</p></div>';
+  /* типы номеров */
+  function renderRooms(){
+    var sec=$('sec-rooms'); if(!l.rooms){ sec.hidden=true; return; } sec.hidden=false;
+    sec.innerHTML='<h2>'+(l.type==='hotel'?'Типы номеров':'Места и комнаты')+'</h2><div class="rooms" role="radiogroup">'+l.rooms.map(function(r){
+      return '<label class="room'+(r.id===st.room?' on':'')+'"><input type="radio" name="room" value="'+r.id+'"'+(r.id===st.room?' checked':'')+'><span class="meta"><b>'+esc(r.name)+'</b><br><span class="muted" style="font-size:13px">До '+S.count(r.guests,['гостя','гостей','гостей'])+' · осталось '+r.left+'</span></span><b>'+S.money(r.price)+'<span class="muted" style="font-weight:600;font-size:13px"> '+(r.perPerson?'за место':'за ночь')+'</span></b></label>';
+    }).join('')+'</div>';
+  }
+  /* календарь */
+  function renderCal(){
+    var m=st.month, first=new Date(m.y,m.m,1), days=new Date(m.y,m.m+1,0).getDate(), lead=(first.getDay()+6)%7;
+    var title=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'][m.m]+' '+m.y;
+    var cells=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(function(x){return '<div class="dow">'+x+'</div>';}).join(''), i, k;
+    for(i=0;i<lead;i++) cells+='<div class="day out"></div>';
+    var unit=D.stay(l,st.room,1,1).unit;
+    for(var d=1;d<=days;d++){
+      k=iso(m.y,m.m,d); var cls='day', b=isBusy(k)||k<S.TODAY;
+      if(b) cls+=' busy'; if(k===st.from||k===st.to) cls+=' sel'; else if(k>st.from&&k<st.to) cls+=' inr';
+      cells+='<div class="'+cls+'" data-day="'+k+'"'+(b?' aria-disabled="true"':'')+'><span>'+d+'</span><small>'+(b?'занято':Math.round(unit/100)/10+' т')+'</small></div>';
+    }
+    $('sec-cal').innerHTML='<h2>Календарь и цены</h2><div class="card card-pad cal-wrap"><div class="cal-tools" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><button class="btn btn-ghost btn-sm" data-cal="-1" type="button" aria-label="Предыдущий месяц">←</button><span class="cal-title" style="font-weight:800">'+title+'</span><button class="btn btn-ghost btn-sm" data-cal="1" type="button" aria-label="Следующий месяц">→</button></div><div class="cal">'+cells+'</div><p class="muted" style="font-size:13px;margin-top:10px">Нажмите дату заезда, затем дату выезда. Цена в тысячах рублей за '+(D.stay(l,st.room,1,1).perPerson?'место':'ночь')+'.</p></div>';
+  }
+  /* блок бронирования */
+  function renderBox(){
+    var n=(st.from&&st.to&&st.to>st.from)?S.nights(st.from,st.to):0, box=$('book-box');
+    var s=D.stay(l,st.room,Math.max(n,1),st.guests), sp=S.split(s.total,l.host);
+    var err='';
+    if(!n) err='Выберите даты: выезд должен быть позже заезда.'; else if(rangeBusy(st.from,st.to)) err='Эти даты уже заняли. Выберите другие.';
+    var room=l.rooms?l.rooms.filter(function(r){return r.id===st.room;})[0]:null;
+    var fromLbl=l.rooms?'от ':'';
+    box.innerHTML='<div><span class="price">'+S.money(s.unit)+'</span> <span class="muted">'+(s.perPerson?'за место в ночь':'за ночь')+'</span></div>'+
+      '<div class="dates"><div class="field"><label for="b-from">Заезд</label><input class="input pill" type="date" id="b-from" value="'+st.from+'"></div><div class="field"><label for="b-to">Выезд</label><input class="input pill" type="date" id="b-to" value="'+st.to+'"></div></div>'+
+      '<div class="field"><label for="b-guests">Гости</label><input class="input pill" type="number" id="b-guests" min="1" max="'+(l.rooms?20:l.guests)+'" value="'+st.guests+'"></div>'+
+      (err?'<div class="field-error" role="alert">'+err+'</div>':
+      '<div class="bk-lines" id="bk-lines"><div class="ln"><span>Проживание, '+S.count(n,['ночь','ночи','ночей'])+(s.perPerson?' · '+S.count(st.guests,['место','места','мест']):'')+(room?' · '+esc(room.name):'')+'</span><b>'+S.money(sp.total)+'</b></div>'+
+      '<div class="ln big"><span>Предоплата сейчас ('+sp.pct+'%)</span><b id="bk-prepay">'+S.money(sp.prepay)+'</b></div>'+
+      '<div class="ln rest"><span>Остаток хозяину при заезде</span><b id="bk-rest">'+S.money(sp.rest)+'</b></div></div>'+
+      '<div class="pay-two"><div class="now"><small>Платите сейчас</small><b>'+S.money(sp.prepay)+'</b></div><div><small>Платите хозяину при заезде</small><b>'+S.money(sp.rest)+'</b></div></div>')+
+      '<button class="btn" type="button" id="book-go"'+(err?' disabled style="opacity:.5;cursor:not-allowed"':'')+'>'+(l.instant?'Забронировать':'Отправить запрос')+'</button>'+
+      '<p class="bk-note">Предоплата равна комиссии Stayra и входит в стоимость проживания. Сборов сверху нет. Контакты хозяина откроются после предоплаты.'+(l.instant?'':' Хозяин отвечает на запрос, после этого вы вносите предоплату.')+'</p>';
+  }
+  function renderAll(){ renderRooms(); renderCal(); renderBox(); }
+  document.addEventListener('click',function(e){
+    var c=e.target.closest('[data-cal]'); if(c){ var m=st.month, nm=m.m+(+c.dataset.cal); st.month={y:m.y+Math.floor(nm/12),m:((nm%12)+12)%12}; renderCal(); return; }
+    var d=e.target.closest('[data-day]'); if(d&&d.getAttribute('aria-disabled')!=='true'){
+      var k=d.dataset.day;
+      if(!st.picking||k<=st.from){ st.from=k; st.to=''; st.picking=true; }
+      else { st.to=k; st.picking=false; }
+      renderCal(); renderBox(); return;
+    }
+    if(e.target.id==='book-go'){
+      var p=new URLSearchParams({id:l.id,from:st.from,to:st.to,guests:st.guests}); if(st.room) p.set('room',st.room);
+      location.href='booking.html?'+p.toString(); return;
+    }
+    var f=e.target.closest('#fav-btn'); if(f){ var on=D.favs.toggle(l.id); f.classList.toggle('on',on); f.setAttribute('aria-pressed',on); }
+  });
+  document.addEventListener('change',function(e){
+    var t=e.target;
+    if(t.id==='b-from'){ st.from=t.value; if(st.to&&st.to<=st.from) st.to=''; if(st.from) st.month={y:+st.from.slice(0,4),m:+st.from.slice(5,7)-1}; renderCal(); renderBox(); }
+    else if(t.id==='b-to'){ st.to=t.value; renderCal(); renderBox(); }
+    else if(t.id==='b-guests'){ st.guests=Math.max(1,+t.value||1); renderBox(); }
+    else if(t.name==='room'){ st.room=t.value; renderAll(); }
+  });
+  renderAll();
+})();

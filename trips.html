@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Поездки — Stayra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="site-header"><div class="container">
+  <a class="logo" href="index.html" aria-label="Stayra — на главную"><span class="logo-mark">S</span>Stayra</a>
+  <nav class="main-nav" aria-label="Основная навигация">
+    <a href="search.html">Поиск</a>
+    <a href="cities.html">Города</a>
+    <a href="trips.html" class="is-active" aria-current="page">Поездки</a>
+    <a href="cabinet.html">Кабинет хозяина</a>
+  </nav></div></header>
+<main class="page-main"><div class="container">
+  <div class="page-head">
+    <h1>Мои поездки</h1>
+    <p>Брони, предоплаты и отзывы. Предоплата равна комиссии Stayra, остаток вы платите хозяину напрямую.</p>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Статус поездок" id="trip-tabs">
+    <button class="tab is-active" role="tab" data-tab="upcoming" aria-selected="true">Предстоящие <span class="count" data-count="upcoming">0</span></button>
+    <button class="tab" role="tab" data-tab="completed" aria-selected="false">Завершённые <span class="count" data-count="completed">0</span></button>
+    <button class="tab" role="tab" data-tab="cancelled" aria-selected="false">Отменённые <span class="count" data-count="cancelled">0</span></button>
+  </div>
+  <div id="trip-list" class="trip-list" role="tabpanel" aria-live="polite"></div>
+  <p class="muted" style="margin-top:24px;font-size:13px">Демо-данные. Отзывы сохраняются в этом браузере. <a href="#" id="reset-demo">Сбросить отзывы</a></p>
+</div></main>
+
+<dialog id="review-dialog" class="review-dialog" aria-labelledby="rv-title">
+  <form id="review-form" novalidate>
+    <div class="rv-head"><div><h2 id="rv-title">Оставить отзыв</h2><p class="muted" id="rv-sub"></p></div><button type="button" class="close" id="rv-close" aria-label="Закрыть">×</button></div>
+    <div class="rv-body">
+      <div class="field"><span class="label" id="lbl-overall">Общая оценка</span><div class="stars big" data-name="overall" role="radiogroup" aria-labelledby="lbl-overall"></div><div class="field-error" id="err-overall"></div></div>
+      <div class="crit">
+        <div class="crit-row"><span id="lbl-clean">Чистота</span><div class="stars" data-name="clean" role="radiogroup" aria-labelledby="lbl-clean"></div></div>
+        <div class="crit-row"><span id="lbl-location">Расположение</span><div class="stars" data-name="location" role="radiogroup" aria-labelledby="lbl-location"></div></div>
+        <div class="crit-row"><span id="lbl-match">Соответствие описанию</span><div class="stars" data-name="match" role="radiogroup" aria-labelledby="lbl-match"></div></div>
+        <div class="crit-row"><span id="lbl-comm">Общение с хозяином</span><div class="stars" data-name="comm" role="radiogroup" aria-labelledby="lbl-comm"></div></div>
+      </div>
+      <div class="field"><label for="rv-text">Расскажите, как всё прошло</label><textarea class="textarea" id="rv-text" placeholder="Что понравилось, что стоит знать следующим гостям"></textarea>
+        <div class="rv-foot"><span class="field-error" id="err-text"></span><span class="muted" id="rv-count" style="font-size:13px;margin-left:auto"></span></div></div>
+    </div>
+    <div class="rv-actions"><button type="button" class="btn btn-ghost" id="rv-cancel">Отмена</button><button type="submit" class="btn" id="rv-submit">Отправить отзыв</button></div>
+  </form>
+  <div class="rv-success" id="rv-success" hidden>
+    <div class="ico">✓</div><h2>Спасибо за отзыв</h2><p class="muted">Он появился на карточке поездки и поможет другим гостям выбрать жильё.</p><button class="btn" type="button" id="rv-done">Готово</button>
+  </div>
+</dialog>
+
+<style>
+.trip-list{display:grid;gap:18px;margin-top:22px}
+.trip{display:grid;grid-template-columns:260px 1fr;overflow:hidden;transition:box-shadow .25s}
+.trip:hover{box-shadow:var(--shadow-lg)}
+.trip .photo{background:linear-gradient(135deg,#E9B79B,#B85A38);position:relative;min-height:190px}
+.trip .photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.trip .main{padding:22px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.trip .head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.trip .meta{color:var(--muted);font-size:15px}
+.money{display:grid;grid-template-columns:repeat(3,auto);gap:10px 28px;justify-content:start;background:var(--terra-tint);border-radius:var(--r-md);padding:12px 18px;font-size:14px}
+.money span{display:block;color:var(--muted);font-size:12px;font-weight:700}
+.money b{font-size:17px}
+.trip .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.review-box{border:1.5px solid #EFCDB8;background:#FFF8F2;border-radius:var(--r-md);padding:14px 18px;display:grid;gap:8px}
+.review-box .rhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:800}
+.review-box .crit-list{display:flex;gap:6px 14px;flex-wrap:wrap}
+.review-box .crit-list span{font-size:13px;color:var(--muted);font-weight:600}
+.review-box .crit-list b{color:var(--terra-dark)}
+.stars-static{color:var(--terra);letter-spacing:2px;font-size:18px}
+.stars-static .off{color:#E5D3BD}
+.stars{display:inline-flex;gap:4px}
+.stars button{border:0;background:none;padding:2px;font-size:26px;line-height:1;color:#E2CFB8;cursor:pointer;transition:color .15s,transform .15s}
+.stars.big button{font-size:38px}
+.stars button.on{color:var(--terra)}
+.stars button:hover{transform:scale(1.15)}
+.review-dialog{border:0;border-radius:24px;padding:0;width:min(600px,calc(100vw - 24px));max-height:calc(100vh - 24px);background:var(--surface);color:var(--ink);box-shadow:var(--shadow-lg);overflow:auto}
+.review-dialog::backdrop{background:rgba(58,42,34,.45);backdrop-filter:blur(2px)}
+.rv-head{display:flex;justify-content:space-between;gap:12px;padding:24px 26px 8px}
+.rv-head .close{border:0;background:var(--cream-2);width:38px;height:38px;border-radius:50%;font-size:24px;line-height:1;cursor:pointer;transition:background .2s;flex:none}
+.rv-head .close:hover{background:var(--terra-soft)}
+.rv-body{padding:8px 26px 4px;display:grid;gap:18px}
+.crit{display:grid;gap:4px;background:var(--cream);border-radius:var(--r-md);padding:8px 16px}
+.crit-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600;padding:2px 0}
+.rv-foot{display:flex;gap:10px}
+.rv-actions{display:flex;justify-content:flex-end;gap:10px;padding:16px 26px 24px}
+.rv-success{padding:44px 26px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.rv-success[hidden]{display:none}
+.rv-success .ico{width:68px;height:68px;border-radius:50%;background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;font-size:34px;font-weight:800}
+@media (max-width:760px){
+  .trip{grid-template-columns:1fr}
+  .trip .photo{min-height:0;aspect-ratio:16/8}
+  .money{grid-template-columns:1fr 1fr}
+  .stars button{font-size:24px}.stars.big button{font-size:34px}
+  .crit-row{flex-wrap:wrap}
+  .rv-head,.rv-body,.rv-actions{padding-left:18px;padding-right:18px}
+}
+</style>
+<footer class="site-footer"><div class="container">
+  <div><strong>Stayra</strong><p class="demo-note" style="margin-top:8px">Жильё по всей России: квартиры, дома, комнаты, отели и хостелы. Гость вносит предоплату, равную комиссии площадки, остальное платит хозяину при заезде. Сбора с гостя сверху нет.</p></div>
+  <div><strong>Тарифы хозяев</strong><ul><li>Старт · 10% · 1 объект</li><li>Дом · 8% · от 3 объектов или «Проверено»</li><li>Сеть · 7% · от 10 объектов</li></ul></div>
+  <div><strong>Разделы</strong><ul><li><a href="search.html">Поиск</a></li><li><a href="cities.html">Города</a></li><li><a href="trips.html">Поездки</a></li><li><a href="cabinet.html">Кабинет хозяина</a></li></ul></div>
+  <div class="demo-note"><strong>Демо-прототип</strong><p style="margin-top:8px">Данные вымышленные и хранятся в браузере. Реальные данные и бэкенд подключим позже.</p></div>
+</div></footer>
+<script src="js/app.js"></script>
+<script src="js/trips.js"></script>
+</body>
+</html>

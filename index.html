@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stayra — жильё на сутки и надолго</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="site-header"><div class="container">
+  <a class="logo" href="index.html" aria-label="Stayra — на главную"><span class="logo-mark">S</span>Stayra</a>
+  <nav class="main-nav" aria-label="Основная навигация">
+    <a href="search.html">Поиск</a>
+    <a href="cities.html">Города</a>
+    <a href="trips.html">Поездки</a>
+    <a href="cabinet.html">Кабинет хозяина</a>
+  </nav></div></header>
+<main class="page-main"><div class="container">
+  <section class="hero">
+    <span class="chip chip-terra">Демо-прототип</span>
+    <h1>Жильё на сутки и надолго</h1>
+    <p>Гость вносит предоплату, равную комиссии Stayra. Остальное платит хозяину напрямую. Комиссия зависит от тарифа: Старт 10% (1 объект), Дом 8% (от 3 объектов или «Проверено»), Сеть 7% (от 10 объектов).</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px"><a class="btn" href="cities.html">Выбрать город</a><a class="btn btn-ghost" href="cabinet.html#tariff">Тарифы хозяев</a></div>
+  </section>
+  <h2 style="margin:12px 0 16px">Экраны</h2>
+  <div class="screens">
+    <a class="card screen" href="listing.html?id=l1&from=2027-01-04&to=2027-01-08&guests=2"><span class="ico">🧾</span><h3>Путь бронирования</h3><p class="muted">Карточка жилья, запрос на бронь с расчётом «предоплата = комиссия», статус брони. Экран дня 1.</p><span class="chip chip-terra">путь брони</span></a>
+    <a class="card screen" href="cabinet.html"><span class="ico">🏠</span><h3>Кабинет хозяина</h3><p class="muted">Объекты, брони, календарь, сообщения и тариф. Фильтр «Только мои» по имени хозяина.</p><span class="chip chip-terra">cabinet.html</span></a>
+    <a class="card screen" href="trips.html"><span class="ico">🧳</span><h3>Поездки</h3><p class="muted">Предстоящие, завершённые и отменённые поездки. Форма отзыва после выезда.</p><span class="chip chip-terra">trips.html</span></a>
+    <a class="card screen" href="cities.html"><span class="ico">🌆</span><h3>Города</h3><p class="muted">Фото-карточки городов с числом объектов, ценой «от» и поиском по названию.</p><span class="chip chip-terra">cities.html</span></a>
+    <a class="card screen" href="search.html"><span class="ico">🔍</span><h3>Поиск</h3><p class="muted">Заглушка: демо-карточки для брони. Выдача и карта после первой недели.</p><span class="chip">search.html</span></a>
+  </div>
+</div></main>
+<style>
+.hero{padding:48px 0 36px;display:flex;flex-direction:column;gap:14px;align-items:flex-start;max-width:760px}
+.hero p{font-size:18px;color:var(--muted)}
+.screens{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+.screen{padding:24px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;color:var(--ink);transition:transform .25s,box-shadow .25s}
+.screen:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg);text-decoration:none}
+.screen .ico{width:52px;height:52px;border-radius:16px;background:var(--terra-soft);display:grid;place-items:center;font-size:26px}
+.screen .chip{margin-top:auto}
+</style>
+<footer class="site-footer"><div class="container">
+  <div><strong>Stayra</strong><p class="demo-note" style="margin-top:8px">Жильё по всей России: квартиры, дома, комнаты, отели и хостелы. Гость вносит предоплату, равную комиссии площадки, остальное платит хозяину при заезде. Сбора с гостя сверху нет.</p></div>
+  <div><strong>Тарифы хозяев</strong><ul><li>Старт · 10% · 1 объект</li><li>Дом · 8% · от 3 объектов или «Проверено»</li><li>Сеть · 7% · от 10 объектов</li></ul></div>
+  <div><strong>Разделы</strong><ul><li><a href="search.html">Поиск</a></li><li><a href="cities.html">Города</a></li><li><a href="trips.html">Поездки</a></li><li><a href="cabinet.html">Кабинет хозяина</a></li></ul></div>
+  <div class="demo-note"><strong>Демо-прототип</strong><p style="margin-top:8px">Данные вымышленные и хранятся в браузере. Реальные данные и бэкенд подключим позже.</p></div>
+</div></footer>
+<script src="js/app.js"></script>
+</body>
+</html>
