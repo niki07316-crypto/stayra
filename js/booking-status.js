@@ -26,7 +26,7 @@
     $('st-demo').innerHTML=B.NEXT[b.status].length?B.NEXT[b.status].map(function(k){ return '<button class="btn btn-ghost btn-sm" type="button" data-to="'+k+'">'+B.BY[k].label+'</button>'; }).join(''):'<span class="muted">Дальше статусов нет</span>';
     // side
     var hh=S.findHost(l.host);
-    $('st-side').innerHTML='<div class="sum-photo" style="aspect-ratio:16/8;border-radius:16px;background:url('+l.img+') center/cover"></div>'+
+    $('st-side').innerHTML='<div class="sum-photo" style="aspect-ratio:16/8;border-radius:var(--r-card);background:url('+l.img+') center/cover"></div>'+
       '<div><h3>'+esc(l.title)+'</h3><div class="muted" style="font-size:14px">'+esc(l.city)+' · '+esc(l.area)+'</div></div>'+
       '<div><b>'+S.range(b.from,b.to)+'</b><div class="muted" style="font-size:14px">'+S.count(n,['ночь','ночи','ночей'])+' · '+S.count(b.guests,['гость','гостя','гостей'])+'</div></div>'+
       '<div class="bk-lines"><div class="ln"><span>Проживание</span><b>'+S.money(b.total)+'</b></div><div class="ln big"><span>Предоплата ('+b.pct+'%)</span><b>'+S.money(b.prepay)+'</b></div><div class="ln rest"><span>Остаток хозяину при заезде</span><b>'+S.money(b.rest)+'</b></div></div>'+
