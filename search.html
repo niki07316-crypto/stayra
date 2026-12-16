@@ -21,12 +21,15 @@
 <main class="page-main"><div class="container">
   <div class="page-head"><h1>Поиск жилья</h1><p>Выдача, карта и фильтры в плане после первой недели. Сейчас доступен путь бронирования: откройте карточку жилья и пройдите бронь до статуса.</p></div>
   <h2 style="margin-bottom:14px">Демо-карточки для бронирования</h2>
+  <div class="fchips" id="type-chips" role="group" aria-label="Тип жилья" style="margin-bottom:18px"></div>
   <div class="demo-grid" id="demo-grid"></div>
   <p class="muted" style="margin-top:20px;font-size:13px">Тарифы хозяев в демо: Старт 10% (1 объект), Дом 8% (от 3 объектов или «Проверено»), Сеть 7% (от 10 объектов). У каждой карточки свой хозяин и свой тариф.</p>
 </div></main>
 <style>.demo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
 .dc{display:flex;flex-direction:column;overflow:hidden;color:var(--ink);transition:transform .25s,box-shadow .25s}.dc:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg);text-decoration:none}
-.dc .photo{aspect-ratio:16/9;background:#C98466 center/cover}.dc .info{padding:16px 18px 18px;display:grid;gap:6px}</style>
+.dc .photo{aspect-ratio:16/9;background:#C98466 center/cover}.dc .info{padding:16px 18px 18px;display:grid;gap:6px}
+/* UX 16.12.2026: чипы типов на телефоне — зона нажатия не меньше 44px, без горизонтальной прокрутки */
+@media (max-width:480px){#type-chips{flex-wrap:wrap}#type-chips .fchip{min-height:44px}}</style>
 <footer class="site-footer"><div class="container">
   <div><strong>Stayra</strong><p class="demo-note" style="margin-top:8px">Жильё по всей России: квартиры, дома, комнаты, отели и хостелы. Гость вносит предоплату, равную комиссии площадки, остальное платит хозяину при заезде. Сбора с гостя сверху нет.</p></div>
   <div><strong>Тарифы хозяев</strong><ul><li>Старт · 10% · 1 объект</li><li>Дом · 8% · от 3 объектов или «Проверено»</li><li>Сеть · 7% · от 10 объектов</li></ul></div>
@@ -36,9 +39,15 @@
 <script src="js/app.js"></script>
 <script src="js/data.js"></script>
 <script>
-(function(){var S=Stayra,D=StayraData;var ids=['l1','l16','l12','l8'];
-document.getElementById('demo-grid').innerHTML=ids.map(function(id){var l=D.byId(id),t=S.tariffOf(l.host).tariff,p=l.rooms?Math.min.apply(null,l.rooms.map(function(r){return r.price;})):l.price;
-return '<a class="card dc" href="listing.html?id='+l.id+'&from=2027-01-04&to=2027-01-08&guests=2"><div class="photo" style="background-image:url('+l.img+')"></div><div class="info"><div><span class="chip chip-terra">'+D.TYPES[l.type]+'</span> '+(l.instant?'<span class="chip chip-ok">Мгновенная бронь</span>':'<span class="chip">По запросу</span>')+'</div><b>'+S.esc(l.title)+'</b><span class="muted" style="font-size:14px">'+S.esc(l.city)+' · хозяин '+S.esc(l.host)+'</span><span><b>'+(l.rooms?'от ':'')+S.money(p)+'</b> <span class="muted">за ночь</span></span><span class="chip" style="width:fit-content">Тариф хозяина «'+t.name+'» · '+t.pct+'%</span></div></a>';}).join('');})();
+(function(){var S=Stayra,D=StayraData;var ids=['l1','l16','l12','l8','l3','l4','l17','l5','l21'];var cur='all';
+var chips=document.getElementById('type-chips');
+function drawChips(){chips.innerHTML=[['all','Все типы']].concat(Object.keys(D.TYPES).map(function(k){return [k,D.TYPE_PLURAL[k]];})).map(function(c){return '<button type="button" class="fchip'+(cur===c[0]?' is-active':'')+'" data-type="'+c[0]+'" aria-pressed="'+(cur===c[0])+'">'+c[1]+'</button>';}).join('');}
+function draw(){var list=ids.map(D.byId).filter(function(l){return cur==='all'||l.type===cur;});
+document.getElementById('demo-grid').innerHTML=list.length?list.map(function(id){var l=id,t=S.tariffOf(l.host).tariff,p=l.rooms?Math.min.apply(null,l.rooms.map(function(r){return r.price;})):l.price;
+return '<a class="card dc" href="listing.html?id='+l.id+'&from=2027-01-04&to=2027-01-08&guests=2"><div class="photo" style="background-image:url('+l.img+')"></div><div class="info"><div><span class="chip chip-terra">'+D.TYPES[l.type]+'</span> '+(l.instant?'<span class="chip chip-ok">Мгновенная бронь</span>':'<span class="chip">По запросу</span>')+(l.verified?' '+S.verifiedBadge():'')+'</div><b>'+S.esc(l.title)+'</b><span class="muted" style="font-size:14px">'+S.esc(l.city)+' · хозяин '+S.esc(l.host)+'</span><span><b>'+(l.rooms?'от ':'')+S.money(p)+'</b> <span class="muted">за ночь</span></span><span class="chip" style="width:fit-content">Тариф хозяина «'+t.name+'» · '+t.pct+'%</span></div></a>';}).join(''):'<div class="card empty" style="grid-column:1/-1"><div class="ico">🔍</div><h3>В демо нет карточек этого типа</h3><p>Выберите другой тип жилья или сбросьте фильтр.</p><button class="btn" type="button" id="demo-reset">Сбросить фильтры</button></div>';}
+chips.addEventListener('click',function(e){var b=e.target.closest('[data-type]');if(b){cur=b.dataset.type;drawChips();draw();}});
+document.getElementById('demo-grid').addEventListener('click',function(e){if(e.target.closest('#demo-reset')){cur='all';drawChips();draw();}});
+drawChips();draw();})();
 </script>
 </body>
 </html>

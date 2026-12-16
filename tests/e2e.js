@@ -15,7 +15,7 @@ const num = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10);
   // ===== Путь бронирования: помощник, проходящий бронь, и скриншоты для обоих размеров =====
   const L1 = 'listing.html?id=l1&from=2027-01-04&to=2027-01-08&guests=2';   // Анна Соколова, «Дом» 8%, мгновенная
   const L16 = 'listing.html?id=l16&from=2027-01-04&to=2027-01-08&guests=2'; // Игорь Беляев, «Старт» 10%, мгновенная
-  const L12 = 'listing.html?id=l12&from=2027-01-04&to=2027-01-08&guests=4'; // Мария Орлова, «Дом» 8%, по запросу
+  const L12 = 'listing.html?id=l12&from=2027-01-10&to=2027-01-13&guests=4'; // 4–8 января заняты бронью из кабинета (prepaid) // Мария Орлова, «Дом» 8%, по запросу
   const L8 = 'listing.html?id=l8&from=2027-01-04&to=2027-01-08&guests=2';   // Ирина Лебедева, «Сеть» 7%, отель
 
   async function fillCheckout(p) {
@@ -34,7 +34,7 @@ const num = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10);
     await p.click('#bk-submit'); await p.waitForURL(/booking-status/); await p.waitForTimeout(300);
     await p.screenshot({ path: out + 'booking-status-prepaid-' + vp + '.png', fullPage: true });
     // по запросу
-    await p.goto(url('booking.html?id=l12&from=2027-01-04&to=2027-01-08&guests=4')); await fillCheckout(p);
+    await p.goto(url('booking.html?id=l12&from=2027-01-10&to=2027-01-13&guests=4')); await fillCheckout(p);
     await p.click('#bk-submit'); await p.waitForURL(/booking-status/); await p.waitForTimeout(300);
     await p.screenshot({ path: out + 'booking-status-requested-' + vp + '.png', fullPage: true });
     await c.close();
@@ -183,10 +183,100 @@ const num = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10);
     await c.close();
   }
 
+  // ===== QA 16.12.2026: баг 1 — подтверждённые даты недоступны =====
+  {
+    const c = await ctx(1280, 900); const p = await c.newPage(); watch(p, 'avail');
+    await p.goto(url('listing.html?id=l1')); await p.evaluate(() => localStorage.clear());
+    await p.goto(url('listing.html?id=l1&from=2027-01-04&to=2027-01-08&guests=2'));
+    const dis = async sel => p.locator(sel).getAttribute('aria-disabled');
+    ok('calendar: l1 20–22 января (бронь «Подтверждена») заблокированы', (await dis('[data-day="2027-01-20"]')) === 'true' && (await dis('[data-day="2027-01-22"]')) === 'true');
+    ok('calendar: день выезда 23 января свободен', (await dis('[data-day="2027-01-23"]')) !== 'true');
+    ok('calendar: 9–10 января (отмена гостем) свободны', (await dis('[data-day="2027-01-09"]')) !== 'true' && (await dis('[data-day="2027-01-10"]')) !== 'true');
+    ok('calendar: 26–27 января («Незаезд») свободны', (await dis('[data-day="2027-01-26"]')) !== 'true' && (await dis('[data-day="2027-01-27"]')) !== 'true');
+    await p.click('[data-cal="1"]');
+    ok('calendar: февраль 10–12 (бронь «Предоплачена») заблокированы', (await dis('[data-day="2027-02-10"]')) === 'true' && (await dis('[data-day="2027-02-12"]')) === 'true');
+    // ввод дат в блоке бронирования карточки
+    await p.goto(url('listing.html?id=l1&from=2027-01-20&to=2027-01-22&guests=2'));
+    ok('listing: подтверждённые даты → ошибка и кнопка выключена', (await p.textContent('#book-box')).includes('Эти даты уже заняли') && await p.locator('#book-go').isDisabled());
+    await p.goto(url('listing.html?id=l1&from=2027-01-21&to=2027-01-23&guests=2'));
+    ok('listing: пересечение с подтверждённой бронью блокируется', await p.locator('#book-go').isDisabled());
+    await p.goto(url('listing.html?id=l1&from=2027-01-09&to=2027-01-11&guests=2'));
+    ok('listing: даты отменённой брони доступны', !(await p.locator('#book-go').isDisabled()));
+    await p.goto(url('listing.html?id=l1&from=2027-01-26&to=2027-01-28&guests=2'));
+    ok('listing: даты «Незаезда» доступны', !(await p.locator('#book-go').isDisabled()));
+    // booking.html
+    await p.goto(url('booking.html?id=l1&from=2027-01-20&to=2027-01-22&guests=2'));
+    ok('booking: подтверждённые даты → ошибка, отправка выключена', (await p.textContent('#bk-dates-err')).includes('заняли') && await p.locator('#bk-submit').isDisabled());
+    await p.fill('#bk-from', '2027-01-09'); await p.fill('#bk-to', '2027-01-11'); await p.dispatchEvent('#bk-to', 'change');
+    ok('booking: смена дат на свободные снимает блокировку', !(await p.locator('#bk-submit').isDisabled()) && (await p.textContent('#bk-dates-err')) === '');
+    await p.fill('#bk-from', '2027-02-10'); await p.fill('#bk-to', '2027-02-12'); await p.dispatchEvent('#bk-to', 'change');
+    ok('booking: выбор «Предоплачена» блокирует отправку', await p.locator('#bk-submit').isDisabled());
+    // бронь, созданная через путь бронирования (localStorage)
+    await p.goto(url('booking.html?id=l16&from=2027-01-04&to=2027-01-08&guests=2'));
+    await fillCheckout(p); await p.click('#bk-submit'); await p.waitForURL(/booking-status/);
+    await p.goto(url('listing.html?id=l16&from=2027-01-05&to=2027-01-07&guests=2'));
+    ok('calendar: бронь из пути бронирования («Предоплачена») блокирует даты', (await dis('[data-day="2027-01-05"]')) === 'true' && await p.locator('#book-go').isDisabled());
+    await p.goto(url('booking.html?id=l16&from=2027-01-05&to=2027-01-07&guests=2'));
+    ok('booking: бронь из пути бронирования блокирует даты', await p.locator('#bk-submit').isDisabled());
+    // отмена этой брони освобождает даты
+    await p.goto(url('booking-status.html?b=' + (await p.evaluate(() => JSON.parse(localStorage.getItem('stayra.bookings'))[0].id))));
+    await p.click('#a-cancel');
+    await p.goto(url('listing.html?id=l16&from=2027-01-05&to=2027-01-07&guests=2'));
+    ok('calendar: после отмены гостем даты снова свободны', (await dis('[data-day="2027-01-05"]')) !== 'true' && !(await p.locator('#book-go').isDisabled()));
+    // бронь по запросу («Запрошена») даты не держит
+    await p.evaluate(() => localStorage.clear());
+    await p.goto(url('booking.html?id=l12&from=2027-01-10&to=2027-01-13&guests=4'));
+    await fillCheckout(p); await p.click('#bk-submit'); await p.waitForURL(/booking-status/);
+    await p.goto(url('listing.html?id=l12&from=2027-01-10&to=2027-01-13&guests=4'));
+    ok('calendar: «Запрошена» (хозяин не подтвердил) даты не блокирует', (await dis('[data-day="2027-01-11"]')) !== 'true');
+    await p.evaluate(() => localStorage.clear());
+    await c.close();
+  }
+
+  // ===== QA 16.12.2026: баг 2 — «Забронировать снова» ведёт на объект =====
+  {
+    const c = await ctx(1280, 900); const p = await c.newPage(); watch(p, 'again');
+    await p.goto(url('trips.html#completed'));
+    const links = await p.locator('a:has-text("Забронировать снова")').evaluateAll(as => as.map(a => a.getAttribute('href')));
+    ok('trips: «Забронировать снова» ведёт на listing.html?id=…', links.length === 3 && links.every(h => /^listing\.html\?id=l\d+/.test(h)), links.join(' | '));
+    const want = { t3: ['l6', 'Студия на Петроградке'], t4: ['l16', 'Квартира у улицы Баумана'], t5: ['l23', 'Лофт на Большой Покровской'] };
+    for (const [tid, [lid, title]] of Object.entries(want)) {
+      await p.goto(url('trips.html#completed'));
+      await p.click('.trip[data-trip=' + tid + '] a:has-text("Забронировать снова")');
+      await p.waitForLoadState();
+      ok('trips: ' + tid + ' → listing ' + lid, p.url().includes('listing.html?id=' + lid) && (await p.textContent('h1')).includes(title), p.url());
+    }
+    await c.close();
+  }
+
+  // ===== UI 16.12.2026 =====
+  {
+    const c = await ctx(1280, 900); const p = await c.newPage(); watch(p, 'ui');
+    await p.goto(url('cabinet.html'));
+    ok('ui: радиус карточек 28px', (await p.locator('.card').first().evaluate(e => getComputedStyle(e).borderRadius)) === '28px');
+    const navBg = await p.locator('.main-nav a.is-active').evaluate(e => getComputedStyle(e).backgroundColor);
+    const tabBg = await p.locator('#cab-tabs .tab.is-active').evaluate(e => getComputedStyle(e).backgroundColor);
+    ok('ui: активный пункт навигации и вкладка терракотовые', navBg === 'rgb(184, 90, 56)' && tabBg === 'rgb(184, 90, 56)', navBg + ' / ' + tabBg);
+    await p.fill('#host-name', 'Денис Крылов');
+    ok('ui: бейдж «Проверено» у хозяина Денис Крылов', (await p.locator('#host-tariff .badge-verified').count()) === 1);
+    ok('ui: бейдж «Проверено» на объектах', (await p.locator('#cab-panel .badge-verified').count()) >= 1);
+    await p.fill('#host-name', 'Игорь Беляев');
+    ok('ui: у хозяина без статуса бейджа нет', (await p.locator('#host-tariff .badge-verified').count()) === 0);
+    await p.goto(url('listing.html?id=l1'));
+    ok('ui: бейдж «Проверено» на объекте l1', (await p.locator('.l-head .badge-verified').count()) === 1);
+    await p.goto(url('listing.html?id=l17'));
+    ok('ui: бейдж «Проверено» у хозяина на карточке l17', (await p.locator('.host-card .badge-verified').count()) === 1);
+    await p.goto(url('search.html'));
+    ok('ui: чипы фильтров на поиске, активный терракотовый', (await p.locator('#type-chips .fchip').count()) === 6 && (await p.locator('#type-chips .fchip.is-active').evaluate(e => getComputedStyle(e).backgroundColor)) === 'rgb(184, 90, 56)');
+    await p.click('#type-chips [data-type=house]');
+    ok('ui: фильтр «Дома» работает', (await p.locator('#type-chips .fchip.is-active').getAttribute('data-type')) === 'house' && (await p.locator('.dc').count()) === 3, String(await p.locator('.dc').count()));
+    await c.close();
+  }
+
   // ===== мобильная проверка =====
   {
     const m = await ctx(390, 844, true); const p = await m.newPage(); watch(p, 'mob');
-    for (const f of ['index.html', 'search.html', 'cities.html', 'cabinet.html#bookings', 'cabinet.html#tariff', 'trips.html', L1, L8, 'booking.html?id=l12&from=2027-01-04&to=2027-01-08&guests=4']) {
+    for (const f of ['index.html', 'search.html', 'cities.html', 'cabinet.html#bookings', 'cabinet.html#tariff', 'trips.html', L1, L8, 'booking.html?id=l12&from=2027-01-10&to=2027-01-13&guests=4']) {
       await p.goto(url(f)); await p.waitForTimeout(250);
       const ov = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       ok('mobile no overflow ' + f.split('?')[0], ov <= 0, String(ov));

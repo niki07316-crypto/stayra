@@ -13,6 +13,9 @@
   ];
   (function(){ var T=[['Хостел «Тёплый угол»','Москва','Хостел · койко-места',900],['Отель «Невский дом»','Санкт-Петербург','Отель · 24 номера',4800],['Хостел «Волна»','Сочи','Хостел · койко-места',1100],['Отель «Кремлёвский»','Казань','Отель · 18 номеров',4200],['Хостел «Балтика»','Калининград','Хостел · койко-места',950],['Отель «Стрелка»','Нижний Новгород','Отель · 12 номеров',3900],['Отель «Арбат Плаза»','Москва','Отель · 40 номеров',6500],['Хостел «Литейный»','Санкт-Петербург','Хостел · койко-места',1000],['Отель «Адлер Парк»','Сочи','Отель · 60 номеров',5200],['Хостел «Баумана»','Казань','Хостел · койко-места',850]];
     T.forEach(function(x,i){ OBJECTS.push({id:'h'+(i+1),title:x[0],city:x[1],host:'Ирина Лебедева',kind:x[2],place:'Центр города',price:x[3],rating:Number((4.4+(i%5)/10).toFixed(1)),reviews:20+i*7,status:'pub'}); }); })();
+  /* Статус «Проверено» объекта берём из демо-каталога по названию (критерии статуса ещё открыты, здесь только демо-данные) */
+  var VERIFIED_TITLES=['Светлая квартира у Маяковской','Дом в Подмосковье с баней','Студия на Петроградке','Отель «Невский дом»','Апартаменты в Адлере, 400 м до моря','Дом в Красной Поляне','Отель «Адлер Парк»','Комната в центре Казани','Отель «Кремлёвский»','Квартира у Кафедрального собора','Дом на берегу, Калининград','Отель «Стрелка»'];
+  OBJECTS.forEach(function(o){ o.verified=VERIFIED_TITLES.indexOf(o.title)>-1; });
   var BOOKINGS=[
     {id:'b1',obj:'o1',guest:'Елена Миронова',from:'2026-12-13',to:'2026-12-17',guests:2,status:'staying'},
     {id:'b2',obj:'o1',guest:'Павел Громов',from:'2026-12-28',to:'2027-01-03',guests:2,status:'confirmed'},
@@ -36,11 +39,12 @@
     {obj:'o5',guest:'Сергей Власов',text:'Привезём собаку, небольшая, 8 кг. Ничего страшного?',time:'12 дек'},
     {obj:'o9',guest:'Вера Нестерова',text:'Когда сможете ответить по датам 5–8 января?',time:'10 дек'}
   ];
+  /* Названия статусов единые со страницей статуса брони (bookings.js): Запрошена, Подтверждена, Предоплачена, Заехал, Завершена, Отменена … */
   var STATUS={
-    new:{t:'Новый запрос',c:'chip-warn',note:'Гость ждёт ответа'},
-    awaiting:{t:'Ждёт предоплаты гостя',c:'chip-warn',note:'Даты закреплены на время оплаты'},
-    confirmed:{t:'Подтверждена',c:'chip-ok',note:'Гость внёс предоплату'},
-    staying:{t:'Идёт проживание',c:'chip-terra',note:'Гость сейчас в жилье'},
+    new:{t:'Запрошена',c:'chip-warn',note:'Гость ждёт ответа'},
+    awaiting:{t:'Подтверждена',c:'chip-warn',note:'Хозяин согласился, ждём предоплату гостя'},
+    confirmed:{t:'Предоплачена',c:'chip-ok',note:'Гость внёс предоплату'},
+    staying:{t:'Заехал',c:'chip-terra',note:'Гость сейчас в жилье'},
     done:{t:'Завершена',c:'',note:'Бронь закрыта'},
     cancelled:{t:'Отменена',c:'chip-bad',note:'Бронь отменена'}
   };
@@ -79,7 +83,7 @@
 
   function renderHeader(d){
     var info=S.tariffOf($name.value), t=info.tariff, nm=$name.value.trim();
-    var chip='<span class="chip chip-terra">Тариф «'+t.name+'» · '+t.pct+'%</span>'+(info.known?'<span class="chip">'+S.count(info.objects,['объект','объекта','объектов'])+(info.verified?' · Проверено':'')+'</span>':'');
+    var chip='<span class="chip chip-terra">Тариф «'+t.name+'» · '+t.pct+'%</span>'+(info.known?'<span class="chip">'+S.count(info.objects,['объект','объекта','объектов'])+'</span>':'')+(info.known&&info.verified?S.verifiedBadge():'');
     if(!info.known) chip+='<span class="chip">'+(nm?'Хозяин не найден, показан тариф по умолчанию':'Имя не указано')+'</span>';
     document.getElementById('host-tariff').innerHTML=chip;
     var ex=10000, fee=Math.round(ex*t.rate);
@@ -97,7 +101,7 @@
     return '<div class="obj-grid">'+d.objs.map(function(o){
       var st=OSTATUS[o.status], nb=BOOKINGS.filter(function(b){return b.obj===o.id&&b.status!=='cancelled'&&b.status!=='done';}).length, t=S.tariffOf(o.host).tariff;
       return '<article class="card obj" data-host="'+esc(o.host)+'">'+
-        '<div class="top"><div><h3>'+esc(o.title)+'</h3><div class="meta">'+esc(o.city)+'</div></div><span class="chip '+st[1]+'">'+st[0]+'</span></div>'+
+        '<div class="top"><div><h3>'+esc(o.title)+'</h3><div class="meta">'+esc(o.city)+'</div></div><span style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><span class="chip '+st[1]+'">'+st[0]+'</span>'+(o.verified?S.verifiedBadge():'')+'</span></div>'+
         '<div class="meta">'+esc(o.kind)+'<br>'+esc(o.place)+'</div>'+
         '<div><span class="price">'+S.money(o.price)+'</span> <span class="muted">за ночь</span></div>'+
         '<div class="muted" style="font-size:14px">★ '+String(o.rating).replace('.',',')+' · '+S.count(o.reviews,['отзыв','отзыва','отзывов'])+' · активных броней: '+nb+'</div>'+
@@ -117,7 +121,7 @@
         (showHost?'<td data-label="Хозяин">'+hostBadge(c.o.host)+'</td>':'')+
         '<td class="num" data-label="Проживание">'+S.money(c.total)+'</td><td class="num" data-label="Предоплата = комиссия">'+feeCell+'</td>'+
         '<td class="num" data-label="Остаток хозяину">'+(b.status==='cancelled'?'<span class="muted">—</span>':S.money(c.rest))+'</td>'+
-        '<td data-label="Статус"><span class="chip '+st.c+'">'+st.t+'</span></td></tr>';
+        '<td data-label="Статус"><span class="chip '+st.c+'" title="'+esc(st.note)+'">'+st.t+'</span></td></tr>';
     }).join('');
     return '<div class="card"><div class="table-wrap"><table class="t stack"><thead><tr><th>Гость</th><th>Объект</th><th>Даты</th>'+(showHost?'<th>Хозяин</th>':'')+'<th class="num">Проживание</th><th class="num">Предоплата = комиссия</th><th class="num">Остаток хозяину</th><th>Статус</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'+
       '<p class="muted" style="margin:12px 6px;font-size:13px">Предоплата входит в стоимость проживания. Остаток гость платит хозяину напрямую.</p>';
@@ -145,7 +149,7 @@
 
   function renderMessages(d){
     if(!d.objs.length) return emptyFilter();
-    if(!d.messages.length) return empty('💬','Сообщений нет','Гости пишут сюда с вопросами о датах и заселении.');
+    if(!d.messages.length) return empty('💬','Сообщений нет','Гости пишут сюда с вопросами о датах и заселении.','<button class="btn btn-ghost" type="button" data-goto="bookings">Открыть брони</button>');
     return '<div class="card">'+d.messages.map(function(m){
       var o=objById[m.obj];
       return '<div class="msg" data-host="'+esc(o.host)+'"><span class="avatar">'+esc(initials(m.guest))+'</span><div class="body"><div class="line1"><span>'+esc(m.guest)+'</span><span class="muted" style="font-weight:600;font-size:13px">'+m.time+'</span></div>'+

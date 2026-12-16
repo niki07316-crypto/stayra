@@ -21,6 +21,25 @@
     {listing:'l8',from:'2027-01-25',to:'2027-01-28',status:'confirmed'},
     {listing:'l23',from:'2027-01-12',to:'2027-01-15',status:'prepaid'}
   ];
+  /* Брони из кабинета хозяина (демо-данные cabinet.js, BOOKINGS). Статусы кабинета переведены в модель bookings.js:
+     «Новый запрос» → requested, «Ждёт предоплаты гостя» → confirmed, «Подтверждена» (гость внёс предоплату) → prepaid,
+     «Идёт проживание» → staying/checkedin, «Завершена» → completed, «Отменена» → cancelled_guest.
+     Объекты кабинета сопоставлены с каталогом по названию (o1→l1, o2→l6, o4→l11, o5→l12, o7→l16, o8→l17, o9→l20). */
+  var CABINET=[
+    {listing:'l1',from:'2026-12-13',to:'2026-12-17',status:'checkedin',guest:'Елена Миронова'},
+    {listing:'l1',from:'2026-12-28',to:'2027-01-03',status:'prepaid',guest:'Павел Громов'},
+    {listing:'l6',from:'2026-12-19',to:'2026-12-22',status:'requested',guest:'Ольга Седова'},
+    {listing:'l6',from:'2027-01-09',to:'2027-01-12',status:'confirmed',guest:'Кирилл Фомин'},
+    {listing:'l11',from:'2026-12-20',to:'2026-12-27',status:'prepaid',guest:'Наталья Ким'},
+    {listing:'l12',from:'2027-01-02',to:'2027-01-09',status:'prepaid',guest:'Сергей Власов'},
+    {listing:'l12',from:'2026-11-20',to:'2026-11-23',status:'completed',guest:'Алина Ветрова'},
+    {listing:'l16',from:'2026-12-16',to:'2026-12-19',status:'requested',guest:'Дмитрий Агеев'},
+    {listing:'l16',from:'2026-12-30',to:'2027-01-04',status:'prepaid',guest:'Юлия Рогова'},
+    {listing:'l17',from:'2026-12-18',to:'2026-12-20',status:'cancelled_guest',guest:'Максим Лис'},
+    {listing:'l20',from:'2027-01-05',to:'2027-01-08',status:'confirmed',guest:'Вера Нестерова'},
+    {listing:'l20',from:'2026-12-01',to:'2026-12-04',status:'completed',guest:'Артём Зуев'},
+    {listing:'l6',from:'2026-11-06',to:'2026-11-09',status:'completed',guest:'Марина Одинцова'}
+  ];
   function stored(){
     try{ var v=JSON.parse(localStorage.getItem('stayra.bookings')||'[]'); return Array.isArray(v)?v:[]; }catch(e){ return []; }
   }
@@ -28,12 +47,12 @@
   /* Интервалы [from, to): день выезда свободен для нового заезда */
   function ranges(listingId){
     var out=[];
-    DEMO.concat(stored()).forEach(function(b){
+    DEMO.concat(CABINET,stored()).forEach(function(b){
       if(b.listing===listingId && holds(b.status) && b.from && b.to) out.push({from:b.from,to:b.to,status:b.status});
     });
     return out;
   }
   function isBusy(listingId,day){ return ranges(listingId).some(function(r){ return day>=r.from && day<r.to; }); }
   function overlaps(listingId,from,to){ if(!from||!to) return false; return ranges(listingId).some(function(r){ return from<r.to && to>r.from; }); }
-  window.StayraAvail={HOLDS:HOLDS,DEMO:DEMO,ranges:ranges,isBusy:isBusy,overlaps:overlaps,holds:holds};
+  window.StayraAvail={HOLDS:HOLDS,DEMO:DEMO,CABINET:CABINET,ranges:ranges,isBusy:isBusy,overlaps:overlaps,holds:holds};
 })();
