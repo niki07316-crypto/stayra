@@ -50,13 +50,13 @@
 .bk-form{display:grid;gap:16px}
 .bk-form .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .methods{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
-.method{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1.5px solid var(--line);border-radius:16px;background:#fff;cursor:pointer;transition:border-color .2s,background .2s}
+.method{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1.5px solid var(--line);border-radius:var(--r-sm);background:#fff;cursor:pointer;transition:border-color .2s,background .2s}
 .method:hover{border-color:var(--terra)}
 .method.on{border-color:var(--terra);background:var(--terra-tint)}
 .method input,.agree input{accent-color:var(--terra);width:20px;height:20px;margin-top:2px;flex:none}
 .agree{display:flex;gap:12px;align-items:flex-start;font-size:14px;cursor:pointer}
 .bk-sum{position:sticky;top:90px;display:grid;gap:14px}
-.sum-photo{aspect-ratio:16/8;border-radius:16px;background-size:cover;background-position:center}
+.sum-photo{aspect-ratio:16/8;border-radius:var(--r-lg);background-size:cover;background-position:center}
 @media (max-width:980px){.bk-layout{grid-template-columns:1fr}.bk-sum{position:static;order:-1}.bk-form .two,.methods{grid-template-columns:1fr}}
 </style>
 <footer class="site-footer"><div class="container">
