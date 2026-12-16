@@ -39,16 +39,16 @@
 
   <section class="commission-banner" id="commission-banner" style="margin-top:16px" aria-live="polite"></section>
 
-  <div style="margin-top:26px"><div class="tabs" role="tablist" aria-label="Разделы кабинета" id="cab-tabs">
-    <button class="tab is-active" role="tab" data-tab="objects" aria-selected="true">Объекты <span class="count" data-count="objects">0</span></button>
-    <button class="tab" role="tab" data-tab="bookings" aria-selected="false">Брони <span class="count" data-count="bookings">0</span></button>
-    <button class="tab" role="tab" data-tab="calendar" aria-selected="false">Календарь</button>
-    <button class="tab" role="tab" data-tab="messages" aria-selected="false">Сообщения <span class="count" data-count="messages">0</span></button>
-    <button class="tab" role="tab" data-tab="tariff" aria-selected="false">Тариф</button>
+  <div class="cab-tabs-wrap" style="margin-top:26px"><div class="tabs" role="tablist" aria-label="Разделы кабинета" id="cab-tabs">
+    <button class="tab is-active" role="tab" id="cab-tab-objects" data-tab="objects" aria-selected="true" aria-controls="cab-panel" tabindex="0">Объекты <span class="count" data-count="objects">0</span></button>
+    <button class="tab" role="tab" id="cab-tab-bookings" data-tab="bookings" aria-selected="false" aria-controls="cab-panel" tabindex="-1">Брони <span class="count" data-count="bookings">0</span></button>
+    <button class="tab" role="tab" id="cab-tab-calendar" data-tab="calendar" aria-selected="false" aria-controls="cab-panel" tabindex="-1">Календарь</button>
+    <button class="tab" role="tab" id="cab-tab-messages" data-tab="messages" aria-selected="false" aria-controls="cab-panel" tabindex="-1">Сообщения <span class="count" data-count="messages">0</span></button>
+    <button class="tab" role="tab" id="cab-tab-tariff" data-tab="tariff" aria-selected="false" aria-controls="cab-panel" tabindex="-1">Тариф</button>
   </div></div>
 
   <div class="result-line muted" id="result-line" aria-live="polite"></div>
-  <section id="cab-panel" role="tabpanel" aria-live="polite"></section>
+  <section id="cab-panel" role="tabpanel" aria-live="polite" aria-labelledby="cab-tab-objects" tabindex="0"></section>
 </div></main>
 <style>
 .host-bar{display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap}
@@ -108,7 +108,56 @@
   <div><strong>Разделы</strong><ul><li><a href="search.html">Поиск</a></li><li><a href="cities.html">Города</a></li><li><a href="trips.html">Поездки</a></li><li><a href="cabinet.html">Кабинет хозяина</a></li></ul></div>
   <div class="demo-note"><strong>Демо-прототип</strong><p style="margin-top:8px">Данные вымышленные и хранятся в браузере. Реальные данные и бэкенд подключим позже.</p></div>
 </div></footer>
+<style>
+/* UI 16.12.2026: вкладки кабинета на узком экране и горизонтальный скролл tariff */
+.cab-tabs-wrap{max-width:100%;min-width:0}
+#cab-tabs{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+#cab-tabs .tab{flex:none;scroll-margin-inline:8px}
+#cab-panel:focus{outline:none}
+#cab-panel:focus-visible{outline:3px solid rgba(184,90,56,.45);outline-offset:2px;border-radius:var(--r-card)}
+@media (max-width:760px){
+  .two-col{grid-template-columns:minmax(0,1fr)}
+  .two-col > *{min-width:0;max-width:100%}
+  #cab-panel .table-wrap{max-width:100%}
+}
+</style>
 <script src="js/app.js"></script>
 <script src="js/cabinet.js"></script>
+<script>
+/* UI 16.12.2026: вкладки кабинета — стрелки влево/вправо, Home/End, roving tabindex,
+   активная вкладка прокручивается в видимую область полосы вкладок. */
+(function(){
+  var list=document.getElementById('cab-tabs'), panel=document.getElementById('cab-panel');
+  if(!list||!panel) return;
+  var tabs=[].slice.call(list.querySelectorAll('[role=tab]'));
+  function active(){ for(var i=0;i<tabs.length;i++) if(tabs[i].getAttribute('aria-selected')==='true') return tabs[i]; return tabs[0]; }
+  function reveal(t){
+    if(!t) return;
+    var lr=list.getBoundingClientRect(), tr=t.getBoundingClientRect(), pad=8;
+    if(tr.left<lr.left+pad) list.scrollLeft-= (lr.left+pad-tr.left);
+    else if(tr.right>lr.right-pad) list.scrollLeft+= (tr.right-(lr.right-pad));
+  }
+  function sync(scroll){
+    var a=active();
+    tabs.forEach(function(t){ t.tabIndex = t===a ? 0 : -1; });
+    if(a&&a.id) panel.setAttribute('aria-labelledby',a.id);
+    if(scroll) reveal(a);
+  }
+  list.addEventListener('keydown',function(e){
+    var i=tabs.indexOf(document.activeElement); if(i<0) return;
+    var n=null;
+    if(e.key==='ArrowRight') n=(i+1)%tabs.length;
+    else if(e.key==='ArrowLeft') n=(i-1+tabs.length)%tabs.length;
+    else if(e.key==='Home') n=0;
+    else if(e.key==='End') n=tabs.length-1;
+    if(n===null) return;
+    e.preventDefault(); tabs[n].focus(); tabs[n].click();
+  });
+  new MutationObserver(function(){ sync(true); }).observe(list,{attributes:true,subtree:true,attributeFilter:['aria-selected']});
+  window.addEventListener('resize',function(){ reveal(active()); });
+  sync(false);
+  requestAnimationFrame(function(){ reveal(active()); });
+})();
+</script>
 </body>
 </html>
