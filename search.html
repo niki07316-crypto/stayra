@@ -1,53 +1,1025 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Поиск — Stayra</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Поиск жилья и интерактивная карта — Stayra</title>
+  <meta name="description" content="Ищите квартиры, дома, апартаменты и отели на карте и в каталоге Stayra. Сравнивайте цены, рейтинг, мгновенную бронь и размер предоплаты без комиссий сверху.">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="vendor/leaflet.css">
+
+<link href="vendor/fonts/style.css" rel="stylesheet">
+<script src="vendor/tw.js"></script>
+<script src="vendor/lucide.js"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'system-ui', 'sans-serif'],
+          display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+        },
+        colors: {
+          brand: {
+            50: '#FFF1F2',
+            100: '#FFE4E6',
+            200: '#FECDD3',
+            500: '#FF385C',
+            600: '#E31C5F',
+            700: '#BE123C',
+          },
+          slateWarm: {
+            50: '#F8FAFC',
+            100: '#F1F5F9',
+            800: '#1E293B',
+            900: '#0F172A',
+          }
+        },
+        boxShadow: {
+          'search': '0 16px 36px -8px rgba(15, 23, 42, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.05)',
+          'card': '0 4px 20px -2px rgba(15, 23, 42, 0.05)',
+          'card-hover': '0 18px 34px -6px rgba(15, 23, 42, 0.12)',
+        }
+      }
+    }
+  }
+</script>
+
+
+<style>
+  /* Modern Stayra Design System Bridge for css/style.css & dynamic JS components */
+  :root {
+    --cream: #F8FAFC;
+    --cream-2: #F1F5F9;
+    --surface: #FFFFFF;
+    --ink: #0F172A;
+    --muted: #64748B;
+    --line: #E2E8F0;
+    --terra: #FF385C;
+    --terra-dark: #E31C5F;
+    --terra-soft: #FFE4E6;
+    --terra-tint: #FFF1F2;
+    --terra-rgb: 255, 56, 92;
+    --ok: #059669;
+    --ok-soft: #ECFDF5;
+    --warn: #D97706;
+    --warn-soft: #FFFBEB;
+    --bad: #DC2626;
+    --bad-soft: #FEF2F2;
+    --r-card: 24px;
+    --r-lg: 24px;
+    --r-md: 14px;
+    --r-sm: 12px;
+    --r-pill: 999px;
+    --shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+    --shadow-lg: 0 20px 38px -8px rgba(15, 23, 42, 0.13), 0 4px 12px rgba(15, 23, 42, 0.05);
+    --font: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--cream);
+    color: var(--ink);
+    font-family: var(--font);
+    padding-bottom: 72px;
+  }
+  @media (min-width: 1024px) {
+    body { padding-bottom: 0; }
+  }
+  h1, h2, h3, .font-display {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+  a:hover { text-decoration: none; }
+  .container { max-width: 1280px; padding: 0 20px; }
+  @media (min-width: 640px) { .container { padding: 0 28px; } }
+
+  /* Upgraded buttons, chips, cards, inputs */
+  .card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 24px;
+    box-shadow: var(--shadow);
+  }
+  .btn {
+    background: linear-gradient(135deg, #FF385C 0%, #E31C5F 100%);
+    color: #FFFFFF;
+    font-weight: 700;
+    border-radius: 999px;
+    padding: 11px 22px;
+    box-shadow: 0 8px 20px -4px rgba(255, 56, 92, 0.35);
+    transition: all 0.2s ease;
+  }
+  .btn:hover {
+    background: linear-gradient(135deg, #E31C5F 0%, #BE123C 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 12px 24px -4px rgba(255, 56, 92, 0.45);
+    color: #FFFFFF;
+  }
+  .btn-ghost {
+    background: #FFFFFF;
+    color: #0F172A;
+    box-shadow: inset 0 0 0 1.5px #CBD5E1;
+  }
+  .btn-ghost:hover {
+    background: #F8FAFC;
+    color: #FF385C;
+    box-shadow: inset 0 0 0 1.5px #FF385C;
+  }
+  .input, .select, .textarea {
+    border: 1.5px solid #E2E8F0;
+    border-radius: 14px;
+    background: #FFFFFF;
+    font-weight: 500;
+    color: #0F172A;
+  }
+  .input:hover, .select:hover, .textarea:hover { border-color: #CBD5E1; }
+  .input:focus, .select:focus, .textarea:focus {
+    border-color: #FF385C;
+    box-shadow: 0 0 0 4px rgba(255, 56, 92, 0.12);
+  }
+  .chip {
+    background: #F1F5F9;
+    color: #475569;
+    font-weight: 600;
+    font-size: 12px;
+    padding: 4px 11px;
+  }
+  .chip-terra { background: #FFF1F2; color: #E31C5F; }
+  .chip-ok { background: #ECFDF5; color: #059669; }
+  .chip-warn { background: #FFFBEB; color: #D97706; }
+  .chip-bad { background: #FEF2F2; color: #DC2626; }
+
+  .badge-verified {
+    background: #ECFDF5;
+    color: #047857;
+    border: 1px solid #A7F3D0;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .tab, .fchip {
+    background: #FFFFFF;
+    border: 1.5px solid #E2E8F0;
+    color: #334155;
+    font-weight: 600;
+    font-size: 14px;
+    transition: all 0.2s ease;
+  }
+  .tab:hover, .fchip:hover {
+    background: #F8FAFC;
+    border-color: #CBD5E1;
+  }
+  .tab.is-active, .fchip.is-active, .fchip[aria-pressed="true"] {
+    background: #0F172A !important;
+    border-color: #0F172A !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 6px 16px -3px rgba(15, 23, 42, 0.25) !important;
+  }
+  .tab.is-active .count {
+    background: rgba(255, 255, 255, 0.2) !important;
+    color: #FFFFFF !important;
+  }
+
+  .commission-banner {
+    background: linear-gradient(125deg, #0F172A 0%, #1E293B 100%);
+    border: 1px solid #334155;
+    color: #F8FAFC;
+    border-radius: 24px;
+    padding: 22px 26px;
+  }
+  .commission-banner .big {
+    color: #FF385C;
+    background: rgba(255, 56, 92, 0.14);
+    padding: 8px 16px;
+    border-radius: 16px;
+  }
+  .commission-banner .muted { color: #94A3B8; }
+
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-fade-up { animation: fadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+</style>
+
+  <style>
+    .price-pin {
+      background: #FFFFFF;
+      color: #0F172A;
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1.5px solid #CBD5E1;
+      box-shadow: 0 6px 16px rgba(15,23,42,0.16);
+      white-space: nowrap;
+      transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .price-pin:hover, .price-pin.is-hot {
+      background: #FF385C;
+      color: #FFFFFF;
+      border-color: #FF385C;
+      transform: scale(1.1);
+      z-index: 999 !important;
+    }
+    .leaflet-div-icon {
+      background: transparent !important;
+      border: 0 !important;
+    }
+    .leaflet-popup-content-wrapper {
+      border-radius: 20px !important;
+      padding: 0 !important;
+      overflow: hidden;
+      box-shadow: 0 18px 36px -8px rgba(15, 23, 42, 0.22) !important;
+    }
+    .leaflet-popup-content { margin: 0 !important; width: 250px !important; }
+  </style>
 </head>
 <body>
-<header class="site-header"><div class="container">
-  <a class="logo" href="index.html" aria-label="Stayra — на главную"><span class="logo-mark">S</span>Stayra</a>
-  <nav class="main-nav" aria-label="Основная навигация">
-    <a href="search.html" class="is-active" aria-current="page">Поиск</a>
-    <a href="cities.html">Города</a>
-    <a href="trips.html">Поездки</a>
-    <a href="cabinet.html">Кабинет хозяина</a>
-  </nav></div></header>
-<main class="page-main"><div class="container">
-  <div class="page-head"><h1>Поиск жилья</h1><p>Выдача, карта и фильтры в плане после первой недели. Сейчас доступен путь бронирования: откройте карточку жилья и пройдите бронь до статуса.</p></div>
-  <h2 style="margin-bottom:14px">Демо-карточки для бронирования</h2>
-  <div class="fchips" id="type-chips" role="group" aria-label="Тип жилья" style="margin-bottom:18px"></div>
-  <div class="demo-grid" id="demo-grid"></div>
-  <p class="muted" style="margin-top:20px;font-size:13px">Тарифы хозяев в демо: Старт 10% (1 объект), Дом 8% (от 3 объектов или «Проверено»), Сеть 7% (от 10 объектов). У каждой карточки свой хозяин и свой тариф.</p>
-</div></main>
-<style>.demo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
-.dc{display:flex;flex-direction:column;overflow:hidden;color:var(--ink);transition:transform .25s,box-shadow .25s}.dc:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg);text-decoration:none}
-.dc .photo{aspect-ratio:16/9;background:#C98466 center/cover}.dc .info{padding:16px 18px 18px;display:grid;gap:6px}
-/* UX 16.12.2026: чипы типов на телефоне — зона нажатия не меньше 44px, без горизонтальной прокрутки */
-@media (max-width:480px){#type-chips{flex-wrap:wrap}#type-chips .fchip{min-height:44px}}</style>
-<footer class="site-footer"><div class="container">
-  <div><strong>Stayra</strong><p class="demo-note" style="margin-top:8px">Жильё по всей России: квартиры, дома, комнаты, отели и хостелы. Гость вносит предоплату, равную комиссии площадки, остальное платит хозяину при заезде. Сбора с гостя сверху нет.</p></div>
-  <div><strong>Тарифы хозяев</strong><ul><li>Старт · 10% · 1 объект</li><li>Дом · 8% · от 3 объектов или «Проверено»</li><li>Сеть · 7% · от 10 объектов</li></ul></div>
-  <div><strong>Разделы</strong><ul><li><a href="search.html">Поиск</a></li><li><a href="cities.html">Города</a></li><li><a href="trips.html">Поездки</a></li><li><a href="cabinet.html">Кабинет хозяина</a></li></ul></div>
-  <div class="demo-note"><strong>Демо-прототип</strong><p style="margin-top:8px">Данные вымышленные и хранятся в браузере. Реальные данные и бэкенд подключим позже.</p></div>
-</div></footer>
-<script src="js/app.js"></script>
-<script src="js/data.js"></script>
-<script>
-(function(){var S=Stayra,D=StayraData;var ids=['l1','l16','l12','l8','l3','l4','l17','l5','l21'];var cur='all';
-var chips=document.getElementById('type-chips');
-function drawChips(){chips.innerHTML=[['all','Все типы']].concat(Object.keys(D.TYPES).map(function(k){return [k,D.TYPE_PLURAL[k]];})).map(function(c){return '<button type="button" class="fchip'+(cur===c[0]?' is-active':'')+'" data-type="'+c[0]+'" aria-pressed="'+(cur===c[0])+'">'+c[1]+'</button>';}).join('');}
-function draw(){var list=ids.map(D.byId).filter(function(l){return cur==='all'||l.type===cur;});
-document.getElementById('demo-grid').innerHTML=list.length?list.map(function(id){var l=id,t=S.tariffOf(l.host).tariff,p=l.rooms?Math.min.apply(null,l.rooms.map(function(r){return r.price;})):l.price;
-return '<a class="card dc" href="listing.html?id='+l.id+'&from=2027-01-04&to=2027-01-08&guests=2"><div class="photo" style="background-image:url('+l.img+')"></div><div class="info"><div><span class="chip chip-terra">'+D.TYPES[l.type]+'</span> '+(l.instant?'<span class="chip chip-ok">Мгновенная бронь</span>':'<span class="chip">По запросу</span>')+(l.verified?' '+S.verifiedBadge():'')+'</div><b>'+S.esc(l.title)+'</b><span class="muted" style="font-size:14px">'+S.esc(l.city)+' · хозяин '+S.esc(l.host)+'</span><span><b>'+(l.rooms?'от ':'')+S.money(p)+'</b> <span class="muted">за ночь</span></span><span class="chip" style="width:fit-content">Тариф хозяина «'+t.name+'» · '+t.pct+'%</span></div></a>';}).join(''):'<div class="card empty" style="grid-column:1/-1"><div class="ico">🔍</div><h3>В демо нет карточек этого типа</h3><p>Выберите другой тип жилья или сбросьте фильтр.</p><button class="btn" type="button" id="demo-reset">Сбросить фильтры</button></div>';}
-chips.addEventListener('click',function(e){var b=e.target.closest('[data-type]');if(b){cur=b.dataset.type;drawChips();draw();}});
-document.getElementById('demo-grid').addEventListener('click',function(e){if(e.target.closest('#demo-reset')){cur='all';drawChips();draw();}});
-drawChips();draw();})();
-</script>
+
+  <!-- Toast Container -->
+  <div id="stayra-toasts" class="fixed bottom-20 lg:bottom-6 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Unified Modern Sticky Header -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+      <!-- Brand Logo -->
+      <a href="index.html" class="flex items-center gap-2.5 group focus:outline-none hover:no-underline" aria-label="Stayra — на главную">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-brand-500 flex items-center justify-center text-white shadow-md shadow-brand-500/25 group-hover:scale-105 transition-transform">
+          <i data-lucide="home" class="w-5 h-5 stroke-[2.5]"></i>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-slate-900 leading-none">
+            stayra<span class="text-brand-500">.ru</span>
+          </span>
+          <span class="text-[10px] font-semibold text-slate-400 tracking-wider uppercase hidden sm:block mt-0.5">
+            Жильё без переплат
+          </span>
+        </div>
+      </a>
+
+      <!-- Center Navigation -->
+      <nav class="hidden lg:flex items-center gap-1.5 bg-slate-100/80 p-1.5 rounded-full border border-slate-200/60" aria-label="Основная навигация">
+        <a href="search.html" class="px-4 py-2 rounded-full text-sm font-bold bg-slate-900 text-white shadow-sm transition-all" aria-current="page">Поиск и карта</a>
+        <a href="cities.html" class="px-4 py-2 rounded-full text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all" >Города</a>
+        <a href="trips.html" class="px-4 py-2 rounded-full text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all" >Мои поездки</a>
+        <a href="cabinet.html" class="px-4 py-2 rounded-full text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all" >Кабинет хозяина</a>
+      </nav>
+
+      <!-- Right Tools -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <a href="cabinet.html" class="hidden md:inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold text-slate-800 hover:bg-slate-100 border border-slate-200/90 transition-all hover:no-underline">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-brand-500"></i>
+          <span>Сдать жильё</span>
+        </a>
+
+        <a href="search.html?favs=1" title="Избранное" class="relative p-2.5 rounded-full text-slate-700 hover:bg-slate-100 transition-colors hover:no-underline">
+          <i data-lucide="heart" class="w-5 h-5"></i>
+          <span id="global-fav-badge" class="hidden absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-brand-500 text-white text-[10px] font-bold items-center justify-center">0</span>
+        </a>
+
+        <!-- Quick Menu Dropdown -->
+        <div class="relative">
+          <button type="button" id="user-menu-btn" aria-expanded="false" class="flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-full border border-slate-200 bg-white hover:shadow-md transition-all">
+            <i data-lucide="menu" class="w-4 h-4 text-slate-600"></i>
+            <span class="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs font-bold">S</span>
+          </button>
+          <div id="user-menu-dropdown" class="hidden absolute right-0 top-full mt-2.5 w-64 bg-white rounded-2xl shadow-xl border border-slate-200/80 p-2 z-50">
+            <div class="px-3 py-2 border-b border-slate-100 mb-1">
+              <p class="text-xs font-bold uppercase tracking-wider text-brand-500">Stayra Direct</p>
+              <p class="text-xs text-slate-500 mt-0.5">0 ₽ сервисный сбор для гостей</p>
+            </div>
+            <a href="index.html" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 hover:no-underline">
+              <i data-lucide="sparkles" class="w-4 h-4 text-slate-400"></i> Главная витрина
+            </a>
+            <a href="search.html" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 hover:no-underline">
+              <i data-lucide="map" class="w-4 h-4 text-slate-400"></i> Поиск на карте
+            </a>
+            <a href="cities.html" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 hover:no-underline">
+              <i data-lucide="compass" class="w-4 h-4 text-slate-400"></i> Направления и города
+            </a>
+            <a href="trips.html" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 hover:no-underline">
+              <i data-lucide="briefcase" class="w-4 h-4 text-slate-400"></i> Мои поездки и отзывы
+            </a>
+            <div class="my-1 border-t border-slate-100"></div>
+            <a href="cabinet.html" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-slate-900 hover:bg-brand-50 hover:text-brand-600 hover:no-underline">
+              <i data-lucide="building-2" class="w-4 h-4 text-brand-500"></i> Кабинет собственника
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile App Tab Bar -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-2 grid grid-cols-5" aria-label="Мобильная навигация">
+    <a href="index.html" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 hover:no-underline">
+      <i data-lucide="home" class="w-5 h-5"></i>
+      <span>Главная</span>
+    </a>
+    <a href="search.html" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-brand-500 hover:no-underline">
+      <i data-lucide="search" class="w-5 h-5"></i>
+      <span>Поиск</span>
+    </a>
+    <a href="cities.html" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 hover:no-underline">
+      <i data-lucide="compass" class="w-5 h-5"></i>
+      <span>Города</span>
+    </a>
+    <a href="trips.html" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 hover:no-underline">
+      <i data-lucide="luggage" class="w-5 h-5"></i>
+      <span>Поездки</span>
+    </a>
+    <a href="cabinet.html" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 hover:no-underline">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+      <span>Кабинет</span>
+    </a>
+  </nav>
+
+
+  <!-- Compact Sticky Search Filter Bar -->
+  <section class="bg-white border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <form id="s-form" class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+        <div class="md:col-span-4">
+          <label for="s-city" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Город или поиск по названию</label>
+          <div class="relative">
+            <i data-lucide="map-pin" class="w-4 h-4 text-brand-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="s-city" list="s-city-list" type="search" placeholder="Все города России..." class="w-full pl-10 pr-4 py-2.5 rounded-full border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-500 focus:outline-none text-sm font-semibold text-slate-900">
+            <datalist id="s-city-list"></datalist>
+          </div>
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="s-from" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Заезд</label>
+          <input id="s-from" type="date" class="w-full px-3.5 py-2.5 rounded-full border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-500 focus:outline-none text-sm font-semibold text-slate-900">
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="s-to" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Выезд</label>
+          <input id="s-to" type="date" class="w-full px-3.5 py-2.5 rounded-full border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-500 focus:outline-none text-sm font-semibold text-slate-900">
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="s-guests" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Гости</label>
+          <select id="s-guests" class="w-full px-4 py-2.5 rounded-full border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-500 focus:outline-none text-sm font-semibold text-slate-900">
+            <option value="1">1 гость</option>
+            <option value="2" selected>2 гостя</option>
+            <option value="3">3 гостя</option>
+            <option value="4">4 гостя</option>
+            <option value="5">5 гостей</option>
+            <option value="6">6+ гостей</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-2 flex gap-2">
+          <button type="submit" class="w-full py-2.5 px-5 rounded-full bg-gradient-to-r from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white font-bold text-sm shadow-md shadow-brand-500/25 flex items-center justify-center gap-2 transition-all">
+            <i data-lucide="search" class="w-4 h-4"></i>
+            <span>Найти</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Filter Toolbar: Types + Quick Toggles -->
+      <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="fchips overflow-x-auto no-scrollbar py-0.5" id="type-chips" role="group" aria-label="Тип жилья"></div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="flt-instant" class="px-3.5 py-2 rounded-full border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-slate-300 flex items-center gap-1.5 transition-all">
+            <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i> Мгновенно
+          </button>
+          <button type="button" id="flt-verified" class="px-3.5 py-2 rounded-full border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-slate-300 flex items-center gap-1.5 transition-all">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i> Проверено
+          </button>
+          <button type="button" id="flt-favs" class="px-3.5 py-2 rounded-full border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-slate-300 flex items-center gap-1.5 transition-all">
+            <i data-lucide="heart" class="w-3.5 h-3.5 text-brand-500"></i> Избранное
+          </button>
+
+          <button type="button" id="open-adv-filters" class="px-3.5 py-2 rounded-full border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-800 flex items-center gap-1.5 transition-all">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Цена и опции
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content: Results Bar + Split Catalog / Map -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12">
+    <!-- Summary & Controls Row -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+      <div>
+        <h1 id="results-heading" class="font-display font-extrabold text-xl sm:text-2xl text-slate-900">Поиск жилья по России</h1>
+        <p id="results-sub" class="text-xs sm:text-sm text-slate-500 mt-0.5">Предоплата равна комиссии тарифа хозяина (7–10%), сервисный сбор с гостя 0 ₽</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer select-none shadow-sm">
+          <input type="checkbox" id="toggle-total-price" class="accent-brand-500 w-3.5 h-3.5 rounded">
+          <span>Сумма за все ночи</span>
+        </label>
+
+        <select id="s-sort" aria-label="Сортировка" class="px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-800 shadow-sm focus:outline-none focus:border-brand-500">
+          <option value="popular">По популярности</option>
+          <option value="price_asc">Сначала дешевле</option>
+          <option value="price_desc">Сначала дороже</option>
+          <option value="rating">По рейтингу</option>
+          <option value="fee_asc">Минимальная предоплата %</option>
+        </select>
+
+        <button type="button" id="toggle-map-btn" class="px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm hover:bg-slate-800 transition-all">
+          <i data-lucide="map" class="w-3.5 h-3.5"></i>
+          <span id="toggle-map-label">Скрыть карту</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Advanced Price Drawer -->
+    <div id="adv-drawer" class="hidden mb-6 p-5 bg-white rounded-3xl border border-slate-200 shadow-card animate-fade-up">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+        <div>
+          <div class="flex justify-between text-xs font-bold text-slate-700 mb-2">
+            <span>Макс. цена за ночь</span>
+            <span id="max-price-val" class="text-brand-600">25 000 ₽+</span>
+          </div>
+          <input id="s-max-price" type="range" min="1500" max="25000" step="500" value="25000" class="w-full accent-brand-500 cursor-pointer">
+          <div class="flex justify-between text-[11px] text-slate-400 mt-1"><span>1 500 ₽</span><span>25 000 ₽+</span></div>
+        </div>
+
+        <div>
+          <span class="block text-xs font-bold text-slate-700 mb-2">Тариф комиссии (размер предоплаты)</span>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-maxpct="10" class="pct-pill px-3 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white">Любой (7–10%)</button>
+            <button type="button" data-maxpct="8" class="pct-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Дом и Сеть (≤ 8%)</button>
+            <button type="button" data-maxpct="7" class="pct-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Только Сеть (7%)</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" id="reset-all-btn" class="px-4 py-2 rounded-full border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">Сбросить всё</button>
+          <button type="button" id="close-adv-btn" class="px-5 py-2 rounded-full bg-brand-500 text-white text-xs font-bold">Готово</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Split Layout: Cards Grid + Interactive Map -->
+    <div id="split-wrap" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div id="cards-col" class="lg:col-span-7">
+        <div id="demo-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-5"></div>
+      </div>
+
+      <aside id="map-col" class="lg:col-span-5 lg:sticky lg:top-24 order-first lg:order-last">
+        <div class="bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-card">
+          <div id="search-leaflet-map" class="w-full h-[320px] lg:h-[calc(100vh-150px)] min-h-[320px] max-h-[680px] z-10"></div>
+          <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200/70 flex items-center justify-between text-xs text-slate-500">
+            <span>Наведите на карточку, чтобы подсветить цену на карте</span>
+            <span class="font-semibold text-slate-700" id="map-count-badge">0 объектов</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+
+  <!-- Unified Modern Footer -->
+  <footer class="bg-white border-t border-slate-200/80 text-slate-600 mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 pb-10 border-b border-slate-200/80">
+        <div class="lg:col-span-2">
+          <a href="index.html" class="inline-flex items-center gap-2.5 mb-4 hover:no-underline">
+            <div class="w-9 h-9 rounded-xl bg-brand-500 flex items-center justify-center text-white">
+              <i data-lucide="home" class="w-5 h-5"></i>
+            </div>
+            <span class="font-display font-extrabold text-xl text-slate-900">
+              stayra<span class="text-brand-500">.ru</span>
+            </span>
+          </a>
+          <p class="text-sm text-slate-500 max-w-md leading-relaxed mb-4">
+            Прямая посуточная аренда квартир, домов, отелей и апартаментов по России. Гость вносит предоплату, равную комиссии площадки (7–10%), а остаток платит хозяину при заселении — без скрытых сервисных сборов сверху.
+          </p>
+          <div class="inline-flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-700">
+            <span class="px-3 py-1 rounded-full bg-slate-100">Старт · 10%</span>
+            <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700">Дом / Проверено · 8%</span>
+            <span class="px-3 py-1 rounded-full bg-brand-50 text-brand-600">Сеть · 7%</span>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="font-display font-bold text-sm text-slate-900 mb-4">Путешественникам</h4>
+          <ul class="space-y-2.5 text-sm">
+            <li><a href="search.html" class="text-slate-600 hover:text-brand-500 transition-colors">Поиск жилья и карта</a></li>
+            <li><a href="cities.html" class="text-slate-600 hover:text-brand-500 transition-colors">Популярные города</a></li>
+            <li><a href="trips.html" class="text-slate-600 hover:text-brand-500 transition-colors">Мои поездки и отзывы</a></li>
+            <li><a href="search.html?favs=1" class="text-slate-600 hover:text-brand-500 transition-colors">Сохранённое избранное</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-display font-bold text-sm text-slate-900 mb-4">Собственникам</h4>
+          <ul class="space-y-2.5 text-sm">
+            <li><a href="cabinet.html" class="text-slate-600 hover:text-brand-500 transition-colors">Кабинет хозяина</a></li>
+            <li><a href="cabinet.html#tariff" class="text-slate-600 hover:text-brand-500 transition-colors">Тарифы от 7% до 10%</a></li>
+            <li><a href="cabinet.html" class="text-slate-600 hover:text-brand-500 transition-colors">Календарь занятости</a></li>
+            <li><a href="cabinet.html" class="text-slate-600 hover:text-brand-500 transition-colors">Статус «Проверено»</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-display font-bold text-sm text-slate-900 mb-4">Поддержка 24/7</h4>
+          <p class="text-base font-bold text-slate-900">8 (800) 555-35-35</p>
+          <p class="text-xs text-slate-400 mt-0.5 mb-3">Бесплатно по России</p>
+          <p class="text-sm text-slate-600 mb-3">help@stayra.ru</p>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Защита заселения
+          </span>
+        </div>
+      </div>
+
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+        <p>© 2026 Stayra (stayra.ru). Прозрачная посуточная аренда без переплат.</p>
+        <p>Демонстрационная версия. Бронирования и отзывы сохраняются только в этом браузере.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function(){
+      function refreshIcons(){ if(window.lucide) window.lucide.createIcons(); }
+      function getFavs(){
+        try { return JSON.parse(localStorage.getItem('stayra_favs') || '[]'); } catch(e){ return []; }
+      }
+      function updateGlobalFavBadge(){
+        var b = document.getElementById('global-fav-badge');
+        if(!b) return;
+        var list = getFavs();
+        b.textContent = list.length;
+        if(list.length > 0){ b.classList.remove('hidden'); b.classList.add('flex'); }
+        else { b.classList.add('hidden'); b.classList.remove('flex'); }
+      }
+      window.StayraUI = {
+        getFavs: getFavs,
+        isFav: function(id){ return getFavs().indexOf(String(id)) !== -1; },
+        toggleFav: function(id){
+          id = String(id);
+          var list = getFavs();
+          var idx = list.indexOf(id);
+          var added = false;
+          if(idx === -1){ list.push(id); added = true; }
+          else { list.splice(idx, 1); }
+          try { localStorage.setItem('stayra_favs', JSON.stringify(list)); } catch(e){}
+          updateGlobalFavBadge();
+          window.StayraUI.toast(added ? 'Сохранено в избранное ❤️' : 'Удалено из избранного');
+          return added;
+        },
+        updateFavBadge: updateGlobalFavBadge,
+        toast: function(msg){
+          var wrap = document.getElementById('stayra-toasts');
+          if(!wrap) return;
+          var el = document.createElement('div');
+          el.className = 'pointer-events-auto bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-xl border border-slate-700/80 flex items-center gap-2.5 animate-fade-up';
+          el.innerHTML = '<span class="w-2 h-2 rounded-full bg-brand-500 shrink-0"></span><span>' + msg + '</span>';
+          wrap.appendChild(el);
+          setTimeout(function(){
+            el.style.opacity = '0';
+            el.style.transition = 'opacity .25s ease';
+            setTimeout(function(){ el.remove(); }, 260);
+          }, 3000);
+        },
+        refreshIcons: refreshIcons
+      };
+
+      var btn = document.getElementById('user-menu-btn');
+      var dd = document.getElementById('user-menu-dropdown');
+      if(btn && dd){
+        btn.addEventListener('click', function(e){
+          e.stopPropagation();
+          var open = dd.classList.toggle('hidden');
+          btn.setAttribute('aria-expanded', String(!open));
+        });
+        document.addEventListener('click', function(e){
+          if(!e.target.closest('#user-menu-dropdown') && !e.target.closest('#user-menu-btn')){
+            dd.classList.add('hidden');
+            btn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+      updateGlobalFavBadge();
+      document.addEventListener('DOMContentLoaded', function(){
+        updateGlobalFavBadge();
+        refreshIcons();
+      });
+      refreshIcons();
+    })();
+  </script>
+
+
+  <script src="vendor/leaflet.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/availability.js"></script>
+  <script>
+    (function(){
+      var S = window.Stayra, D = window.StayraData;
+      if(!S || !D) return;
+
+      var CITY_COORDS = {
+        'москва': [55.7558, 37.6173],
+        'санкт-петербург': [59.9343, 30.3351],
+        'казань': [55.7961, 49.1064],
+        'сочи': [43.5855, 39.7231],
+        'калининград': [54.7104, 20.4522],
+        'нижний новгород': [56.3269, 44.0059],
+        'екатеринбург': [56.8389, 60.6057],
+        'ярославль': [57.6261, 39.8845],
+        'суздаль': [56.4199, 40.4489],
+        'красная поляна': [43.6828, 40.2617],
+        'владивосток': [43.1155, 131.8855],
+        'новосибирск': [55.0084, 82.9357],
+        'кисловодск': [43.9052, 42.7168],
+        'зеленоградск': [54.9589, 20.4747],
+        'выборг': [60.7105, 28.7497],
+        'плёс': [57.4593, 41.5126],
+        'иркутск': [52.2870, 104.2810]
+      };
+
+      var ALL = D.LISTINGS;
+
+      function coordsFor(item, idx){
+        if(typeof item.lat === 'number' && typeof item.lng === 'number') return [item.lat, item.lng];
+        var key = String(item.city || '').trim().toLowerCase();
+        var base = CITY_COORDS[key] || [55.7558, 37.6173];
+        var hash = 0;
+        var s = String(item.id || idx);
+        for(var i=0; i<s.length; i++) hash = ((hash<<5)-hash) + s.charCodeAt(i);
+        var dLat = (((hash % 100) / 100) - 0.5) * 0.045;
+        var dLng = ((((hash >> 4) % 100) / 100) - 0.5) * 0.065;
+        return [base[0] + dLat, base[1] + dLng];
+      }
+
+      function basePrice(l){
+        if(l.rooms && l.rooms.length){
+          return Math.min.apply(null, l.rooms.map(function(r){ return r.price; }));
+        }
+        return l.price || 3500;
+      }
+
+      var uniqueCities = [];
+      ALL.forEach(function(l){
+        if(l.city && uniqueCities.indexOf(l.city) === -1) uniqueCities.push(l.city);
+      });
+      var dl = document.getElementById('s-city-list');
+      if(dl){
+        dl.innerHTML = uniqueCities.map(function(c){ return '<option value="'+S.esc(c)+'">'; }).join('');
+      }
+
+      var params = new URLSearchParams(window.location.search);
+      var state = {
+        type: params.get('type') || 'all',
+        q: params.get('city') || params.get('q') || '',
+        from: params.get('from') || '2027-01-04',
+        to: params.get('to') || '2027-01-08',
+        guests: parseInt(params.get('guests') || '2', 10) || 2,
+        instant: params.get('instant') === '1',
+        verified: params.get('verified') === '1',
+        favs: params.get('favs') === '1',
+        maxPrice: 25000,
+        maxPct: 10,
+        sort: 'popular',
+        showTotal: false,
+        showMap: window.innerWidth >= 1024
+      };
+
+      var elCity = document.getElementById('s-city');
+      var elFrom = document.getElementById('s-from');
+      var elTo = document.getElementById('s-to');
+      var elGuests = document.getElementById('s-guests');
+      elCity.value = state.q;
+      elFrom.value = state.from;
+      elTo.value = state.to;
+      elGuests.value = String(Math.min(6, Math.max(1, state.guests)));
+
+      var map = null, markersLayer = null;
+      function initMap(){
+        if(map || !window.L) return;
+        map = L.map('search-leaflet-map', { scrollWheelZoom: false }).setView([55.7558, 37.6173], 5);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(map);
+        markersLayer = L.layerGroup().addTo(map);
+      }
+
+      function syncMapLayout(){
+        var mapCol = document.getElementById('map-col');
+        var cardsCol = document.getElementById('cards-col');
+        var grid = document.getElementById('demo-grid');
+        var lbl = document.getElementById('toggle-map-label');
+        if(state.showMap){
+          mapCol.classList.remove('hidden');
+          cardsCol.className = 'lg:col-span-7';
+          grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-5';
+          lbl.textContent = 'Скрыть карту';
+          initMap();
+          setTimeout(function(){ if(map) map.invalidateSize(); }, 80);
+        } else {
+          mapCol.classList.add('hidden');
+          cardsCol.className = 'lg:col-span-12';
+          grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5';
+          lbl.textContent = 'Показать на карте';
+        }
+      }
+
+      var chipsEl = document.getElementById('type-chips');
+      function drawChips(){
+        var pairs = [['all', 'Все типы']].concat(
+          Object.keys(D.TYPES || {}).map(function(k){ return [k, (D.TYPE_PLURAL && D.TYPE_PLURAL[k]) || D.TYPES[k]]; })
+        );
+        chipsEl.innerHTML = pairs.map(function(c){
+          var act = state.type === c[0];
+          return '<button type="button" class="fchip'+(act?' is-active':'')+'" data-type="'+c[0]+'" aria-pressed="'+act+'">'+S.esc(c[1])+'</button>';
+        }).join('');
+      }
+
+      function syncQuickButtons(){
+        function setBtn(id, on){
+          var b = document.getElementById(id);
+          if(!b) return;
+          if(on){
+            b.classList.add('bg-slate-900', 'text-white', 'border-slate-900');
+            b.classList.remove('bg-white', 'text-slate-700', 'border-slate-200');
+          } else {
+            b.classList.remove('bg-slate-900', 'text-white', 'border-slate-900');
+            b.classList.add('bg-white', 'text-slate-700', 'border-slate-200');
+          }
+        }
+        setBtn('flt-instant', state.instant);
+        setBtn('flt-verified', state.verified);
+        setBtn('flt-favs', state.favs);
+      }
+
+      function currentNights(){
+        var n = S.nights(state.from, state.to);
+        return (n && n > 0) ? n : 1;
+      }
+
+      function render(){
+        var nightsCount = currentNights();
+        var qLower = state.q.trim().toLowerCase();
+        var favSet = window.StayraUI ? window.StayraUI.getFavs() : [];
+
+        var list = ALL.filter(function(l){
+          var p = basePrice(l);
+          var t = S.tariffOf(l.host).tariff;
+          if(state.type !== 'all' && l.type !== state.type) return false;
+          if(qLower){
+            var hay = ((l.city||'') + ' ' + (l.title||'') + ' ' + (l.area||'') + ' ' + (l.district||'')).toLowerCase();
+            if(hay.indexOf(qLower) === -1) return false;
+          }
+          if(l.guests && l.guests < state.guests) return false;
+          if(StayraAvail.overlaps(l.id, state.from, state.to)) return false;
+          if(state.instant && !l.instant) return false;
+          if(state.verified && !l.verified) return false;
+          if(state.favs && favSet.indexOf(String(l.id)) === -1) return false;
+          if(state.maxPrice < 25000 && p > state.maxPrice) return false;
+          if(t.pct > state.maxPct) return false;
+          return true;
+        });
+
+        list.sort(function(a, b){
+          if(state.sort === 'price_asc') return basePrice(a) - basePrice(b);
+          if(state.sort === 'price_desc') return basePrice(b) - basePrice(a);
+          if(state.sort === 'rating') return (b.rating || 4.8) - (a.rating || 4.8);
+          if(state.sort === 'fee_asc') return S.tariffOf(a.host).tariff.pct - S.tariffOf(b.host).tariff.pct;
+          return ((b.verified?1:0) + (b.rating||4.8)) - ((a.verified?1:0) + (a.rating||4.8));
+        });
+
+        var h = document.getElementById('results-heading');
+        if(state.favs) h.textContent = 'Избранные объекты (' + list.length + ')';
+        else if(state.q) h.textContent = state.q + ': найдено ' + S.count(list.length, ['вариант','варианта','вариантов']);
+        else h.textContent = 'Найдено ' + S.count(list.length, ['предложение','предложения','предложений']) + ' по России';
+
+        document.getElementById('results-sub').textContent =
+          'Демо · ' + S.range(state.from, state.to) + ' · ' + S.count(nightsCount, ['ночь','ночи','ночей']) + ' · ' + S.count(state.guests, ['гость','гостя','гостей']) + ' · 0 ₽ сбор с гостя';
+
+        var sp = new URLSearchParams();
+        if(state.q) sp.set('city', state.q);
+        if(state.type !== 'all') sp.set('type', state.type);
+        sp.set('from', state.from);
+        sp.set('to', state.to);
+        sp.set('guests', String(state.guests));
+        if(state.favs) sp.set('favs', '1');
+        try { history.replaceState(null, '', window.location.pathname + '?' + sp.toString()); } catch(e){}
+
+        var grid = document.getElementById('demo-grid');
+        if(!list.length){
+          grid.innerHTML = '<div class="card empty col-span-full"><div class="ico">🔍</div><h3>Подходящих объектов не найдено</h3><p>Попробуйте сбросить фильтры, выбрать другой тип жилья или расширить диапазон цены.</p><button class="btn mt-2" type="button" id="demo-reset">Сбросить все фильтры</button></div>';
+        } else {
+          grid.innerHTML = list.map(function(l){
+            var p = basePrice(l);
+            var total = p * nightsCount;
+            var spPay = S.split(total, l.host);
+            var displayPrice = state.showTotal ? total : p;
+            var priceSuffix = state.showTotal ? ('за ' + S.count(nightsCount, ['ночь','ночи','ночей'])) : 'за ночь';
+            var isFav = window.StayraUI && window.StayraUI.isFav(l.id);
+            var href = 'listing.html?id='+encodeURIComponent(l.id)+'&from='+encodeURIComponent(state.from)+'&to='+encodeURIComponent(state.to)+'&guests='+encodeURIComponent(state.guests);
+            var rating = l.rating ? Number(l.rating).toFixed(2) : '4.92';
+            var typeLabel = (D.TYPES && D.TYPES[l.type]) || 'Жильё';
+
+            return '<article data-card-id="'+S.esc(l.id)+'" class="group bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-card hover:shadow-card-hover transition-all duration-300 flex flex-col relative">' +
+              '<div class="relative aspect-[16/10] overflow-hidden bg-slate-100">' +
+                '<a href="'+href+'" class="block w-full h-full">' +
+                  '<img src="'+S.esc(l.img || '')+'" alt="'+S.esc(l.title)+'" onerror="this.src=\'https://placehold.co/640x400/e2e8f0/475569?text=Stayra\'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">' +
+                '</a>' +
+                '<div class="absolute top-3 left-3 flex flex-wrap gap-1.5 pointer-events-none max-w-[80%]">' +
+                  '<span class="px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-sm text-slate-900 text-[11px] font-bold shadow-sm">'+S.esc(typeLabel)+'</span>' +
+                  (l.instant ? '<span class="px-2.5 py-1 rounded-full bg-slate-900/85 backdrop-blur-sm text-white text-[11px] font-semibold">⚡ Мгновенно</span>' : '') +
+                  (l.verified ? '<span class="px-2.5 py-1 rounded-full bg-emerald-600/95 text-white text-[11px] font-bold">✓ Проверено</span>' : '') +
+                '</div>' +
+                '<button type="button" data-fav-btn="'+S.esc(l.id)+'" aria-label="В избранное" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 hover:bg-white shadow-sm flex items-center justify-center transition-transform active:scale-90">' +
+                  '<i data-lucide="heart" class="w-4 h-4 '+(isFav ? 'text-brand-500 fill-brand-500' : 'text-slate-700')+'"></i>' +
+                '</button>' +
+              '</div>' +
+              '<a href="'+href+'" class="p-4 sm:p-5 flex-1 flex flex-col justify-between hover:no-underline text-slate-900">' +
+                '<div>' +
+                  '<div class="flex items-center justify-between gap-2 text-xs text-slate-500 mb-1.5">' +
+                    '<span class="font-semibold text-slate-700 truncate">'+S.esc(l.city)+(l.area ? ' · '+S.esc(l.area) : '')+'</span>' +
+                    '<span class="inline-flex items-center gap-1 font-bold text-slate-900 shrink-0">★ '+rating+'</span>' +
+                  '</div>' +
+                  '<h3 class="font-display font-bold text-base text-slate-900 leading-snug group-hover:text-brand-600 transition-colors">'+S.esc(l.title)+'</h3>' +
+                  '<p class="text-xs text-slate-500 mt-1.5">Хозяин: '+S.esc(l.host)+' · Тариф «'+S.esc(spPay.tariff.name)+'» ('+spPay.pct+'%)</p>' +
+                '</div>' +
+                '<div class="mt-4 pt-3 border-t border-slate-100 flex items-end justify-between gap-2">' +
+                  '<div>' +
+                    '<div class="flex items-baseline gap-1.5">' +
+                      '<span class="font-display font-extrabold text-lg text-slate-900">'+(l.rooms?'от ':'')+S.money(displayPrice)+'</span>' +
+                      '<span class="text-xs text-slate-500">'+priceSuffix+'</span>' +
+                    '</div>' +
+                    '<span class="inline-block mt-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">Предоплата сейчас: '+S.money(spPay.prepay)+'</span>' +
+                  '</div>' +
+                  '<span class="text-xs font-bold text-brand-600 group-hover:translate-x-0.5 transition-transform shrink-0">Открыть →</span>' +
+                '</div>' +
+              '</a>' +
+            '</article>';
+          }).join('');
+        }
+
+        if(state.showMap){
+          initMap();
+          if(markersLayer){
+            markersLayer.clearLayers();
+            var bounds = [];
+            list.forEach(function(l, idx){
+              var c = coordsFor(l, idx);
+              bounds.push(c);
+              var p = basePrice(l);
+              var val = state.showTotal ? (p * nightsCount) : p;
+              var href = 'listing.html?id='+encodeURIComponent(l.id)+'&from='+encodeURIComponent(state.from)+'&to='+encodeURIComponent(state.to)+'&guests='+encodeURIComponent(state.guests);
+              var icon = L.divIcon({
+                className: 'custom-price-pin',
+                html: '<div class="price-pin" id="pin-'+S.esc(l.id)+'">'+S.money(val)+'</div>',
+                iconSize: [90, 30],
+                iconAnchor: [45, 15]
+              });
+              var mk = L.marker(c, { icon: icon });
+              mk.bindPopup(
+                '<a href="'+href+'" style="display:block;text-decoration:none;color:#0F172A">' +
+                  '<img src="'+S.esc(l.img||'')+'" style="width:100%;height:130px;object-fit:cover" onerror="this.src=\'https://placehold.co/400x240/e2e8f0/475569?text=Stayra\'">' +
+                  '<div style="padding:12px 14px">' +
+                    '<div style="font-size:11px;font-weight:700;color:#FF385C;text-transform:uppercase">'+S.esc(l.city)+'</div>' +
+                    '<div style="font-weight:800;font-size:14px;line-height:1.3;margin-top:2px">'+S.esc(l.title)+'</div>' +
+                    '<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center">' +
+                      '<b style="font-size:15px">'+S.money(p)+' / ночь</b>' +
+                      '<span style="font-size:12px;font-weight:700;color:#E31C5F">Бронь →</span>' +
+                    '</div>' +
+                  '</div>' +
+                '</a>'
+              );
+              markersLayer.addLayer(mk);
+            });
+            document.getElementById('map-count-badge').textContent = S.count(list.length, ['объект','объекта','объектов']);
+            if(bounds.length === 1){
+              map.setView(bounds[0], 13);
+            } else if(bounds.length > 1){
+              map.fitBounds(bounds, { padding: [36, 36], maxZoom: 13 });
+            }
+          }
+        }
+
+        if(window.StayraUI) window.StayraUI.refreshIcons();
+      }
+
+      document.getElementById('s-form').addEventListener('submit', function(e){
+        e.preventDefault();
+        state.q = elCity.value.trim();
+        state.from = elFrom.value || state.from;
+        state.to = elTo.value || state.to;
+        if(S.nights(state.from, state.to) <= 0){
+          var d = S.parse(state.from);
+          d.setDate(d.getDate() + 2);
+          d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+          state.to = d.toISOString().slice(0,10);
+          elTo.value = state.to;
+        }
+        state.guests = parseInt(elGuests.value, 10) || 2;
+        render();
+      });
+
+      elCity.addEventListener('input', function(){
+        state.q = elCity.value.trim();
+        render();
+      });
+
+      chipsEl.addEventListener('click', function(e){
+        var b = e.target.closest('[data-type]');
+        if(b){ state.type = b.dataset.type; drawChips(); render(); }
+      });
+
+      document.getElementById('flt-instant').addEventListener('click', function(){
+        state.instant = !state.instant; syncQuickButtons(); render();
+      });
+      document.getElementById('flt-verified').addEventListener('click', function(){
+        state.verified = !state.verified; syncQuickButtons(); render();
+      });
+      document.getElementById('flt-favs').addEventListener('click', function(){
+        state.favs = !state.favs; syncQuickButtons(); render();
+      });
+
+      document.getElementById('toggle-total-price').addEventListener('change', function(e){
+        state.showTotal = e.target.checked; render();
+      });
+      document.getElementById('s-sort').addEventListener('change', function(e){
+        state.sort = e.target.value; render();
+      });
+      document.getElementById('toggle-map-btn').addEventListener('click', function(){
+        state.showMap = !state.showMap; syncMapLayout(); render();
+      });
+
+      var advDrawer = document.getElementById('adv-drawer');
+      document.getElementById('open-adv-filters').addEventListener('click', function(){
+        advDrawer.classList.toggle('hidden');
+      });
+      document.getElementById('close-adv-btn').addEventListener('click', function(){
+        advDrawer.classList.add('hidden');
+      });
+      document.getElementById('s-max-price').addEventListener('input', function(e){
+        state.maxPrice = parseInt(e.target.value, 10);
+        document.getElementById('max-price-val').textContent = state.maxPrice >= 25000 ? '25 000 ₽+' : S.money(state.maxPrice);
+        render();
+      });
+      document.querySelectorAll('.pct-pill').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          state.maxPct = parseInt(btn.dataset.maxpct, 10);
+          document.querySelectorAll('.pct-pill').forEach(function(x){
+            x.className = 'pct-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+          });
+          btn.className = 'pct-pill px-3 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white';
+          render();
+        });
+      });
+
+      function resetAll(){
+        state.type = 'all'; state.q = ''; state.instant = false; state.verified = false; state.favs = false;
+        state.maxPrice = 25000; state.maxPct = 10;
+        elCity.value = '';
+        document.getElementById('s-max-price').value = '25000';
+        document.getElementById('max-price-val').textContent = '25 000 ₽+';
+        drawChips(); syncQuickButtons(); render();
+      }
+      document.getElementById('reset-all-btn').addEventListener('click', resetAll);
+
+      var demoGrid = document.getElementById('demo-grid');
+      demoGrid.addEventListener('click', function(e){
+        if(e.target.closest('#demo-reset')){ resetAll(); return; }
+        var favBtn = e.target.closest('[data-fav-btn]');
+        if(favBtn){
+          e.preventDefault(); e.stopPropagation();
+          if(window.StayraUI) window.StayraUI.toggleFav(favBtn.dataset.favBtn);
+          render();
+        }
+      });
+      demoGrid.addEventListener('mouseover', function(e){
+        var card = e.target.closest('[data-card-id]');
+        if(!card) return;
+        var pin = document.getElementById('pin-' + card.dataset.cardId);
+        if(pin) pin.classList.add('is-hot');
+      });
+      demoGrid.addEventListener('mouseout', function(e){
+        var card = e.target.closest('[data-card-id]');
+        if(!card) return;
+        var pin = document.getElementById('pin-' + card.dataset.cardId);
+        if(pin) pin.classList.remove('is-hot');
+      });
+
+      drawChips();
+      syncQuickButtons();
+      syncMapLayout();
+      render();
+    })();
+  </script>
 </body>
 </html>

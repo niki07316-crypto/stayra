@@ -58,7 +58,12 @@ const num = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10);
     let bad = [];
     for (const f of pages) { await p.goto(url(f)); await p.waitForTimeout(150); const t = await p.locator('body').innerText();
       if (/платн\S* продвижен|реклам|топ-?\d|поднять в выдаче/i.test(t)) bad.push(f + ': продвижение');
-      if (/сбор (с гостя|гостя)(?! сверху нет)|сервисн\S* сбор|комисси\S* гостя(?! равна)/i.test(t)) bad.push(f + ': сбор гостя');
+      // Упоминание нулевого сбора и прямое отрицание платы допустимы.
+      const feeText = t
+        .replace(/Никаких (?:дополнительных )?сервисных сборов|без скрытых сервисных сборов/gi, '')
+        .replace(/(?<![\d.,])0\s*₽\s*(?:сервисный )?сбор (?:с гостя|для гостей)/gi, '')
+        .replace(/Сервисный сбор (?:сверху — всегда|с гостя)\s*0\s*₽|Сбор площадки с гостя\s*0\s*₽/gi, '');
+      if (/сбор (с гостя|гостя)(?! сверху нет)|сервисн\S* сбор|комисси\S* гостя(?! равна)/i.test(feeText)) bad.push(f + ': сбор гостя');
     }
     ok('audit: нет платного продвижения и сбора с гостя', bad.length === 0, bad.join('; '));
     // для каждого хозяина тариф соответствует числу объектов
@@ -254,14 +259,14 @@ const num = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10);
     await c.close();
   }
 
-  // ===== UI 16.12.2026 =====
+  // ===== UI 17.12.2026 =====
   {
     const c = await ctx(1280, 900); const p = await c.newPage(); watch(p, 'ui');
     await p.goto(url('cabinet.html'));
-    ok('ui: радиус карточек 28px', (await p.locator('.card').first().evaluate(e => getComputedStyle(e).borderRadius)) === '28px');
-    const navBg = await p.locator('.main-nav a.is-active').evaluate(e => getComputedStyle(e).backgroundColor);
+    ok('ui: радиус карточек 24px', (await p.locator('.card').first().evaluate(e => getComputedStyle(e).borderRadius)) === '24px');
+    const navBg = await p.locator('header nav a[aria-current="page"]').evaluate(e => getComputedStyle(e).backgroundColor);
     const tabBg = await p.locator('#cab-tabs .tab.is-active').evaluate(e => getComputedStyle(e).backgroundColor);
-    ok('ui: активный пункт навигации и вкладка терракотовые', navBg === 'rgb(184, 90, 56)' && tabBg === 'rgb(184, 90, 56)', navBg + ' / ' + tabBg);
+    ok('ui: активный пункт навигации и вкладка тёмно-синие', navBg === 'rgb(15, 23, 42)' && tabBg === 'rgb(15, 23, 42)', navBg + ' / ' + tabBg);
     await p.fill('#host-name', 'Денис Крылов');
     ok('ui: бейдж «Проверено» у хозяина Денис Крылов', (await p.locator('#host-tariff .badge-verified').count()) === 1);
     ok('ui: бейдж «Проверено» на объектах', (await p.locator('#cab-panel .badge-verified').count()) >= 1);
@@ -272,9 +277,9 @@ const num = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10);
     await p.goto(url('listing.html?id=l17'));
     ok('ui: бейдж «Проверено» у хозяина на карточке l17', (await p.locator('.host-card .badge-verified').count()) === 1);
     await p.goto(url('search.html'));
-    ok('ui: чипы фильтров на поиске, активный терракотовый', (await p.locator('#type-chips .fchip').count()) === 6 && (await p.locator('#type-chips .fchip.is-active').evaluate(e => getComputedStyle(e).backgroundColor)) === 'rgb(184, 90, 56)');
+    ok('ui: чипы фильтров на поиске, активный тёмно-синий', (await p.locator('#type-chips .fchip').count()) === 6 && (await p.locator('#type-chips .fchip.is-active').evaluate(e => getComputedStyle(e).backgroundColor)) === 'rgb(15, 23, 42)');
     await p.click('#type-chips [data-type=house]');
-    ok('ui: фильтр «Дома» работает', (await p.locator('#type-chips .fchip.is-active').getAttribute('data-type')) === 'house' && (await p.locator('.dc').count()) === 3, String(await p.locator('.dc').count()));
+    ok('ui: фильтр «Дома» работает', (await p.locator('#type-chips .fchip.is-active').getAttribute('data-type')) === 'house' && (await p.locator('[data-card-id]').count()) === 3, String(await p.locator('[data-card-id]').count()));
     await c.close();
   }
 

@@ -4,13 +4,10 @@
   if(!l){ $('l-layout').hidden=true; var nf=$('l-notfound'); nf.hidden=false; nf.innerHTML='<div class="card empty" style="margin-top:20px"><div class="ico">🏠</div><h3>Жильё не найдено</h3><p>Возможно, ссылка устарела. Вернитесь к поиску и выберите вариант заново.</p><a class="btn" href="search.html">Перейти к поиску</a></div>'; return; }
   var st={from:q.get('from')||'2027-01-04',to:q.get('to')||'2027-01-08',guests:q.has('guests')&&q.get('guests')!==''&&isFinite(+q.get('guests'))?+q.get('guests'):2,room:q.get('room')||(l.rooms?l.rooms[0].id:null),month:null,picking:false};
   st.month={y:+st.from.slice(0,4),m:+st.from.slice(5,7)-1};
-  var idx=D.LISTINGS.indexOf(l);
   function pad(n){return String(n).padStart(2,'0');}
   function iso(y,m,d){return y+'-'+pad(m+1)+'-'+pad(d);}
-  /* Демо-занятость: детерминированно по номеру объекта */
-  var busy=[[iso(2026,11,20+(idx%4)),iso(2026,11,24+(idx%4))],[iso(2027,0,12+(idx*3)%10),iso(2027,0,16+(idx*3)%10)],[iso(2027,1,6+(idx%7)),iso(2027,1,10+(idx%7))]];
-  function isBusy(k){ return busy.some(function(b){return k>=b[0]&&k<b[1];})||StayraAvail.isBusy(l.id,k); }
-  function rangeBusy(f,t){ return busy.some(function(b){return f<b[1]&&t>b[0];})||StayraAvail.overlaps(l.id,f,t); }
+  function isBusy(k){ return StayraAvail.isBusy(l.id,k); }
+  function rangeBusy(f,t){ return StayraAvail.overlaps(l.id,f,t); }
   var heartSvg='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5 6.4 5c2 0 3.6 1.1 4.6 2.7h2C14 6.1 15.6 5 17.6 5 21 5 22.8 8.6 21.5 11.8 19.5 16.4 12 21 12 21z"/></svg>';
   document.title=l.title+' — Stayra';
   var back=q.get('from')?'search.html?city='+encodeURIComponent(l.city)+'&from='+st.from+'&to='+st.to+'&guests='+st.guests:'search.html?city='+encodeURIComponent(l.city);

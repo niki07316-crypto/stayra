@@ -1,65 +1,556 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Города — Stayra</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Города и популярные направления — Stayra</title>
+  <meta name="description" content="Выберите город для поездки: квартиры, апартаменты и загородные дома у моря, исторических набережных и горнолыжных склонов.">
+  <link rel="stylesheet" href="css/style.css">
+
+<link href="vendor/fonts/style.css" rel="stylesheet">
+<script src="vendor/tw.js"></script>
+<script src="vendor/lucide.js"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'system-ui', 'sans-serif'],
+          display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+        },
+        colors: {
+          brand: {
+            50: '#FFF1F2',
+            100: '#FFE4E6',
+            200: '#FECDD3',
+            500: '#FF385C',
+            600: '#E31C5F',
+            700: '#BE123C',
+          },
+          slateWarm: {
+            50: '#F8FAFC',
+            100: '#F1F5F9',
+            800: '#1E293B',
+            900: '#0F172A',
+          }
+        },
+        boxShadow: {
+          'search': '0 16px 36px -8px rgba(15, 23, 42, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.05)',
+          'card': '0 4px 20px -2px rgba(15, 23, 42, 0.05)',
+          'card-hover': '0 18px 34px -6px rgba(15, 23, 42, 0.12)',
+        }
+      }
+    }
+  }
+</script>
+
+
+<style>
+  /* Modern Stayra Design System Bridge for css/style.css & dynamic JS components */
+  :root {
+    --cream: #F8FAFC;
+    --cream-2: #F1F5F9;
+    --surface: #FFFFFF;
+    --ink: #0F172A;
+    --muted: #64748B;
+    --line: #E2E8F0;
+    --terra: #FF385C;
+    --terra-dark: #E31C5F;
+    --terra-soft: #FFE4E6;
+    --terra-tint: #FFF1F2;
+    --terra-rgb: 255, 56, 92;
+    --ok: #059669;
+    --ok-soft: #ECFDF5;
+    --warn: #D97706;
+    --warn-soft: #FFFBEB;
+    --bad: #DC2626;
+    --bad-soft: #FEF2F2;
+    --r-card: 24px;
+    --r-lg: 24px;
+    --r-md: 14px;
+    --r-sm: 12px;
+    --r-pill: 999px;
+    --shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+    --shadow-lg: 0 20px 38px -8px rgba(15, 23, 42, 0.13), 0 4px 12px rgba(15, 23, 42, 0.05);
+    --font: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--cream);
+    color: var(--ink);
+    font-family: var(--font);
+    padding-bottom: 72px;
+  }
+  @media (min-width: 1024px) {
+    body { padding-bottom: 0; }
+  }
+  h1, h2, h3, .font-display {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+  a:hover { text-decoration: none; }
+  .container { max-width: 1280px; padding: 0 20px; }
+  @media (min-width: 640px) { .container { padding: 0 28px; } }
+
+  /* Upgraded buttons, chips, cards, inputs */
+  .card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 24px;
+    box-shadow: var(--shadow);
+  }
+  .btn {
+    background: linear-gradient(135deg, #FF385C 0%, #E31C5F 100%);
+    color: #FFFFFF;
+    font-weight: 700;
+    border-radius: 999px;
+    padding: 11px 22px;
+    box-shadow: 0 8px 20px -4px rgba(255, 56, 92, 0.35);
+    transition: all 0.2s ease;
+  }
+  .btn:hover {
+    background: linear-gradient(135deg, #E31C5F 0%, #BE123C 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 12px 24px -4px rgba(255, 56, 92, 0.45);
+    color: #FFFFFF;
+  }
+  .btn-ghost {
+    background: #FFFFFF;
+    color: #0F172A;
+    box-shadow: inset 0 0 0 1.5px #CBD5E1;
+  }
+  .btn-ghost:hover {
+    background: #F8FAFC;
+    color: #FF385C;
+    box-shadow: inset 0 0 0 1.5px #FF385C;
+  }
+  .input, .select, .textarea {
+    border: 1.5px solid #E2E8F0;
+    border-radius: 14px;
+    background: #FFFFFF;
+    font-weight: 500;
+    color: #0F172A;
+  }
+  .input:hover, .select:hover, .textarea:hover { border-color: #CBD5E1; }
+  .input:focus, .select:focus, .textarea:focus {
+    border-color: #FF385C;
+    box-shadow: 0 0 0 4px rgba(255, 56, 92, 0.12);
+  }
+  .chip {
+    background: #F1F5F9;
+    color: #475569;
+    font-weight: 600;
+    font-size: 12px;
+    padding: 4px 11px;
+  }
+  .chip-terra { background: #FFF1F2; color: #E31C5F; }
+  .chip-ok { background: #ECFDF5; color: #059669; }
+  .chip-warn { background: #FFFBEB; color: #D97706; }
+  .chip-bad { background: #FEF2F2; color: #DC2626; }
+
+  .badge-verified {
+    background: #ECFDF5;
+    color: #047857;
+    border: 1px solid #A7F3D0;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .tab, .fchip {
+    background: #FFFFFF;
+    border: 1.5px solid #E2E8F0;
+    color: #334155;
+    font-weight: 600;
+    font-size: 14px;
+    transition: all 0.2s ease;
+  }
+  .tab:hover, .fchip:hover {
+    background: #F8FAFC;
+    border-color: #CBD5E1;
+  }
+  .tab.is-active, .fchip.is-active, .fchip[aria-pressed="true"] {
+    background: #0F172A !important;
+    border-color: #0F172A !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 6px 16px -3px rgba(15, 23, 42, 0.25) !important;
+  }
+  .tab.is-active .count {
+    background: rgba(255, 255, 255, 0.2) !important;
+    color: #FFFFFF !important;
+  }
+
+  .commission-banner {
+    background: linear-gradient(125deg, #0F172A 0%, #1E293B 100%);
+    border: 1px solid #334155;
+    color: #F8FAFC;
+    border-radius: 24px;
+    padding: 22px 26px;
+  }
+  .commission-banner .big {
+    color: #FF385C;
+    background: rgba(255, 56, 92, 0.14);
+    padding: 8px 16px;
+    border-radius: 16px;
+  }
+  .commission-banner .muted { color: #94A3B8; }
+
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-fade-up { animation: fadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+</style>
+
+  <style>
+    .city-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; }
+    .city {
+      display:flex; flex-direction:column; overflow:hidden; color:#0F172A;
+      border-radius:24px; background:#FFFFFF; border:1px solid #E2E8F0;
+      box-shadow: var(--shadow);
+      transition:transform .28s ease, box-shadow .28s ease;
+    }
+    .city:hover { transform:translateY(-5px); box-shadow:var(--shadow-lg); text-decoration:none; }
+    .city .photo { position:relative; aspect-ratio:16/10; overflow:hidden; background:linear-gradient(135deg,#FFE4E6,#FF385C); }
+    .city .photo img { width:100%; height:100%; object-fit:cover; transition:transform .55s ease; }
+    .city:hover .photo img { transform:scale(1.06); }
+    .city .badge {
+      position:absolute; left:14px; top:14px;
+      background:rgba(255,255,255,.94); backdrop-filter:blur(6px);
+      color:#0F172A; font-weight:800; font-size:12px; padding:6px 13px;
+      border-radius:999px; box-shadow:0 4px 12px rgba(15,23,42,0.1);
+    }
+    .city .info { padding:20px 22px 22px; display:flex; flex-direction:column; gap:8px; flex:1; }
+    .city .info h2, .city .info h3 { font-size:20px; font-weight:800; color:#0F172A; }
+    .city .line { color:#64748B; font-size:14px; line-height:1.45; }
+    .city .row { margin-top:auto; display:flex; justify-content:space-between; align-items:center; gap:10px; padding-top:14px; border-top:1px solid #F1F5F9; }
+    .city .from { font-size:13px; color:#64748B; }
+    .city .from b { font-size:20px; color:#0F172A; font-weight:800; font-family:'Plus Jakarta Sans','Inter',sans-serif; }
+    .city .go {
+      width:40px; height:40px; border-radius:50%;
+      background:#FFF1F2; color:#E31C5F;
+      display:grid; place-items:center; font-weight:800;
+      transition:background .2s, color .2s, transform .2s;
+    }
+    .city:hover .go { background:#FF385C; color:#FFFFFF; transform:translateX(2px); }
+    @media (max-width:980px) { .city-grid { grid-template-columns:repeat(2,1fr); } }
+    @media (max-width:620px) { .city-grid { grid-template-columns:1fr; gap:18px; } }
+  </style>
 </head>
 <body>
-<header class="site-header"><div class="container">
-  <a class="logo" href="index.html" aria-label="Stayra — на главную"><span class="logo-mark">S</span>Stayra</a>
-  <nav class="main-nav" aria-label="Основная навигация">
-    <a href="search.html">Поиск</a>
-    <a href="cities.html" class="is-active" aria-current="page">Города</a>
-    <a href="trips.html">Поездки</a>
-    <a href="cabinet.html">Кабинет хозяина</a>
-  </nav></div></header>
-<main class="page-main"><div class="container">
-  <div class="page-head">
-    <h1>Города</h1>
-    <p>Квартиры, апартаменты и дома у моря, кремлей и набережных. Выберите город и сравните жильё по району, цене за ночь и отзывам гостей.</p>
-  </div>
-  <div class="city-tools">
-    <div class="field" style="flex:1 1 320px;max-width:460px">
-      <label class="sr-only" for="city-q">Найти город</label>
-      <input class="input pill" id="city-q" type="search" placeholder="Найти город" autocomplete="off">
+
+  <!-- Toast Container -->
+  <div id="stayra-toasts" class="fixed bottom-20 lg:bottom-6 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Unified Modern Sticky Header -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+      <!-- Brand Logo -->
+      <a href="index.html" class="flex items-center gap-2.5 group focus:outline-none hover:no-underline" aria-label="Stayra — на главную">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-brand-500 flex items-center justify-center text-white shadow-md shadow-brand-500/25 group-hover:scale-105 transition-transform">
+          <i data-lucide="home" class="w-5 h-5 stroke-[2.5]"></i>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-slate-900 leading-none">
+            stayra<span class="text-brand-500">.ru</span>
+          </span>
+          <span class="text-[10px] font-semibold text-slate-400 tracking-wider uppercase hidden sm:block mt-0.5">
+            Жильё без переплат
+          </span>
+        </div>
+      </a>
+
+      <!-- Center Navigation -->
+      <nav class="hidden lg:flex items-center gap-1.5 bg-slate-100/80 p-1.5 rounded-full border border-slate-200/60" aria-label="Основная навигация">
+        <a href="search.html" class="px-4 py-2 rounded-full text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all" >Поиск и карта</a>
+        <a href="cities.html" class="px-4 py-2 rounded-full text-sm font-bold bg-slate-900 text-white shadow-sm transition-all" aria-current="page">Города</a>
+        <a href="trips.html" class="px-4 py-2 rounded-full text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all" >Мои поездки</a>
+        <a href="cabinet.html" class="px-4 py-2 rounded-full text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all" >Кабинет хозяина</a>
+      </nav>
+
+      <!-- Right Tools -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <a href="cabinet.html" class="hidden md:inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold text-slate-800 hover:bg-slate-100 border border-slate-200/90 transition-all hover:no-underline">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-brand-500"></i>
+          <span>Сдать жильё</span>
+        </a>
+
+        <a href="search.html?favs=1" title="Избранное" class="relative p-2.5 rounded-full text-slate-700 hover:bg-slate-100 transition-colors hover:no-underline">
+          <i data-lucide="heart" class="w-5 h-5"></i>
+          <span id="global-fav-badge" class="hidden absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-brand-500 text-white text-[10px] font-bold items-center justify-center">0</span>
+        </a>
+
+        <!-- Quick Menu Dropdown -->
+        <div class="relative">
+          <button type="button" id="user-menu-btn" aria-expanded="false" class="flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-full border border-slate-200 bg-white hover:shadow-md transition-all">
+            <i data-lucide="menu" class="w-4 h-4 text-slate-600"></i>
+            <span class="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs font-bold">S</span>
+          </button>
+          <div id="user-menu-dropdown" class="hidden absolute right-0 top-full mt-2.5 w-64 bg-white rounded-2xl shadow-xl border border-slate-200/80 p-2 z-50">
+            <div class="px-3 py-2 border-b border-slate-100 mb-1">
+              <p class="text-xs font-bold uppercase tracking-wider text-brand-500">Stayra Direct</p>
+              <p class="text-xs text-slate-500 mt-0.5">0 ₽ сервисный сбор для гостей</p>
+            </div>
+            <a href="index.html" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 hover:no-underline">
+              <i data-lucide="sparkles" class="w-4 h-4 text-slate-400"></i> Главная витрина
+            </a>
+            <a href="search.html" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 hover:no-underline">
+              <i data-lucide="map" class="w-4 h-4 text-slate-400"></i> Поиск на карте
+            </a>
+            <a href="cities.html" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 hover:no-underline">
+              <i data-lucide="compass" class="w-4 h-4 text-slate-400"></i> Направления и города
+            </a>
+            <a href="trips.html" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 hover:no-underline">
+              <i data-lucide="briefcase" class="w-4 h-4 text-slate-400"></i> Мои поездки и отзывы
+            </a>
+            <div class="my-1 border-t border-slate-100"></div>
+            <a href="cabinet.html" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-slate-900 hover:bg-brand-50 hover:text-brand-600 hover:no-underline">
+              <i data-lucide="building-2" class="w-4 h-4 text-brand-500"></i> Кабинет собственника
+            </a>
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="muted" id="city-count" aria-live="polite" style="font-weight:600"></div>
-  </div>
-  <div class="city-grid" id="city-grid"></div>
-  <div id="city-empty" hidden></div>
-  <p class="muted" style="margin-top:28px;font-size:13px">Количество объектов и цены в демо вымышленные. Фото: Wikimedia Commons, свободные лицензии (<a href="img/CREDITS.json">авторы и лицензии</a>).</p>
-</div></main>
-<style>
-.city-tools{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:22px}
-.city-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
-.city{display:flex;flex-direction:column;overflow:hidden;color:var(--ink);transition:transform .25s,box-shadow .25s}
-.city:hover{transform:translateY(-5px);box-shadow:var(--shadow-lg);text-decoration:none}
-.city .photo{position:relative;aspect-ratio:3/2;overflow:hidden;background:linear-gradient(135deg,#E9B79B,#B85A38)}
-.city .photo img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
-.city:hover .photo img{transform:scale(1.05)}
-.city .badge{position:absolute;left:14px;top:14px;background:rgba(255,252,246,.94);color:var(--ink);font-weight:800;font-size:13px;padding:6px 14px;border-radius:var(--r-pill)}
-.city .info{padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
-.city .line{color:var(--muted);font-size:15px}
-.city .row{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:12px;border-top:1px dashed var(--line)}
-.city .from{font-size:14px;color:var(--muted)}
-.city .from b{font-size:20px;color:var(--ink);font-weight:800}
-.city .go{width:38px;height:38px;border-radius:50%;background:var(--terra-soft);color:var(--terra-dark);display:grid;place-items:center;font-weight:800;transition:background .2s,color .2s}
-.city:hover .go{background:var(--terra);color:#fff}
-@media (max-width:980px){.city-grid{grid-template-columns:repeat(2,1fr)}}
-@media (max-width:620px){.city-grid{grid-template-columns:1fr;gap:16px}}
-</style>
-<footer class="site-footer"><div class="container">
-  <div><strong>Stayra</strong><p class="demo-note" style="margin-top:8px">Жильё по всей России: квартиры, дома, комнаты, отели и хостелы. Гость вносит предоплату, равную комиссии площадки, остальное платит хозяину при заезде. Сбора с гостя сверху нет.</p></div>
-  <div><strong>Тарифы хозяев</strong><ul><li>Старт · 10% · 1 объект</li><li>Дом · 8% · от 3 объектов или «Проверено»</li><li>Сеть · 7% · от 10 объектов</li></ul></div>
-  <div><strong>Разделы</strong><ul><li><a href="search.html">Поиск</a></li><li><a href="cities.html">Города</a></li><li><a href="trips.html">Поездки</a></li><li><a href="cabinet.html">Кабинет хозяина</a></li></ul></div>
-  <div class="demo-note"><strong>Демо-прототип</strong><p style="margin-top:8px">Данные вымышленные и хранятся в браузере. Реальные данные и бэкенд подключим позже.</p></div>
-</div></footer>
-<script src="js/app.js"></script>
-<script src="js/cities.js"></script>
+  </header>
+
+  <!-- Mobile App Tab Bar -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-2 grid grid-cols-5" aria-label="Мобильная навигация">
+    <a href="index.html" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 hover:no-underline">
+      <i data-lucide="home" class="w-5 h-5"></i>
+      <span>Главная</span>
+    </a>
+    <a href="search.html" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 hover:no-underline">
+      <i data-lucide="search" class="w-5 h-5"></i>
+      <span>Поиск</span>
+    </a>
+    <a href="cities.html" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-brand-500 hover:no-underline">
+      <i data-lucide="compass" class="w-5 h-5"></i>
+      <span>Города</span>
+    </a>
+    <a href="trips.html" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 hover:no-underline">
+      <i data-lucide="luggage" class="w-5 h-5"></i>
+      <span>Поездки</span>
+    </a>
+    <a href="cabinet.html" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 hover:no-underline">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+      <span>Кабинет</span>
+    </a>
+  </nav>
+
+
+  <section class="bg-gradient-to-b from-slate-900 to-slate-800 text-white py-12 sm:py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-3xl">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-semibold text-brand-200 mb-4">
+          <i data-lucide="compass" class="w-3.5 h-3.5 text-brand-500"></i> Путеводитель Stayra по России
+        </span>
+        <h1 class="font-display font-extrabold text-3xl sm:text-5xl tracking-tight text-white">
+          Куда отправимся в этот раз?
+        </h1>
+        <p class="text-slate-300 text-base sm:text-lg mt-3 leading-relaxed">
+          Квартиры в исторических центрах, видовые апартаменты у моря и уютные загородные дома. Выберите направление и бронируйте напрямую у хозяев без переплат.
+        </p>
+      </div>
+
+      <div class="mt-7 flex flex-col md:flex-row md:items-center gap-4">
+        <div class="relative flex-1 max-w-md">
+          <label class="sr-only" for="city-q">Найти город</label>
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input class="w-full pl-11 pr-10 py-3.5 rounded-full bg-white text-slate-900 placeholder-slate-400 text-sm font-semibold shadow-lg focus:outline-none focus:ring-4 focus:ring-brand-500/30" id="city-q" type="search" placeholder="Быстрый поиск города..." autocomplete="off">
+        </div>
+
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1" id="city-quick-tags">
+          <button type="button" data-q="" class="city-tag px-3.5 py-2 rounded-full text-xs font-bold bg-brand-500 text-white shrink-0">Все города</button>
+          <button type="button" data-q="Санкт-Петербург" class="city-tag px-3.5 py-2 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-white shrink-0">Санкт-Петербург</button>
+          <button type="button" data-q="Сочи" class="city-tag px-3.5 py-2 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-white shrink-0">Сочи</button>
+          <button type="button" data-q="Казань" class="city-tag px-3.5 py-2 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-white shrink-0">Казань</button>
+          <button type="button" data-q="Москва" class="city-tag px-3.5 py-2 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-white shrink-0">Москва</button>
+          <button type="button" data-q="Калининград" class="city-tag px-3.5 py-2 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-white shrink-0">Калининград</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="page-main">
+    <div class="container pt-8">
+      <div class="flex items-center justify-between gap-4 flex-wrap mb-6">
+        <div class="text-sm font-bold text-slate-700" id="city-count" aria-live="polite"></div>
+        <a href="search.html" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-brand-600 hover:text-brand-700">
+          <i data-lucide="map" class="w-4 h-4"></i> Смотреть все объекты на интерактивной карте →
+        </a>
+      </div>
+
+      <div class="city-grid" id="city-grid"></div>
+      <div id="city-empty" hidden></div>
+
+      <div class="mt-12 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-brand-500">Интерактивный поиск</span>
+          <h2 class="font-display font-extrabold text-xl sm:text-2xl text-slate-900 mt-1">Ищете жильё рядом с конкретным местом или метро?</h2>
+          <p class="text-sm text-slate-500 mt-1 max-w-xl">Откройте карту с живыми ценниками, отфильтруйте объекты со статусом «Проверено» и мгновенным подтверждением брони.</p>
+        </div>
+        <a href="search.html" class="btn shrink-0">Открыть карту жилья</a>
+      </div>
+
+      <p class="muted" style="margin-top:24px;font-size:12px">Фотографии городов: Wikimedia Commons, свободные лицензии (<a href="img/CREDITS.json" class="underline">авторы и лицензии</a>).</p>
+    </div>
+  </main>
+
+
+  <!-- Unified Modern Footer -->
+  <footer class="bg-white border-t border-slate-200/80 text-slate-600 mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 pb-10 border-b border-slate-200/80">
+        <div class="lg:col-span-2">
+          <a href="index.html" class="inline-flex items-center gap-2.5 mb-4 hover:no-underline">
+            <div class="w-9 h-9 rounded-xl bg-brand-500 flex items-center justify-center text-white">
+              <i data-lucide="home" class="w-5 h-5"></i>
+            </div>
+            <span class="font-display font-extrabold text-xl text-slate-900">
+              stayra<span class="text-brand-500">.ru</span>
+            </span>
+          </a>
+          <p class="text-sm text-slate-500 max-w-md leading-relaxed mb-4">
+            Прямая посуточная аренда квартир, домов, отелей и апартаментов по России. Гость вносит предоплату, равную комиссии площадки (7–10%), а остаток платит хозяину при заселении — без скрытых сервисных сборов сверху.
+          </p>
+          <div class="inline-flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-700">
+            <span class="px-3 py-1 rounded-full bg-slate-100">Старт · 10%</span>
+            <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700">Дом / Проверено · 8%</span>
+            <span class="px-3 py-1 rounded-full bg-brand-50 text-brand-600">Сеть · 7%</span>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="font-display font-bold text-sm text-slate-900 mb-4">Путешественникам</h4>
+          <ul class="space-y-2.5 text-sm">
+            <li><a href="search.html" class="text-slate-600 hover:text-brand-500 transition-colors">Поиск жилья и карта</a></li>
+            <li><a href="cities.html" class="text-slate-600 hover:text-brand-500 transition-colors">Популярные города</a></li>
+            <li><a href="trips.html" class="text-slate-600 hover:text-brand-500 transition-colors">Мои поездки и отзывы</a></li>
+            <li><a href="search.html?favs=1" class="text-slate-600 hover:text-brand-500 transition-colors">Сохранённое избранное</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-display font-bold text-sm text-slate-900 mb-4">Собственникам</h4>
+          <ul class="space-y-2.5 text-sm">
+            <li><a href="cabinet.html" class="text-slate-600 hover:text-brand-500 transition-colors">Кабинет хозяина</a></li>
+            <li><a href="cabinet.html#tariff" class="text-slate-600 hover:text-brand-500 transition-colors">Тарифы от 7% до 10%</a></li>
+            <li><a href="cabinet.html" class="text-slate-600 hover:text-brand-500 transition-colors">Календарь занятости</a></li>
+            <li><a href="cabinet.html" class="text-slate-600 hover:text-brand-500 transition-colors">Статус «Проверено»</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-display font-bold text-sm text-slate-900 mb-4">Поддержка 24/7</h4>
+          <p class="text-base font-bold text-slate-900">8 (800) 555-35-35</p>
+          <p class="text-xs text-slate-400 mt-0.5 mb-3">Бесплатно по России</p>
+          <p class="text-sm text-slate-600 mb-3">help@stayra.ru</p>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Защита заселения
+          </span>
+        </div>
+      </div>
+
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+        <p>© 2026 Stayra (stayra.ru). Прозрачная посуточная аренда без переплат.</p>
+        <p>Демонстрационная версия. Бронирования и отзывы сохраняются только в этом браузере.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function(){
+      function refreshIcons(){ if(window.lucide) window.lucide.createIcons(); }
+      function getFavs(){
+        try { return JSON.parse(localStorage.getItem('stayra_favs') || '[]'); } catch(e){ return []; }
+      }
+      function updateGlobalFavBadge(){
+        var b = document.getElementById('global-fav-badge');
+        if(!b) return;
+        var list = getFavs();
+        b.textContent = list.length;
+        if(list.length > 0){ b.classList.remove('hidden'); b.classList.add('flex'); }
+        else { b.classList.add('hidden'); b.classList.remove('flex'); }
+      }
+      window.StayraUI = {
+        getFavs: getFavs,
+        isFav: function(id){ return getFavs().indexOf(String(id)) !== -1; },
+        toggleFav: function(id){
+          id = String(id);
+          var list = getFavs();
+          var idx = list.indexOf(id);
+          var added = false;
+          if(idx === -1){ list.push(id); added = true; }
+          else { list.splice(idx, 1); }
+          try { localStorage.setItem('stayra_favs', JSON.stringify(list)); } catch(e){}
+          updateGlobalFavBadge();
+          window.StayraUI.toast(added ? 'Сохранено в избранное ❤️' : 'Удалено из избранного');
+          return added;
+        },
+        updateFavBadge: updateGlobalFavBadge,
+        toast: function(msg){
+          var wrap = document.getElementById('stayra-toasts');
+          if(!wrap) return;
+          var el = document.createElement('div');
+          el.className = 'pointer-events-auto bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-xl border border-slate-700/80 flex items-center gap-2.5 animate-fade-up';
+          el.innerHTML = '<span class="w-2 h-2 rounded-full bg-brand-500 shrink-0"></span><span>' + msg + '</span>';
+          wrap.appendChild(el);
+          setTimeout(function(){
+            el.style.opacity = '0';
+            el.style.transition = 'opacity .25s ease';
+            setTimeout(function(){ el.remove(); }, 260);
+          }, 3000);
+        },
+        refreshIcons: refreshIcons
+      };
+
+      var btn = document.getElementById('user-menu-btn');
+      var dd = document.getElementById('user-menu-dropdown');
+      if(btn && dd){
+        btn.addEventListener('click', function(e){
+          e.stopPropagation();
+          var open = dd.classList.toggle('hidden');
+          btn.setAttribute('aria-expanded', String(!open));
+        });
+        document.addEventListener('click', function(e){
+          if(!e.target.closest('#user-menu-dropdown') && !e.target.closest('#user-menu-btn')){
+            dd.classList.add('hidden');
+            btn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+      updateGlobalFavBadge();
+      document.addEventListener('DOMContentLoaded', function(){
+        updateGlobalFavBadge();
+        refreshIcons();
+      });
+      refreshIcons();
+    })();
+  </script>
+
+
+  <script src="js/app.js"></script>
+  <script src="js/cities.js"></script>
+  <script>
+    (function(){
+      var input = document.getElementById('city-q');
+      var wrap = document.getElementById('city-quick-tags');
+      if(input && wrap){
+        wrap.addEventListener('click', function(e){
+          var b = e.target.closest('.city-tag');
+          if(!b) return;
+          input.value = b.dataset.q || '';
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          wrap.querySelectorAll('.city-tag').forEach(function(t){
+            t.className = 'city-tag px-3.5 py-2 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-white shrink-0';
+          });
+          b.className = 'city-tag px-3.5 py-2 rounded-full text-xs font-bold bg-brand-500 text-white shrink-0';
+        });
+      }
+    })();
+  </script>
 </body>
 </html>

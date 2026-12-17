@@ -2,12 +2,7 @@
   var S=Stayra, D=StayraData, B=StayraBookings, esc=S.esc, $=function(i){return document.getElementById(i);};
   var q=new URLSearchParams(location.search), l=D.byId(q.get('id')), from=q.get('from'), to=q.get('to'), guests=q.has('guests')&&q.get('guests')!==''?+q.get('guests'):1, room=q.get('room')||null;
   var n=(from&&to&&to>from)?S.nights(from,to):0;
-  var idx=D.LISTINGS.indexOf(l);
-  function pad(x){return String(x).padStart(2,'0');}
-  function iso(y,m,d){return y+'-'+pad(m+1)+'-'+pad(d);}
-  /* Та же демо-занятость, что в календаре карточки, плюс подтверждённые брони */
-  var busy=l?[[iso(2026,11,20+(idx%4)),iso(2026,11,24+(idx%4))],[iso(2027,0,12+(idx*3)%10),iso(2027,0,16+(idx*3)%10)],[iso(2027,1,6+(idx%7)),iso(2027,1,10+(idx%7))]]:[];
-  function rangeBusy(f,t){ return busy.some(function(x){return f<x[1]&&t>x[0];})||StayraAvail.overlaps(l.id,f,t); }
+  function rangeBusy(f,t){ return StayraAvail.overlaps(l.id,f,t); }
   if(!l||!from||!to){ $('bk-layout').hidden=true; var m=$('bk-missing'); m.hidden=false; m.innerHTML='<div class="card empty" style="margin-top:20px"><div class="ico">📅</div><h3>Не хватает данных для брони</h3><p>Выберите жильё и даты в поиске, и мы продолжим оформление.</p><a class="btn" href="search.html">Перейти к поиску</a></div>'; return; }
   var guestsRaw=guests; if(!(guests>=1)) guests=1; /* для расчёта; недопустимое число блокирует оформление ниже */
   var back='listing.html?id='+l.id+'&from='+from+'&to='+to+'&guests='+guests+(room?'&room='+room:'');

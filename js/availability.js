@@ -40,6 +40,15 @@
     {listing:'l20',from:'2026-12-01',to:'2026-12-04',status:'completed',guest:'Артём Зуев'},
     {listing:'l6',from:'2026-11-06',to:'2026-11-09',status:'completed',guest:'Марина Одинцова'}
   ];
+  // Демо-периоды общие для выдачи, календаря и формы бронирования.
+  if(window.StayraData) StayraData.LISTINGS.forEach(function(l,i){
+    function block(month,start,end){
+      DEMO.push({listing:l.id,from:month+String(start).padStart(2,'0'),to:month+String(end).padStart(2,'0'),status:'confirmed'});
+    }
+    block('2026-12-',20+i%4,24+i%4);
+    block('2027-01-',12+(i*3)%10,16+(i*3)%10);
+    block('2027-02-',6+i%7,10+i%7);
+  });
   function stored(){
     try{ var v=JSON.parse(localStorage.getItem('stayra.bookings')||'[]'); return Array.isArray(v)?v:[]; }catch(e){ return []; }
   }
