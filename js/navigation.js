@@ -4,7 +4,7 @@
   const pages=[
     ['index','house','Главная'],['search','map','Поиск и карта'],
     ['cities','compass','Города'],['trips','luggage','Мои поездки'],
-    ['cabinet','layout-dashboard','Кабинет хозяина']
+    current==='cabinet'?['cabinet','layout-dashboard','Демо-кабинет']:['account','user','Профиль']
   ];
   const active=({listing:'search',booking:'search','booking-status':'trips'})[current]||current;
   const link=([key,icon,title],small=false)=>`<a href="${key}.html" ${active===key?'aria-current="page"':''}><i data-lucide="${icon}"></i>${small?({search:'Поиск',trips:'Поездки',cabinet:'Кабинет'})[key]||title:title}</a>`;
@@ -14,7 +14,7 @@
     <a class="fav-link" href="search.html?favs=1" aria-label="Избранное"><i data-lucide="heart"></i><span id="global-fav-badge" class="hidden"></span></a>
     <a class="let-link" href="cabinet.html#add"><i data-lucide="plus"></i>Сдать жильё</a>
     <button id="user-menu-btn" aria-expanded="false" aria-controls="user-menu-dropdown" aria-label="Меню профиля"><i data-lucide="menu"></i><i data-lucide="user"></i></button>
-    <div id="user-menu-dropdown" class="hidden">${pages.map(p=>link(p)).join('')}<a href="index.html#host-calc"><i data-lucide="calculator"></i>Доход от аренды</a></div>
+    <div id="user-menu-dropdown" class="hidden">${pages.slice(0,4).map(p=>link(p)).join('')}${link(['account','user','Мой профиль'])}<a href="cabinet.html"><i data-lucide="layout-dashboard"></i>Демо-кабинет хозяина</a><a href="index.html#host-calc"><i data-lucide="calculator"></i>Доход от аренды</a></div>
   </div>`;
   header.insertAdjacentHTML('afterend','<nav id="mobile-nav" aria-label="Разделы">'+pages.map(p=>link(p,true)).join('')+'</nav>');
 })();

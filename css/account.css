@@ -1,0 +1,30 @@
+*{box-sizing:border-box}
+body{margin:0;color:#141822;font:15px/1.5 Inter,system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+button,select,summary{cursor:pointer}
+button{border:none;background:none;padding:0}
+.hidden,[hidden]{display:none!important}
+main{width:min(960px,94%);margin:6vh auto 100px;display:grid;grid-template-columns:42% 1fr;border-radius:26px;overflow:hidden;background:white;box-shadow:0 12px 60px #1326470c}
+aside{background:linear-gradient(transparent 25%,#07101fdb),url(../img/peak.jpg) center/cover;display:flex;flex-direction:column;justify-content:end;min-height:510px;padding:36px;color:white;font-size:18px}
+strong,h1{font-size:clamp(27px,3vw,36px);line-height:1.15;letter-spacing:-.04em;margin:0 0 16px}
+section{padding:clamp(20px,4vw,54px);min-width:0;overflow-wrap:anywhere;align-self:center}
+form,label{display:grid;gap:14px}
+label{gap:6px;min-width:0;font-weight:600;font-size:14px}
+input,select,.primary{width:100%;min-width:0;padding:13px;border:1px solid #d5dae4;border-radius:13px;background:white;font-size:16px;font-weight:400}
+.primary{background:#d51144;color:white;font-weight:700;border:none;margin-top:6px}
+.primary:hover{background:#b70834}
+.switch{display:flex;padding:4px;background:#f1f3f6;border-radius:14px;margin-bottom:26px}
+.switch button{flex:1;padding:10px 0;border-radius:11px;font-weight:600}
+[aria-pressed=true]{background:white;box-shadow:0 2px 6px #0001}
+p,small{color:#535e71;font-weight:400}
+small{font-size:13px}
+.link,main a,summary{color:#b60e3b;font-weight:600}
+.link{margin-top:16px}
+details,article{margin-top:20px;padding-top:16px;border-top:1px solid #e3e7ed}
+summary{margin-bottom:14px}
+code{display:block;user-select:all;overflow-wrap:anywhere;padding:16px;font-size:17px;background:#fff2df;border-radius:12px}
+#status{color:#086349;margin-bottom:0}
+#status.error{color:#ac1337}
+:focus-visible{outline:3px solid #4176df;outline-offset:2px}
+@media(max-width:720px){main{display:block;margin-top:16px;border-radius:20px}aside{min-height:116px;padding:18px;background-position:50% 45%}aside strong{margin:0}aside span{display:none}section{padding:24px 18px}}

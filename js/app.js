@@ -4,7 +4,7 @@
   if(location.hostname === 'stayra.ru'){
     function cleanPath(path){
       return path.replace(/^\/index\.html$/, '/')
-        .replace(/^\/(search|cities|trips|cabinet|booking|booking-status|listing)\.html$/, '/$1');
+        .replace(/^\/(search|cities|trips|account|cabinet|booking|booking-status|listing)\.html$/, '/$1');
     }
     var path = cleanPath(location.pathname);
     if(path !== location.pathname){
