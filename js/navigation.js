@@ -1,0 +1,97 @@
+(function(){
+  const header=document.getElementById('site-nav');
+  const current=header.dataset.screen;
+  const pages=[
+    ['index','house','Главная'],['search','map','Поиск и карта'],
+    ['cities','compass','Города'],['trips','luggage','Мои поездки'],
+    ['cabinet','layout-dashboard','Кабинет хозяина']
+  ];
+  const active=({listing:'search',booking:'search','booking-status':'trips'})[current]||current;
+  const link=([key,icon,title],small=false)=>`<a href="${key}.html" ${active===key?'aria-current="page"':''}><i data-lucide="${icon}"></i>${small?({search:'Поиск',trips:'Поездки',cabinet:'Кабинет'})[key]||title:title}</a>`;
+  header.innerHTML=`<div class="nav-inner">
+    <a class="brand-home" href="index.html" aria-label="Stayra — на главную"><i data-lucide="house"></i>stayra<span>.ru</span></a>
+    <nav aria-label="Основная навигация">${pages.slice(1).map(p=>link(p)).join('')}</nav>
+    <a class="fav-link" href="search.html?favs=1" aria-label="Избранное"><i data-lucide="heart"></i><span id="global-fav-badge" class="hidden"></span></a>
+    <a class="let-link" href="cabinet.html#add"><i data-lucide="plus"></i>Сдать жильё</a>
+    <button id="user-menu-btn" aria-expanded="false" aria-controls="user-menu-dropdown" aria-label="Меню профиля"><i data-lucide="menu"></i><i data-lucide="user"></i></button>
+    <div id="user-menu-dropdown" class="hidden">${pages.map(p=>link(p)).join('')}<a href="index.html#host-calc"><i data-lucide="calculator"></i>Доход от аренды</a></div>
+  </div>`;
+  header.insertAdjacentHTML('afterend','<nav id="mobile-nav" aria-label="Разделы">'+pages.map(p=>link(p,true)).join('')+'</nav>');
+})();
+
+(function(){
+  function refreshIcons(){ if(window.lucide) window.lucide.createIcons(); }
+  function getFavs(){
+    try { var list=JSON.parse(localStorage.getItem('stayra_favs') || '[]'); return Array.isArray(list)?list:[]; } catch(e){ return []; }
+  }
+  function updateGlobalFavBadge(){
+    var b = document.getElementById('global-fav-badge');
+    if(!b) return;
+    var list = getFavs();
+    b.textContent = list.length;
+    if(list.length > 0){ b.classList.remove('hidden'); b.classList.add('flex'); }
+    else { b.classList.add('hidden'); b.classList.remove('flex'); }
+  }
+  window.StayraUI = {
+    getFavs: getFavs,
+    isFav: function(id){ return getFavs().indexOf(String(id)) !== -1; },
+    toggleFav: function(id){
+      id = String(id);
+      var list = getFavs();
+      var idx = list.indexOf(id);
+      var added = false;
+      if(idx === -1){ list.push(id); added = true; }
+      else { list.splice(idx, 1); }
+      try { localStorage.setItem('stayra_favs', JSON.stringify(list)); } catch(e){}
+      updateGlobalFavBadge();
+      window.StayraUI.toast(added ? 'Сохранено в избранное ❤️' : 'Удалено из избранного');
+      return added;
+    },
+    updateFavBadge: updateGlobalFavBadge,
+    toast: function(msg){
+      var wrap = document.getElementById('stayra-toasts');
+      if(!wrap) return;
+      var el = document.createElement('div');
+      el.className = 'pointer-events-auto bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-xl border border-slate-700/80 flex items-center gap-2.5 animate-fade-up';
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(function(){
+        el.style.opacity = '0';
+        el.style.transition = 'opacity .25s ease';
+        setTimeout(function(){ el.remove(); }, 260);
+      }, 3000);
+    },
+    refreshIcons: refreshIcons
+  };
+
+  var btn = document.getElementById('user-menu-btn');
+  var dd = document.getElementById('user-menu-dropdown');
+  if(btn && dd){
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var open = dd.classList.toggle('hidden');
+      btn.setAttribute('aria-expanded', String(!open));
+    });
+    document.addEventListener('click', function(e){
+      if(!e.target.closest('#user-menu-dropdown') && !e.target.closest('#user-menu-btn')){
+        dd.classList.add('hidden');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+  updateGlobalFavBadge();
+  document.addEventListener('DOMContentLoaded', function(){
+    updateGlobalFavBadge();
+    refreshIcons();
+  });
+  refreshIcons();
+})();
+document.addEventListener('keydown',function(event){
+  const button=document.getElementById('user-menu-btn');
+  if(event.key==='Escape' && button.getAttribute('aria-expanded')==='true'){
+    button.click();
+    button.focus();
+  }
+});
+window.addEventListener('pageshow',StayraUI.updateFavBadge);
+window.addEventListener('storage',StayraUI.updateFavBadge);

@@ -1,6 +1,6 @@
 (function(){
   var S=Stayra, esc=S.esc;
-  var TRIPS=[
+  var examples=[
     {id:'t1',listing:'l1',st:'upcoming',title:'Светлая квартира у Маяковской',city:'Москва',img:'img/moscow.jpg',host:'Анна Соколова',price:4200,from:'2027-01-04',to:'2027-01-08',guests:2,label:'Предоплачена',lc:'chip-ok',note:'Предоплата внесена. Остаток вы платите хозяину напрямую при заезде.'},
     {id:'t2',listing:'l11',st:'upcoming',title:'Апартаменты в Адлере, 400 м до моря',city:'Сочи',img:'img/sochi.jpg',host:'Мария Орлова',price:5400,from:'2027-02-12',to:'2027-02-19',guests:3,label:'Подтверждена',lc:'chip-warn',note:'Хозяин согласился. Внесите предоплату, иначе даты освободятся. Срок оплаты уточняется.',pay:true},
     {id:'t3',listing:'l6',st:'completed',title:'Студия на Петроградке',city:'Санкт-Петербург',img:'img/spb.jpg',host:'Анна Соколова',price:3100,from:'2026-11-06',to:'2026-11-09',guests:2,label:'Завершена',lc:'',note:'Поездка закончилась. Расскажите, как всё прошло.'},
@@ -8,6 +8,33 @@
     {id:'t5',listing:'l23',st:'completed',title:'Лофт на Большой Покровской',city:'Нижний Новгород',img:'img/nn.jpg',host:'Мария Орлова',price:3400,from:'2026-09-12',to:'2026-09-14',guests:1,label:'Завершена',lc:'',note:'Поездка закончилась. Расскажите, как всё прошло.'},
     {id:'t6',listing:'l12',st:'cancelled',title:'Дом в Красной Поляне',city:'Сочи',img:'img/sochi.jpg',host:'Мария Орлова',price:9800,from:'2026-12-27',to:'2027-01-02',guests:6,label:'Отменена гостем',lc:'chip-bad',note:'Вы отменили бронь. Вернём ли предоплату, зависит от условий отмены.',cancelled:true}
   ];
+  examples.forEach(function(t){
+    var l=StayraData.byId(t.listing);
+    if(l)t.img=l.img;
+  });
+  var TRIPS=[], B=StayraBookings;
+  var showExamples=document.getElementById('trip-examples');
+  showExamples.checked=S.store.get('stayra.showExamples',true);
+  function refreshTrips(){
+    var saved=B.all();
+    TRIPS=(Array.isArray(saved)?saved:[]).map(function(b){
+      if(!b||!/^B[A-Z0-9]+$/.test(b.id)) return null;
+      var l=StayraData.byId(b.listing), status=B.BY[b.status];
+      if(!l||!status||!status.tab) return null;
+      return {id:b.id,bookingId:b.id,listing:l.id,st:status.tab,title:l.title,city:l.city,img:l.img,
+        from:b.from,to:b.to,host:l.host,guests:b.guests,total:b.total,pct:b.pct,prepay:b.prepay,
+        label:status.label,lc:status.chip,note:status.guest,pay:b.status==='confirmed',cancelled:status.tab==='cancelled'};
+    }).filter(Boolean);
+    if(showExamples.checked)TRIPS=TRIPS.concat(examples);
+    render();
+  }
+  showExamples.addEventListener('change',function(){
+    S.store.set('stayra.showExamples',showExamples.checked);refreshTrips();
+  });
+  window.addEventListener('storage',function(e){
+    if(e.key==='stayra.bookings'||e.key===null)refreshTrips();
+  });
+  window.addEventListener('pageshow',function(e){if(e.persisted)refreshTrips();});
   var TABS=['upcoming','completed','cancelled'];
     var EMPTY={
     upcoming:['Поездок пока нет','Выберите город и даты, остальное найдём вместе.','Найти жильё','search.html'],
@@ -29,7 +56,7 @@
   function card(t){
     var n=S.nights(t.from,t.to), total=t.total||n*t.price, ten=S.tariffOf(t.host).tariff, fee=t.prepay||Math.round(total*ten.rate), r=reviews[t.id];
     var pct=t.pct||ten.pct;
-    var money=(t.cancelled&&!t.bookingId)?'':'<div class="money"><div><span>Проживание, '+S.count(n,['ночь','ночи','ночей'])+'</span><b>'+S.money(total)+'</b></div><div><span>Предоплата = комиссия ('+pct+'%)</span><b>'+S.money(fee)+'</b></div><div><span>Остаток хозяину</span><b>'+S.money(total-fee)+'</b></div></div>';
+    var money=t.cancelled?'':'<div class="money"><div><span>Проживание, '+S.count(n,['ночь','ночи','ночей'])+'</span><b>'+S.money(total)+'</b></div><div><span>Предоплата = комиссия ('+pct+'%)</span><b>'+S.money(fee)+'</b></div><div><span>Остаток хозяину</span><b>'+S.money(total-fee)+'</b></div></div>';
     var actions='';
     if(t.bookingId) actions+='<a class="btn btn-ghost" href="booking-status.html?b='+t.bookingId+'">Статус брони</a>';
     /* Действия, которых ещё нет в «Поездках»: если бронь есть на странице статуса — ведём туда, иначе кнопка явно неактивна с пояснением */
@@ -41,7 +68,7 @@
     if(t.cancelled) actions+='<a class="btn btn-ghost" href="search.html?city='+encodeURIComponent(t.city)+'">Найти другое жильё</a>';
     if((t.pay&&!t.bookingId)||(t.st==='upcoming'&&!t.bookingId)) actions+='<p class="muted" style="font-size:13px;flex-basis:100%;margin:0">'+(t.pay&&!t.bookingId?'Оплата предоплаты из «Поездок» пока недоступна. ':'')+'Чат с хозяином пока недоступен.</p>';
     return '<article class="card trip" data-trip="'+t.id+'"><div class="photo"><img src="'+t.img+'" alt="" onerror="this.remove()"></div><div class="main">'+
-      '<div class="head"><div><h2>'+esc(t.title)+'</h2><div class="meta">'+esc(t.city)+' · хозяин '+esc(t.host)+'</div></div><span class="chip '+t.lc+'">'+t.label+'</span></div>'+
+      '<div class="head"><div><h2>'+esc(t.title)+'</h2><div class="meta">'+(t.bookingId?'№ '+esc(t.bookingId)+' · ':'Пример · ')+esc(t.city)+' · хозяин '+esc(t.host)+'</div></div><span class="chip '+t.lc+'">'+t.label+'</span></div>'+
       '<div><b>'+S.range(t.from,t.to)+'</b> <span class="muted">· '+S.count(t.guests,['гость','гостя','гостей'])+'</span></div>'+
       '<p class="muted" style="font-size:14px">'+esc(t.note)+'</p>'+money+
       (r?reviewHtml(r):'')+
@@ -98,5 +125,5 @@
     form.hidden=true; ok.hidden=false; render();
   });
   document.getElementById('reset-demo').addEventListener('click',function(e){ e.preventDefault(); reviews={}; S.store.set('stayra.reviews',reviews); render(); });
-  render();
+  refreshTrips();
 })();

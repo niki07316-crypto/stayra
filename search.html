@@ -242,111 +242,24 @@
     }
     .leaflet-popup-content { margin: 0 !important; width: 250px !important; }
   </style>
+<link rel="stylesheet" href="css/screens.css">
 </head>
-<body>
+<body class="screen-search">
 
   <!-- Toast Container -->
   <div id="stayra-toasts" class="fixed bottom-20 lg:bottom-6 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- Unified Modern Sticky Header -->
-  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
-      <!-- Brand Logo -->
-      <a href="index.html" class="flex items-center gap-2.5 group focus:outline-none hover:no-underline" aria-label="Stayra — на главную">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-brand-500 flex items-center justify-center text-white shadow-md shadow-brand-500/25 group-hover:scale-105 transition-transform">
-          <i data-lucide="home" class="w-5 h-5 stroke-[2.5]"></i>
-        </div>
-        <div class="flex flex-col">
-          <span class="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-slate-900 leading-none">
-            stayra<span class="text-brand-500">.ru</span>
-          </span>
-          <span class="text-[10px] font-semibold text-slate-400 tracking-wider uppercase hidden sm:block mt-0.5">
-            Жильё без переплат
-          </span>
-        </div>
-      </a>
-
-      <!-- Center Navigation -->
-      <nav class="hidden lg:flex items-center gap-1.5 bg-slate-100/80 p-1.5 rounded-full border border-slate-200/60" aria-label="Основная навигация">
-        <a href="search.html" class="px-4 py-2 rounded-full text-sm font-bold bg-slate-900 text-white shadow-sm transition-all" aria-current="page">Поиск и карта</a>
-        <a href="cities.html" class="px-4 py-2 rounded-full text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all" >Города</a>
-        <a href="trips.html" class="px-4 py-2 rounded-full text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all" >Мои поездки</a>
-        <a href="cabinet.html" class="px-4 py-2 rounded-full text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all" >Кабинет хозяина</a>
-      </nav>
-
-      <!-- Right Tools -->
-      <div class="flex items-center gap-2 sm:gap-2.5">
-        <a href="cabinet.html" class="hidden md:inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold text-slate-800 hover:bg-slate-100 border border-slate-200/90 transition-all hover:no-underline">
-          <i data-lucide="plus-circle" class="w-4 h-4 text-brand-500"></i>
-          <span>Сдать жильё</span>
-        </a>
-
-        <a href="search.html?favs=1" title="Избранное" class="relative p-2.5 rounded-full text-slate-700 hover:bg-slate-100 transition-colors hover:no-underline">
-          <i data-lucide="heart" class="w-5 h-5"></i>
-          <span id="global-fav-badge" class="hidden absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-brand-500 text-white text-[10px] font-bold items-center justify-center">0</span>
-        </a>
-
-        <!-- Quick Menu Dropdown -->
-        <div class="relative">
-          <button type="button" id="user-menu-btn" aria-expanded="false" class="flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-full border border-slate-200 bg-white hover:shadow-md transition-all">
-            <i data-lucide="menu" class="w-4 h-4 text-slate-600"></i>
-            <span class="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs font-bold">S</span>
-          </button>
-          <div id="user-menu-dropdown" class="hidden absolute right-0 top-full mt-2.5 w-64 bg-white rounded-2xl shadow-xl border border-slate-200/80 p-2 z-50">
-            <div class="px-3 py-2 border-b border-slate-100 mb-1">
-              <p class="text-xs font-bold uppercase tracking-wider text-brand-500">Stayra Direct</p>
-              <p class="text-xs text-slate-500 mt-0.5">0 ₽ сервисный сбор для гостей</p>
-            </div>
-            <a href="index.html" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 hover:no-underline">
-              <i data-lucide="sparkles" class="w-4 h-4 text-slate-400"></i> Главная витрина
-            </a>
-            <a href="search.html" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 hover:no-underline">
-              <i data-lucide="map" class="w-4 h-4 text-slate-400"></i> Поиск на карте
-            </a>
-            <a href="cities.html" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 hover:no-underline">
-              <i data-lucide="compass" class="w-4 h-4 text-slate-400"></i> Направления и города
-            </a>
-            <a href="trips.html" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 hover:no-underline">
-              <i data-lucide="briefcase" class="w-4 h-4 text-slate-400"></i> Мои поездки и отзывы
-            </a>
-            <div class="my-1 border-t border-slate-100"></div>
-            <a href="cabinet.html" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-slate-900 hover:bg-brand-50 hover:text-brand-600 hover:no-underline">
-              <i data-lucide="building-2" class="w-4 h-4 text-brand-500"></i> Кабинет собственника
-            </a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- Mobile App Tab Bar -->
-  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-2 grid grid-cols-5" aria-label="Мобильная навигация">
-    <a href="index.html" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 hover:no-underline">
-      <i data-lucide="home" class="w-5 h-5"></i>
-      <span>Главная</span>
-    </a>
-    <a href="search.html" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-brand-500 hover:no-underline">
-      <i data-lucide="search" class="w-5 h-5"></i>
-      <span>Поиск</span>
-    </a>
-    <a href="cities.html" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 hover:no-underline">
-      <i data-lucide="compass" class="w-5 h-5"></i>
-      <span>Города</span>
-    </a>
-    <a href="trips.html" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 hover:no-underline">
-      <i data-lucide="luggage" class="w-5 h-5"></i>
-      <span>Поездки</span>
-    </a>
-    <a href="cabinet.html" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 hover:text-slate-900 hover:no-underline">
-      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
-      <span>Кабинет</span>
-    </a>
-  </nav>
+  <header id="site-nav" data-screen="search"><a href="index.html">stayra.ru</a></header>
+  <script src="js/navigation.js"></script>
 
 
   <!-- Compact Sticky Search Filter Bar -->
   <section class="bg-white border-b border-slate-200/80 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <button id="query-toggle" aria-controls="s-form" aria-expanded="true" type="button">
+        <i data-lucide="search"></i><span><b></b><small></small></span><i data-lucide="chevron-down"></i>
+      </button>
       <form id="s-form" class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
         <div class="md:col-span-4">
           <label for="s-city" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Город или поиск по названию</label>
@@ -411,7 +324,7 @@
             <i data-lucide="heart" class="w-3.5 h-3.5 text-brand-500"></i> Избранное
           </button>
 
-          <button type="button" id="open-adv-filters" class="px-3.5 py-2 rounded-full border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-800 flex items-center gap-1.5 transition-all">
+          <button type="button" id="open-adv-filters" aria-expanded="false" aria-controls="adv-drawer" class="px-3.5 py-2 rounded-full border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-800 flex items-center gap-1.5 transition-all">
             <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Цена и опции
           </button>
         </div>
@@ -431,7 +344,7 @@
       <div class="flex flex-wrap items-center gap-2.5">
         <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer select-none shadow-sm">
           <input type="checkbox" id="toggle-total-price" class="accent-brand-500 w-3.5 h-3.5 rounded">
-          <span>Сумма за все ночи</span>
+          <span>За весь срок</span>
         </label>
 
         <select id="s-sort" aria-label="Сортировка" class="px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-800 shadow-sm focus:outline-none focus:border-brand-500">
@@ -557,75 +470,7 @@
     </div>
   </footer>
 
-  <script>
-    (function(){
-      function refreshIcons(){ if(window.lucide) window.lucide.createIcons(); }
-      function getFavs(){
-        try { return JSON.parse(localStorage.getItem('stayra_favs') || '[]'); } catch(e){ return []; }
-      }
-      function updateGlobalFavBadge(){
-        var b = document.getElementById('global-fav-badge');
-        if(!b) return;
-        var list = getFavs();
-        b.textContent = list.length;
-        if(list.length > 0){ b.classList.remove('hidden'); b.classList.add('flex'); }
-        else { b.classList.add('hidden'); b.classList.remove('flex'); }
-      }
-      window.StayraUI = {
-        getFavs: getFavs,
-        isFav: function(id){ return getFavs().indexOf(String(id)) !== -1; },
-        toggleFav: function(id){
-          id = String(id);
-          var list = getFavs();
-          var idx = list.indexOf(id);
-          var added = false;
-          if(idx === -1){ list.push(id); added = true; }
-          else { list.splice(idx, 1); }
-          try { localStorage.setItem('stayra_favs', JSON.stringify(list)); } catch(e){}
-          updateGlobalFavBadge();
-          window.StayraUI.toast(added ? 'Сохранено в избранное ❤️' : 'Удалено из избранного');
-          return added;
-        },
-        updateFavBadge: updateGlobalFavBadge,
-        toast: function(msg){
-          var wrap = document.getElementById('stayra-toasts');
-          if(!wrap) return;
-          var el = document.createElement('div');
-          el.className = 'pointer-events-auto bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-xl border border-slate-700/80 flex items-center gap-2.5 animate-fade-up';
-          el.innerHTML = '<span class="w-2 h-2 rounded-full bg-brand-500 shrink-0"></span><span>' + msg + '</span>';
-          wrap.appendChild(el);
-          setTimeout(function(){
-            el.style.opacity = '0';
-            el.style.transition = 'opacity .25s ease';
-            setTimeout(function(){ el.remove(); }, 260);
-          }, 3000);
-        },
-        refreshIcons: refreshIcons
-      };
 
-      var btn = document.getElementById('user-menu-btn');
-      var dd = document.getElementById('user-menu-dropdown');
-      if(btn && dd){
-        btn.addEventListener('click', function(e){
-          e.stopPropagation();
-          var open = dd.classList.toggle('hidden');
-          btn.setAttribute('aria-expanded', String(!open));
-        });
-        document.addEventListener('click', function(e){
-          if(!e.target.closest('#user-menu-dropdown') && !e.target.closest('#user-menu-btn')){
-            dd.classList.add('hidden');
-            btn.setAttribute('aria-expanded', 'false');
-          }
-        });
-      }
-      updateGlobalFavBadge();
-      document.addEventListener('DOMContentLoaded', function(){
-        updateGlobalFavBadge();
-        refreshIcons();
-      });
-      refreshIcons();
-    })();
-  </script>
 
 
   <script src="vendor/leaflet.js"></script>
@@ -693,6 +538,10 @@
 
       var params = new URLSearchParams(window.location.search);
       var defaults = {from:'2027-01-04', to:'2027-01-08', guests:2};
+      var sortControl=document.getElementById('s-sort');
+      var maxControl=document.getElementById('s-max-price');
+      if(params.has('price'))maxControl.value=params.get('price');
+      sortControl.value=params.get('sort')||'popular';
       var state = {
         type: params.get('type') || 'all',
         q: params.get('city') || params.get('q') || '',
@@ -703,11 +552,11 @@
         verified: params.get('verified') === '1',
         pets: params.get('pets') === '1',
         favs: params.get('favs') === '1',
-        maxPrice: 25000,
-        maxPct: 10,
-        sort: 'popular',
-        showTotal: false,
-        showMap: window.innerWidth >= 1024
+        maxPrice: Number(maxControl.value),
+        maxPct: [7,8].includes(Number(params.get('fee')))?Number(params.get('fee')):10,
+        sort: sortControl.value||'popular',
+        showTotal: params.get('total')==='1',
+        showMap: params.has('map')?params.get('map')==='1':window.innerWidth >= 1024
       };
 
       var elCity = document.getElementById('s-city');
@@ -717,7 +566,31 @@
       elCity.value = state.q;
       elFrom.value = state.from;
       elTo.value = state.to;
-      elGuests.value = String(Math.min(12, Math.max(1, state.guests)));
+      state.guests=Math.min(12, Math.max(1, state.guests));
+      elGuests.value = String(state.guests);
+      elFrom.min=S.TODAY;
+      elFrom.required=elTo.required=true;
+      function checkDates(){
+        if(!elFrom.value||elFrom.value<S.TODAY)elFrom.value=defaults.from;
+        elTo.min=new Date(Date.parse(elFrom.value)+86400000).toISOString().slice(0,10);
+        if(!elTo.value||elTo.value<elTo.min)elTo.value=elTo.min;
+      }
+      checkDates();
+      state.from=elFrom.value;state.to=elTo.value;
+      elFrom.addEventListener('change',checkDates);
+      function syncOptions(){
+        sortControl.value=state.sort;
+        document.getElementById('toggle-total-price').checked=state.showTotal;
+        maxControl.value=state.maxPrice;
+        document.getElementById('max-price-val').textContent=state.maxPrice===25000?'25 000 ₽+':S.money(state.maxPrice);
+        document.querySelectorAll('.pct-pill').forEach(function(b){
+          var on=Number(b.dataset.maxpct)===state.maxPct;
+          b.setAttribute('aria-pressed',String(on));
+          b.className='pct-pill px-3 py-1.5 rounded-full text-xs font-semibold '+(on?'bg-slate-900 text-white':'bg-slate-100 text-slate-700 hover:bg-slate-200');
+        });
+        document.getElementById('open-adv-filters').setAttribute('aria-pressed',String(state.maxPrice<25000||state.maxPct<10));
+      }
+      syncOptions();
 
       var map = null, markersLayer = null;
       function initMap(){
@@ -730,6 +603,7 @@
       }
 
       function syncMapLayout(){
+        document.getElementById('toggle-map-btn').setAttribute('aria-pressed',String(state.showMap));
         var mapCol = document.getElementById('map-col');
         var cardsCol = document.getElementById('cards-col');
         var grid = document.getElementById('demo-grid');
@@ -745,7 +619,7 @@
           mapCol.classList.add('hidden');
           cardsCol.className = 'lg:col-span-12';
           grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5';
-          lbl.textContent = 'Показать на карте';
+          lbl.textContent = 'Карта';
         }
       }
 
@@ -764,6 +638,7 @@
         function setBtn(id, on){
           var b = document.getElementById(id);
           if(!b) return;
+          b.setAttribute('aria-pressed',String(on));
           if(on){
             b.classList.add('bg-slate-900', 'text-white', 'border-slate-900');
             b.classList.remove('bg-white', 'text-slate-700', 'border-slate-200');
@@ -783,7 +658,19 @@
         return (n && n > 0) ? n : 1;
       }
 
+      var toggle=document.getElementById('query-toggle');
+      function expandForm(open){
+        toggle.setAttribute('aria-expanded',String(open));
+      }
+      expandForm(!params.size);
+      toggle.addEventListener('click',function(){
+        var open=toggle.getAttribute('aria-expanded')!=='true';
+        expandForm(open);
+        if(open)elCity.focus();
+      });
       function render(){
+        toggle.querySelector('b').textContent=state.q||'Все города России';
+        toggle.querySelector('small').textContent=S.range(state.from,state.to)+' · '+S.count(state.guests,['гость','гостя','гостей']);
         var nightsCount = currentNights();
         var qLower = state.q.trim().toLowerCase();
         var favSet = window.StayraUI ? window.StayraUI.getFavs() : [];
@@ -817,7 +704,7 @@
 
         var h = document.getElementById('results-heading');
         if(state.favs) h.textContent = 'Избранные объекты (' + list.length + ')';
-        else if(state.q) h.textContent = state.q + ': найдено ' + S.count(list.length, ['вариант','варианта','вариантов']);
+        else if(state.q) h.textContent = state.q + ' · ' + S.count(list.length, ['вариант','варианта','вариантов']);
         else h.textContent = 'Найдено ' + S.count(list.length, ['предложение','предложения','предложений']) + ' по России';
 
         document.getElementById('results-sub').textContent =
@@ -835,6 +722,11 @@
         if(state.verified) sp.set('verified', '1');
         if(state.pets) sp.set('pets', '1');
         if(state.favs) sp.set('favs', '1');
+        if(state.sort!=='popular')sp.set('sort',state.sort);
+        if(state.showTotal)sp.set('total','1');
+        if(state.maxPrice<25000)sp.set('price',state.maxPrice);
+        if(state.maxPct<10)sp.set('fee',state.maxPct);
+        if(state.showMap!==(window.innerWidth>=1024))sp.set('map',state.showMap?'1':'0');
         try { history.replaceState(null, '', location.pathname + (sp.size ? '?' + sp.toString() : '') + location.hash); } catch(e){}
 
         var grid = document.getElementById('demo-grid');
@@ -948,6 +840,8 @@
           elTo.value = state.to;
         }
         state.guests = parseInt(elGuests.value, 10) || 2;
+        expandForm(false);
+        if(toggle.offsetWidth)toggle.focus();
         render();
       });
 
@@ -984,23 +878,24 @@
 
       var advDrawer = document.getElementById('adv-drawer');
       document.getElementById('open-adv-filters').addEventListener('click', function(){
-        advDrawer.classList.toggle('hidden');
+        var closed=advDrawer.classList.toggle('hidden');
+        this.setAttribute('aria-expanded',String(!closed));
+        if(!closed && innerWidth<768)advDrawer.scrollIntoView({block:'nearest'});
       });
       document.getElementById('close-adv-btn').addEventListener('click', function(){
         advDrawer.classList.add('hidden');
+        document.getElementById('open-adv-filters').setAttribute('aria-expanded','false');
+        document.getElementById('open-adv-filters').focus();
       });
       document.getElementById('s-max-price').addEventListener('input', function(e){
         state.maxPrice = parseInt(e.target.value, 10);
-        document.getElementById('max-price-val').textContent = state.maxPrice >= 25000 ? '25 000 ₽+' : S.money(state.maxPrice);
+        syncOptions();
         render();
       });
       document.querySelectorAll('.pct-pill').forEach(function(btn){
         btn.addEventListener('click', function(){
           state.maxPct = parseInt(btn.dataset.maxpct, 10);
-          document.querySelectorAll('.pct-pill').forEach(function(x){
-            x.className = 'pct-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
-          });
-          btn.className = 'pct-pill px-3 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white';
+          syncOptions();
           render();
         });
       });
@@ -1009,8 +904,7 @@
         state.type = 'all'; state.q = ''; state.instant = false; state.verified = false; state.favs = false; state.pets = false;
         state.maxPrice = 25000; state.maxPct = 10;
         elCity.value = '';
-        document.getElementById('s-max-price').value = '25000';
-        document.getElementById('max-price-val').textContent = '25 000 ₽+';
+        state.sort='popular'; state.showTotal=false; syncOptions();
         drawChips(); syncQuickButtons(); render();
       }
       document.getElementById('reset-all-btn').addEventListener('click', resetAll);
@@ -1038,6 +932,8 @@
         if(pin) pin.classList.remove('is-hot');
       });
 
+      window.addEventListener('pageshow',function(e){if(e.persisted)render();});
+      window.addEventListener('storage',function(e){if(['stayra.bookings','stayra_favs'].includes(e.key))render();});
       drawChips();
       syncQuickButtons();
       syncMapLayout();

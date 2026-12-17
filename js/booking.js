@@ -4,6 +4,14 @@
   var n=(from&&to&&to>from)?S.nights(from,to):0;
   function rangeBusy(f,t){ return StayraAvail.overlaps(l.id,f,t); }
   if(!l||!from||!to){ $('bk-layout').hidden=true; var m=$('bk-missing'); m.hidden=false; m.innerHTML='<div class="card empty" style="margin-top:20px"><div class="ico">📅</div><h3>Не хватает данных для брони</h3><p>Выберите жильё и даты в поиске, и мы продолжим оформление.</p><a class="btn" href="search.html">Перейти к поиску</a></div>'; return; }
+  $('sample-help').hidden=false;
+  $('sample-fill').addEventListener('click',function(){
+    $('g-name').value='Анна Примерова';
+    $('g-phone').value='+7 000 000-00-00';
+    $('g-email').value='guest@example.invalid';
+    ['name','phone','email'].forEach(function(key){err('e-'+key,'');});
+    $('g-agree').focus();
+  });
   var guestsRaw=guests; if(!(guests>=1)) guests=1; /* для расчёта; недопустимое число блокирует оформление ниже */
   var back='listing.html?id='+l.id+'&from='+from+'&to='+to+'&guests='+guests+(room?'&room='+room:'');
   $('back-l').href=back;
@@ -41,7 +49,13 @@
   $('bk-from').addEventListener('change',recalc); $('bk-to').addEventListener('change',recalc);
   recalc();
   document.querySelectorAll('.method input').forEach(function(i){ i.addEventListener('change',function(){ document.querySelectorAll('.method').forEach(function(m){ m.classList.toggle('on',m.querySelector('input').checked); }); }); });
-  function err(id,t){ $(id).textContent=t||''; return !!t; }
+  function err(id,t){
+    var field=$(id.replace('e-','g-'));
+    $(id).textContent=t||'';
+    field.setAttribute('aria-invalid',String(!!t));
+    field.setAttribute('aria-describedby',id);
+    return !!t;
+  }
   $('bk-form').addEventListener('submit',function(e){
     e.preventDefault();
     var name=$('g-name').value.trim(), ph=$('g-phone').value.replace(/\D/g,''), em=$('g-email').value.trim(), bad=false;
@@ -49,7 +63,9 @@
     bad=err('e-phone',ph.length<10?'Введите телефон полностью, не меньше 10 цифр.':'')||bad;
     bad=err('e-email',!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)?'Проверьте адрес почты.':'')||bad;
     bad=err('e-agree',!$('g-agree').checked?'Подтвердите согласие с правилами.':'')||bad;
-    if(bad||blocked) return;
+    if(bad){ $('bk-form').querySelector('[aria-invalid=true]').focus(); return; }
+    recalc();
+    if(blocked) return;
     var pm=document.querySelector('input[name=pm]:checked');
     var b=B.create({listing:l.id,room:room,from:from,to:to,guests:guests,total:sp.total,prepay:sp.prepay,rest:sp.rest,pct:sp.pct,instant:l.instant,method:pm?pm.value:'',guest:{name:name,phone:$('g-phone').value.trim(),email:em,note:$('g-note').value.trim()}});
     location.href='booking-status.html?b='+b.id;

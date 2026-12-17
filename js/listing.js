@@ -11,9 +11,25 @@
   var heartSvg='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5 6.4 5c2 0 3.6 1.1 4.6 2.7h2C14 6.1 15.6 5 17.6 5 21 5 22.8 8.6 21.5 11.8 19.5 16.4 12 21 12 21z"/></svg>';
   document.title=l.title+' — Stayra';
   var back=q.get('from')?'search.html?city='+encodeURIComponent(l.city)+'&from='+st.from+'&to='+st.to+'&guests='+st.guests:'search.html?city='+encodeURIComponent(l.city);
+  if(document.referrer){
+    var previous=new URL(document.referrer);
+    if(previous.origin===location.origin && /^\/search(?:\.html)?$/.test(previous.pathname)){
+      back='search.html'+previous.search;
+    }
+  }
   $('back-link').href=back;
+  if(window.IntersectionObserver){
+    new IntersectionObserver(function(entries){
+      $('mobile-reserve').hidden=entries[0].isIntersecting;
+    },{rootMargin:'-60px 0px -110px'}).observe($('book-box'));
+  }
 
   $('gallery').innerHTML=['g1','g2','g3'].map(function(c,i){ return '<div class="'+c+'" style="background-image:url('+(l.photos[i]||l.img)+');background-position:'+['center','12% 30%','88% 70%'][i]+(i && !l.photos[i]?';background-size:240%':'')+'" role="img" aria-label="Фото жилья"></div>'; }).join('');
+  $('gallery').querySelectorAll('div').forEach(function(tile,i){
+    tile.setAttribute('role','button');tile.tabIndex=0;
+    tile.setAttribute('aria-label','Открыть фото '+(i+1));
+    tile.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();tile.click();}};
+  });
   $('l-head').innerHTML='<div class="row"><span class="chip chip-terra">'+D.TYPES[l.type]+'</span>'+(l.instant?'<span class="chip chip-ok">Мгновенное бронирование</span>':'<span class="chip">Бронь по запросу</span>')+(l.verified?''+S.verifiedBadge()+'':'')+'</div>'+
     '<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><h1>'+esc(l.title)+'</h1></div>'+
     '<div class="muted">'+esc(l.city)+' · '+esc(l.area)+'</div>'+
@@ -66,6 +82,7 @@
     else if(rangeBusy(st.from,st.to)) err='Эти даты уже заняли. Выберите другие.';
     else if(!(g>=1)||Math.floor(g)!==g) err='Укажите число гостей: не меньше 1.';
     else if(g>cap) err='Не больше '+S.count(cap,['гостя','гостей','гостей'])+(room?' в варианте «'+esc(room.name)+'»':'')+'. Уменьшите число гостей.';
+    $('reserve-total').innerHTML=err?'Уточните даты и гостей':S.money(sp.total)+'<small>за '+S.count(n,['ночь','ночи','ночей'])+'</small>';
     var fromLbl=l.rooms?'от ':'';
     box.innerHTML='<div><span class="price">'+S.money(s.unit)+'</span> <span class="muted">'+(s.perPerson?'за место в ночь':'за ночь')+'</span></div>'+
       '<div class="dates"><div class="field"><label for="b-from">Заезд</label><input class="input pill" type="date" id="b-from" value="'+st.from+'"></div><div class="field"><label for="b-to">Выезд</label><input class="input pill" type="date" id="b-to" value="'+st.to+'"></div></div>'+

@@ -4,22 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Статус брони — Stayra</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/fonts/style.css">
+<script src="vendor/lucide.js"></script>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/screens.css">
 </head>
-<body>
-<header class="site-header"><div class="container">
-  <a class="logo" href="index.html" aria-label="Stayra — на главную"><span class="logo-mark">S</span>Stayra</a>
-  <nav class="main-nav" aria-label="Основная навигация">
-    <a href="search.html">Поиск</a>
-    <a href="cities.html">Города</a>
-    <a href="trips.html" class="is-active" aria-current="page">Поездки</a>
-    <a href="cabinet.html">Кабинет хозяина</a>
-  </nav></div></header>
+<body class="screen-booking-status">
+<header id="site-nav" data-screen="booking-status"><a href="index.html">stayra.ru</a></header>
+  <script src="js/navigation.js"></script>
 <main class="page-main"><div class="container">
-  <p style="padding-top:18px"><a href="trips.html">← Мои поездки</a></p>
+  <p class="status-jump"><a href="trips.html">← Мои поездки</a></p>
   <div id="st-missing" hidden></div>
   <div id="st-root" class="st-layout">
     <div>
@@ -27,7 +21,7 @@
       <p class="muted" id="st-text" style="font-size:17px;margin-bottom:20px"></p>
       <div class="card card-pad" id="st-actions" style="margin-bottom:16px"></div>
       <div class="card card-pad"><h2 style="margin-bottom:16px">История брони</h2><ol class="timeline" id="st-timeline"></ol></div>
-      <div class="card card-pad demo-ctl" style="margin-top:16px"><h3>Демо: смена статуса</h3><p class="muted" style="font-size:14px;margin:4px 0 12px">Только для прототипа. В продукте статус меняют гость, хозяин и система.</p><div style="display:flex;gap:8px;flex-wrap:wrap" id="st-demo"></div></div>
+      <details open class="card card-pad demo-ctl" style="margin-top:16px"><summary>Демо · смена статуса</summary><p class="muted" style="font-size:14px;margin:4px 0 12px">Только для прототипа. В продукте статус меняют гость, хозяин и система.</p><div style="display:flex;gap:8px;flex-wrap:wrap" id="st-demo"></div></details>
     </div>
     <aside class="card card-pad st-side" id="st-side"></aside>
   </div>

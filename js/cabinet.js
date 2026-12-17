@@ -190,7 +190,7 @@
     document.getElementById('commission-banner').hidden=state.tab==='requests';
     var requests=Inbox.rows(mineMatch);
     var waiting=requests.filter(function(b){return b.status==='requested';}).length;
-    document.querySelector('[data-count=requests]').textContent=waiting;
+    updateWaiting(waiting);
     var shown, total, line='';
     if(state.tab==='objects'){ $panel.innerHTML=renderObjects(d); line=$only.checked?'Показано '+S.count(d.objs.length,['объект','объекта','объектов'])+' из '+OBJECTS.length:'Показаны все хозяева: '+S.count(OBJECTS.length,['объект','объекта','объектов']); }
     else if(state.tab==='requests'){
@@ -204,6 +204,17 @@
     document.getElementById('result-line').textContent=line;
     document.querySelectorAll('#cab-tabs .tab').forEach(function(b){ var on=b.dataset.tab===state.tab; b.classList.toggle('is-active',on); b.setAttribute('aria-selected',on); });
   }
+  function updateWaiting(count){
+    document.querySelector('[data-count=requests]').textContent=count;
+    var badge=document.getElementById('request-alert');
+    badge.hidden=!count || state.tab==='requests';
+    badge.querySelector('span').textContent='Ждут ответа · '+S.count(count,['заявка','заявки','заявок']);
+  }
+  document.getElementById('request-alert').addEventListener('click',function(){
+    setTab('requests');
+    document.getElementById('cab-tab-requests').focus();
+    document.getElementById('cab-tabs').scrollIntoView();
+  });
   function setTab(t){ state.tab=t; if(location.hash!=='#'+t) history.replaceState(null,'','#'+t); render(); }
   function persist(){ S.store.set('stayra.host',{name:$name.value,only:$only.checked}); }
 
@@ -232,7 +243,7 @@
   window.addEventListener('storage',function(e){
     if(e.key!=='stayra.bookings'&&e.key!==null) return;
     if(state.tab==='requests') render();
-    else document.querySelector('[data-count=requests]').textContent=Inbox.rows(mineMatch).filter(function(b){return b.status==='requested';}).length;
+    else updateWaiting(Inbox.rows(mineMatch).filter(function(b){return b.status==='requested';}).length);
   });
   window.addEventListener('pageshow',function(e){ if(e.persisted) render(); });
   render();
