@@ -375,7 +375,13 @@
             <option value="3">3 гостя</option>
             <option value="4">4 гостя</option>
             <option value="5">5 гостей</option>
-            <option value="6">6+ гостей</option>
+            <option value="6">6 гостей</option>
+            <option value="7">7 гостей</option>
+            <option value="8">8 гостей</option>
+            <option value="9">9 гостей</option>
+            <option value="10">10 гостей</option>
+            <option value="11">11 гостей</option>
+            <option value="12">12 гостей</option>
           </select>
         </div>
 
@@ -397,6 +403,9 @@
           </button>
           <button type="button" id="flt-verified" class="px-3.5 py-2 rounded-full border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-slate-300 flex items-center gap-1.5 transition-all">
             <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i> Проверено
+          </button>
+          <button type="button" id="flt-pets" class="px-3.5 py-2 rounded-full border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-slate-300 flex items-center gap-1.5 transition-all">
+            <i data-lucide="paw-print" class="w-3.5 h-3.5 text-brand-500"></i> С питомцем
           </button>
           <button type="button" id="flt-favs" class="px-3.5 py-2 rounded-full border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-slate-300 flex items-center gap-1.5 transition-all">
             <i data-lucide="heart" class="w-3.5 h-3.5 text-brand-500"></i> Избранное
@@ -621,7 +630,7 @@
 
   <script src="vendor/leaflet.js"></script>
   <script src="js/app.js"></script>
-  <script src="js/data.js"></script>
+  <script src="js/data.js?v=20261217b"></script>
   <script src="js/availability.js"></script>
   <script>
     (function(){
@@ -663,10 +672,14 @@
       }
 
       function basePrice(l){
-        if(l.rooms && l.rooms.length){
-          return Math.min.apply(null, l.rooms.map(function(r){ return r.price; }));
-        }
-        return l.price || 3500;
+        return D.offer(l,state.guests)?.price ?? Infinity;
+      }
+
+      function listingURL(l){
+        const params = new URLSearchParams({id:l.id, from:state.from, to:state.to, guests:state.guests});
+        const room = D.offer(l,state.guests)?.room;
+        if(room) params.set('room',room);
+        return 'listing.html?'+params;
       }
 
       var uniqueCities = [];
@@ -688,6 +701,7 @@
         guests: parseInt(params.get('guests'), 10) || defaults.guests,
         instant: params.get('instant') === '1',
         verified: params.get('verified') === '1',
+        pets: params.get('pets') === '1',
         favs: params.get('favs') === '1',
         maxPrice: 25000,
         maxPct: 10,
@@ -703,7 +717,7 @@
       elCity.value = state.q;
       elFrom.value = state.from;
       elTo.value = state.to;
-      elGuests.value = String(Math.min(6, Math.max(1, state.guests)));
+      elGuests.value = String(Math.min(12, Math.max(1, state.guests)));
 
       var map = null, markersLayer = null;
       function initMap(){
@@ -761,6 +775,7 @@
         setBtn('flt-instant', state.instant);
         setBtn('flt-verified', state.verified);
         setBtn('flt-favs', state.favs);
+        setBtn('flt-pets', state.pets);
       }
 
       function currentNights(){
@@ -781,8 +796,9 @@
             var hay = ((l.city||'') + ' ' + (l.title||'') + ' ' + (l.area||'') + ' ' + (l.district||'')).toLowerCase();
             if(hay.indexOf(qLower) === -1) return false;
           }
-          if(l.guests && l.guests < state.guests) return false;
+          if(!Number.isFinite(p)) return false;
           if(StayraAvail.overlaps(l.id, state.from, state.to)) return false;
+          if(state.pets && !l.pets) return false;
           if(state.instant && !l.instant) return false;
           if(state.verified && !l.verified) return false;
           if(state.favs && favSet.indexOf(String(l.id)) === -1) return false;
@@ -817,6 +833,7 @@
         if(state.guests !== defaults.guests) sp.set('guests', String(state.guests));
         if(state.instant) sp.set('instant', '1');
         if(state.verified) sp.set('verified', '1');
+        if(state.pets) sp.set('pets', '1');
         if(state.favs) sp.set('favs', '1');
         try { history.replaceState(null, '', location.pathname + (sp.size ? '?' + sp.toString() : '') + location.hash); } catch(e){}
 
@@ -831,7 +848,7 @@
             var displayPrice = state.showTotal ? total : p;
             var priceSuffix = state.showTotal ? ('за ' + S.count(nightsCount, ['ночь','ночи','ночей'])) : 'за ночь';
             var isFav = window.StayraUI && window.StayraUI.isFav(l.id);
-            var href = 'listing.html?id='+encodeURIComponent(l.id)+'&from='+encodeURIComponent(state.from)+'&to='+encodeURIComponent(state.to)+'&guests='+encodeURIComponent(state.guests);
+            var href = listingURL(l);
             var rating = l.rating ? Number(l.rating).toFixed(2) : '4.92';
             var typeLabel = (D.TYPES && D.TYPES[l.type]) || 'Жильё';
 
@@ -883,7 +900,7 @@
               bounds.push(c);
               var p = basePrice(l);
               var val = state.showTotal ? (p * nightsCount) : p;
-              var href = 'listing.html?id='+encodeURIComponent(l.id)+'&from='+encodeURIComponent(state.from)+'&to='+encodeURIComponent(state.to)+'&guests='+encodeURIComponent(state.guests);
+              var href = listingURL(l);
               var icon = L.divIcon({
                 className: 'custom-price-pin',
                 html: '<div class="price-pin" id="pin-'+S.esc(l.id)+'">'+S.money(val)+'</div>',
@@ -950,6 +967,7 @@
       document.getElementById('flt-verified').addEventListener('click', function(){
         state.verified = !state.verified; syncQuickButtons(); render();
       });
+      document.getElementById('flt-pets').addEventListener('click', function(){state.pets=!state.pets; syncQuickButtons(); render();});
       document.getElementById('flt-favs').addEventListener('click', function(){
         state.favs = !state.favs; syncQuickButtons(); render();
       });
@@ -988,7 +1006,7 @@
       });
 
       function resetAll(){
-        state.type = 'all'; state.q = ''; state.instant = false; state.verified = false; state.favs = false;
+        state.type = 'all'; state.q = ''; state.instant = false; state.verified = false; state.favs = false; state.pets = false;
         state.maxPrice = 25000; state.maxPct = 10;
         elCity.value = '';
         document.getElementById('s-max-price').value = '25000';

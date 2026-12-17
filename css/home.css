@@ -1,0 +1,84 @@
+.frame{width:min(1216px,92%);margin:auto}
+.mast{position:sticky;top:0;z-index:45;background:#11131a;color:white;font-size:14px;font-weight:600}
+.mast .frame,.mast nav,.mast a,.choices,.choices label,.routes>div:first-child,.routes a,#recent-searches:not([hidden]){display:flex;align-items:center;gap:8px}
+.mast .frame{height:66px;gap:24px}
+.mast nav{gap:26px;margin-right:auto}
+.mast .wordmark{font-size:26px;letter-spacing:-1px;font-weight:800;gap:0;margin-right:22px}
+.wordmark span{color:#ff4669}
+.mast .wordmark svg{background:#ff325b;color:white;padding:7px;width:36px;height:36px;border-radius:11px;margin-right:9px}
+.mast nav svg,.let svg,.routes a svg{width:18px}
+.mast nav a:hover,.mast #header-fav-btn:hover{color:#ffa0b2}
+.mast .let{padding:9px 14px;border:1px solid #ffffff62;border-radius:12px}
+.mast .let:hover{background:#ffffff20}
+#profile-menu-wrap{color:#162137}
+#profile-menu-wrap>button{background:white}
+#header-fav-btn{position:relative}
+#fav-badge{position:absolute;background:#ed1543;font-size:11px;top:-8px;right:-10px;padding:1px 5px;border-radius:12px}
+.travel{background:linear-gradient(180deg,#0d13294d,#0a143742 45%,#060c1f99),url(../img/peak.jpg) center 54%/cover;color:white;padding:80px 0 64px;text-align:center}
+.travel h1{font-size:clamp(34px,4vw,56px);font-weight:800;letter-spacing:-.043em;line-height:1.1;text-shadow:0 2px 18px #13133150}
+.travel h1+p{font-size:20px;margin-top:12px;font-weight:500;text-shadow:0 1px 6px #101931}
+#search-form{display:grid;grid-template-columns:1.65fr 1fr 1fr 1fr .87fr;margin-top:36px;padding:7px;align-items:center;border-radius:21px;background:white;color:#101827;text-align:left;box-shadow:0 8px 26px #0e10243b;position:relative;z-index:25;scroll-margin-top:88px}
+#search-form>div{position:relative;min-width:0;padding:2px 20px;border-right:1px solid #dee2ea}
+#search-form>.party{border:0}
+#search-form label,#guests-trigger small{font-size:13px;font-weight:500;color:#566078;display:block;margin-bottom:3px}
+#search-form input:not([type=checkbox]),#guests-trigger{width:100%;min-width:0;font:inherit;font-weight:700;line-height:24px;min-height:24px;text-align:left;background:transparent}
+#search-form input::placeholder{color:#26354b}
+#search-form .place{padding-left:54px;padding-right:32px}
+.place label svg,#clear-city-btn,#guests-trigger svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:#e92551}
+#clear-city-btn,#guests-trigger svg{left:auto;right:12px;color:#516079;width:20px}
+#search-form .go{display:flex;align-items:center;justify-content:center;gap:9px;background:#ed174c;border-radius:15px;height:64px;color:white;font-size:18px;font-weight:700}
+#search-form .go:hover{background:#ce103f}
+#city-suggestions,#guests-dropdown{position:absolute;top:calc(100% + 20px);background:white;box-shadow:0 12px 40px #0d193333;border-radius:18px;padding:12px;width:min(340px,88vw);margin:0;z-index:3;max-height:48vh;overflow:auto}
+#city-suggestions{left:-6px}
+#guests-dropdown{right:0}
+#city-suggestions button{display:flex;justify-content:space-between;padding:11px 9px;border-radius:9px;font-size:14px;width:100%;font-weight:600}
+#city-suggestions button:hover{background:#f2f5fa}
+#city-suggestions small{color:#516079;font-size:13px}
+.choices{margin-top:22px;gap:28px;justify-content:center;font-size:15px;font-weight:600}
+.choices label{cursor:pointer}
+.choices input{width:18px;height:18px;accent-color:#f01951}
+.routes{padding:42px 0 18px}
+.routes>div:first-child{justify-content:space-between;margin-bottom:20px}
+.routes h2{font-size:30px;font-weight:800;letter-spacing:-.04em}
+.routes a{color:#d91946;font-weight:600;font-size:15px;white-space:nowrap}
+#route-list{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+#route-list button{position:relative;height:204px;text-align:left;overflow:hidden;border-radius:19px;color:white;background:#162337}
+#route-list img{width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
+#route-list span{position:absolute;inset:0;padding:16px 13px;background:linear-gradient(transparent 25%,#07112aeb);display:flex;flex-direction:column;justify-content:end;font-size:clamp(15px,1.22vw,19px);font-weight:750;line-height:1.2;letter-spacing:-.025em}
+#route-list small{font-size:13px;font-weight:500;margin-top:6px;letter-spacing:0}
+#recent-searches:not([hidden]){margin-top:20px;flex-wrap:wrap;font-size:13px;font-weight:600}
+#recent-searches button{padding:9px 12px;border:1px solid #dfe4ec;border-radius:12px;background:white}
+#recent-searches button:last-child{color:#b71942;border:0;background:none}
+.frame :focus-visible{outline:3px solid #ff7291;outline-offset:3px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){#route-list button:hover img{transform:scale(1.055)}}
+@media(max-width:1090px){
+ .mast .frame,.mast nav{gap:15px}.mast .wordmark{margin-right:auto}.mast #currency-btn{display:none}
+ #search-form>div{padding-inline:10px}#search-form{grid-template-columns:1.4fr 1fr 1fr .9fr .8fr}
+ #route-list{grid-template-columns:repeat(6,175px);overflow:auto;scrollbar-width:none;scroll-snap-type:x proximity;padding:4px}#route-list button{height:184px;scroll-snap-align:start}
+}
+@media(max-width:900px){
+ .mast nav{display:none}
+ .travel{padding:48px 0 40px}
+ #search-form{grid-template-columns:1fr 1fr;gap:1px 0;padding:10px;margin-top:24px}
+ #search-form>div{border:0;padding:10px}
+ #search-form>.place{grid-column:span 2;border-bottom:1px solid #dee2ea}
+ #search-form>div:nth-child(3){border-left:1px solid #dee2ea}
+ #search-form .go{height:55px}
+ #guests-dropdown{left:-5px}
+ .choices{gap:14px;flex-wrap:wrap;font-size:13px}
+}
+@media(max-width:600px){
+ .mast .frame{height:58px}.mast .wordmark{font-size:22px}.mast .let{display:none}
+ .travel{padding:34px 0 26px;text-align:left}
+ .travel h1{font-size:clamp(29px,7vw,34px);max-width:410px;text-wrap:balance}
+ .travel h1+p{font-size:15px;line-height:1.45;margin-top:10px}
+ #search-form{padding:7px;margin-top:20px}
+ #search-form>div{padding:8px}
+ #search-form input[type=date]{font-size:14px}
+ .choices{gap:11px 15px;justify-content:start;margin-top:16px;font-size:12px}
+ .choices input{width:16px;height:16px}
+ .routes{padding-top:28px}.routes h2{font-size:22px;line-height:1.1}.routes a{font-size:13px;gap:4px}
+ #route-list{gap:12px;grid-template-columns:repeat(6,157px)}
+ #city-suggestions,#guests-dropdown{top:100%;width:86vw}
+}
+@media(max-width:360px){#search-form input[type=date]{font-size:12px}#nights-pill{display:none}}

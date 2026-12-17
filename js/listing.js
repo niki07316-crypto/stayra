@@ -13,7 +13,7 @@
   var back=q.get('from')?'search.html?city='+encodeURIComponent(l.city)+'&from='+st.from+'&to='+st.to+'&guests='+st.guests:'search.html?city='+encodeURIComponent(l.city);
   $('back-link').href=back;
 
-  $('gallery').innerHTML=['g1','g2','g3'].map(function(c,i){ return '<div class="'+c+'" style="background-image:url('+l.img+');background-position:'+['center','12% 30%','88% 70%'][i]+(i?';background-size:240%':'')+'" role="img" aria-label="Фото жилья"></div>'; }).join('');
+  $('gallery').innerHTML=['g1','g2','g3'].map(function(c,i){ return '<div class="'+c+'" style="background-image:url('+(l.photos[i]||l.img)+');background-position:'+['center','12% 30%','88% 70%'][i]+(i && !l.photos[i]?';background-size:240%':'')+'" role="img" aria-label="Фото жилья"></div>'; }).join('');
   $('l-head').innerHTML='<div class="row"><span class="chip chip-terra">'+D.TYPES[l.type]+'</span>'+(l.instant?'<span class="chip chip-ok">Мгновенное бронирование</span>':'<span class="chip">Бронь по запросу</span>')+(l.verified?''+S.verifiedBadge()+'':'')+'</div>'+
     '<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><h1>'+esc(l.title)+'</h1></div>'+
     '<div class="muted">'+esc(l.city)+' · '+esc(l.area)+'</div>'+

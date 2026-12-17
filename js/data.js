@@ -36,9 +36,12 @@
     if(type==='hostel') return [{id:'b8',name:'Койко-место в 8-местном',price:Math.round(price*0.8/50)*50,left:7,guests:1,perPerson:true},{id:'b4',name:'Койко-место в 4-местном',price:price,left:3,guests:1,perPerson:true},{id:'priv',name:'Отдельная комната',price:Math.round(price*2.4/100)*100,left:1,guests:2}];
     return null;
   }
+  var photographed=['l7', 'l11', 'l2', 'l12', 'l16', 'l20', 'l3', 'l1', 'l6', 'l14', 'l19', 'l21'];
+  var petFriendly=['l11', 'l2', 'l12', 'l20', 'l3', 'l6', 'l14'];
   var LISTINGS=ROWS.map(function(r){
-    var city=r[3];
-    return {id:r[0],type:r[1],title:r[2],city:city,area:r[4],price:r[5],rating:r[6],reviews:r[7],guests:r[8],beds:r[9],amen:r[10].split(','),instant:!!r[11],verified:!!r[12],host:r[13],quality:r[14],resp:r[15],cancel:r[16],x:r[17],y:r[18],img:'img/'+CITY_IMG[city]+'.jpg',rooms:rooms(r[1],r[5])};
+    var city=r[3], town='img/'+CITY_IMG[city]+'.jpg';
+    var photos=photographed.includes(r[0])?['img/rooms/'+r[0]+'-0.jpg','img/rooms/'+r[0]+'-1.jpg',town]:[town];
+    return {id:r[0],pets:petFriendly.includes(r[0]),type:r[1],title:r[2],city:city,area:r[4],price:r[5],rating:r[6],reviews:r[7],guests:r[8],beds:r[9],amen:r[10].split(','),instant:!!r[11],verified:!!r[12],host:r[13],quality:r[14],resp:r[15],cancel:r[16],x:r[17],y:r[18],photos:photos,img:photos[0],rooms:rooms(r[1],r[5])};
   });
   /* Порядок выдачи (каркас): качество карточки, рейтинг, скорость ответа, доля отмен, мгновенное бронирование. Платных мест нет.
      Веса демонстрационные, итоговые решаются отдельно. */
@@ -54,10 +57,17 @@
     var total=unit*nights*(per?Math.max(1,guests):1);
     return {unit:unit,perPerson:per,total:total};
   }
+  // Выбираем минимальную цену за ночь для всей группы, с учётом вместимости.
+  function offer(l,guests){
+    if(!l.rooms) return guests<=l.guests ? {price:l.price} : null;
+    return l.rooms.filter(function(r){return r.left>0 && guests<=r.guests;})
+      .map(function(r){return {room:r.id,price:stay(l,r.id,1,guests).total};})
+      .sort(function(a,b){return a.price-b.price;})[0] || null;
+  }
   var favs={
     get:function(){ return Stayra.store.get('stayra.favs',[]); },
     has:function(id){ return this.get().indexOf(id)>-1; },
     toggle:function(id){ var f=this.get(), i=f.indexOf(id); if(i>-1) f.splice(i,1); else f.push(id); Stayra.store.set('stayra.favs',f); return i===-1; }
   };
-  window.StayraData={TYPES:TYPES,TYPE_PLURAL:TYPE_PLURAL,AMEN:AMEN,LISTINGS:LISTINGS,rankScore:rankScore,byId:byId,stay:stay,favs:favs,CITY_IMG:CITY_IMG};
+  window.StayraData={TYPES:TYPES,TYPE_PLURAL:TYPE_PLURAL,AMEN:AMEN,LISTINGS:LISTINGS,rankScore:rankScore,byId:byId,offer:offer,stay:stay,favs:favs,CITY_IMG:CITY_IMG};
 })();
