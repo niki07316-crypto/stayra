@@ -10,7 +10,7 @@
     $('st-text').textContent=st.guest;
     // действия гостя
     var act='';
-    if(b.status==='confirmed') act+='<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><b>Внесите предоплату '+S.money(b.prepay)+'</b><div class="muted" style="font-size:14px">Она равна комиссии Stayra и входит в стоимость. Остаток '+S.money(b.rest)+' вы платите хозяину при заезде.</div></div><button class="btn" id="a-pay" type="button">Оплатить '+S.money(b.prepay)+'</button></div>';
+    if(b.status==='confirmed') act+='<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><b>Внесите предоплату '+S.money(b.prepay)+'</b><div class="muted" style="font-size:14px">Она равна комиссии «Простории» и входит в стоимость. Остаток '+S.money(b.rest)+' вы платите хозяину при заезде.</div></div><button class="btn" id="a-pay" type="button">Оплатить '+S.money(b.prepay)+'</button></div>';
     else if(b.status==='requested') act+='<b>Ждём ответа хозяина</b><div class="muted" style="font-size:14px">Предоплата не нужна, пока хозяин не подтвердит запрос.</div>';
     else if(b.status==='prepaid'||b.status==='checkedin') act+='<b>Остаток '+S.money(b.rest)+' вы платите хозяину при заезде.</b><div class="muted" style="font-size:14px">Предоплата '+S.money(b.prepay)+' уже внесена.</div>';
     else if(b.status==='completed') act+='<b>Поездка закончилась</b><div class="muted" style="font-size:14px">Отзыв можно оставить в разделе «Поездки».</div><a class="btn btn-sm" style="margin-top:10px" href="trips.html#completed">Перейти к отзыву</a>';

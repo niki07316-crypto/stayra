@@ -25,7 +25,7 @@
     '<div id="bk-dates-err" class="field-error" role="alert"></div>'+
     '<div id="bk-nights" class="muted" style="font-size:14px;margin-top:-8px"></div>'+
     '<div class="bk-lines" id="bk-sumlines"></div>'+
-    '<p class="bk-note">Предоплата равна комиссии Stayra и входит в стоимость проживания. Сборов сверху нет.</p>';
+    '<p class="bk-note">Предоплата равна комиссии «Простории» и входит в стоимость проживания. Сборов сверху нет.</p>';
   function recalc(){
     var f=$('bk-from').value, t=$('bk-to').value, msg='';
     n=(f&&t&&t>f)?S.nights(f,t):0;

@@ -1,0 +1,14 @@
+.mast .wordmark,#site-nav .brand-home,.prostoria-logo {
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  font:800 26px/1.1 Inter,system-ui,sans-serif;letter-spacing:-.055em;
+}
+.prostoria-logo{font-size:22px}
+.prostoria-mark{width:36px;height:36px;flex:none}
+@media(max-width:1050px){
+  .mast .wordmark,#site-nav .brand-home{font-size:22px}
+  .prostoria-mark{width:31px;height:31px}
+}
+@media(max-width:480px){
+  .mast .wordmark,#site-nav .brand-home{font-size:20px;margin-right:auto}
+  .prostoria-mark{width:27px;height:27px}
+}

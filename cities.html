@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Города и популярные направления — Stayra</title>
+  <title>Города и популярные направления — Простория</title>
   <meta name="description" content="Выберите город для поездки: квартиры, апартаменты и загородные дома у моря, исторических набережных и горнолыжных склонов.">
   <link rel="stylesheet" href="css/style.css">
 
@@ -240,6 +240,8 @@
     @media (max-width:620px) { .city-grid { grid-template-columns:1fr; gap:18px; } }
   </style>
 <link rel="stylesheet" href="css/screens.css">
+<link rel="icon" type="image/svg+xml" href="img/prostoria.svg">
+<link rel="stylesheet" href="css/brand.css">
 </head>
 <body class="screen-cities">
 
@@ -247,15 +249,15 @@
   <div id="stayra-toasts" class="fixed bottom-20 lg:bottom-6 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- Unified Modern Sticky Header -->
-  <header id="site-nav" data-screen="cities"><a href="index.html">stayra.ru</a></header>
-  <script src="js/navigation.js?v=13"></script>
+  <header id="site-nav" data-screen="cities"><a href="index.html">Простория</a></header>
+  <script src="js/navigation.js?v=prostoria1"></script>
 
 
   <section class="city-cover bg-gradient-to-b from-slate-900 to-slate-800 text-white py-12 sm:py-16">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="max-w-3xl">
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-semibold text-brand-200 mb-4">
-          <i data-lucide="compass" class="w-3.5 h-3.5 text-brand-500"></i> Путеводитель Stayra по России
+          <i data-lucide="compass" class="w-3.5 h-3.5 text-brand-500"></i> Путеводитель «Простории» по России
         </span>
         <h1 class="font-display font-extrabold text-3xl sm:text-5xl tracking-tight text-white">
           Куда поедем?
@@ -310,12 +312,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 pb-10 border-b border-slate-200/80">
         <div class="lg:col-span-2">
           <a href="index.html" class="inline-flex items-center gap-2.5 mb-4 hover:no-underline">
-            <div class="w-9 h-9 rounded-xl bg-brand-500 flex items-center justify-center text-white">
-              <i data-lucide="home" class="w-5 h-5"></i>
-            </div>
-            <span class="font-display font-extrabold text-xl text-slate-900">
-              stayra<span class="text-brand-500">.ru</span>
-            </span>
+            <span class="prostoria-logo"><img class="prostoria-mark" width="36" height="36" src="img/prostoria.svg" alt="">простория</span>
           </a>
           <p class="text-sm text-slate-500 max-w-md leading-relaxed mb-4">
             Прямая посуточная аренда квартир, домов, отелей и апартаментов по России. Гость вносит предоплату, равную комиссии площадки (7–10%), а остаток платит хозяину при заселении — без скрытых сервисных сборов сверху.
@@ -359,7 +356,7 @@
       </div>
 
       <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-        <p>© 2026 Stayra (stayra.ru). Прозрачная посуточная аренда без переплат.</p>
+        <p>© 2026 Простория. Прозрачная посуточная аренда без переплат.</p>
         <p>Демонстрационная версия. Бронирования и отзывы сохраняются только в этом браузере.</p>
       </div>
     </div>

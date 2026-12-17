@@ -9,7 +9,7 @@
   function isBusy(k){ return StayraAvail.isBusy(l.id,k); }
   function rangeBusy(f,t){ return StayraAvail.overlaps(l.id,f,t); }
   var heartSvg='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5 6.4 5c2 0 3.6 1.1 4.6 2.7h2C14 6.1 15.6 5 17.6 5 21 5 22.8 8.6 21.5 11.8 19.5 16.4 12 21 12 21z"/></svg>';
-  document.title=l.title+' — Stayra';
+  document.title=l.title+' — Простория';
   var back=q.get('from')?'search.html?city='+encodeURIComponent(l.city)+'&from='+st.from+'&to='+st.to+'&guests='+st.guests:'search.html?city='+encodeURIComponent(l.city);
   if(document.referrer){
     var previous=new URL(document.referrer);
@@ -47,7 +47,7 @@
     '<div class="crit-bars">'+crit.map(function(c){ var v=Math.min(5,Math.max(3,l.rating+c[1])); return '<div><div class="b"><span>'+c[0]+'</span><span>'+v.toFixed(1).replace('.',',')+'</span></div><div class="bar"><i style="width:'+(v/5*100)+'%"></i></div></div>'; }).join('')+'</div>'+
     names.map(function(n,i){ return '<div class="rev"><div class="who"><span class="avatar">'+n[0]+'</span><div>'+n+'<div class="muted" style="font-size:13px;font-weight:600">'+['ноябрь','октябрь','сентябрь'][i]+' 2026 · ★ '+(i===2?'4':'5')+'</div></div></div><p style="margin-top:8px">'+texts[i]+'</p></div>'; }).join('');
   var hostInfo=S.tariffOf(l.host), hh=S.findHost(l.host);
-  $('sec-host').innerHTML='<h2>Хозяин</h2><div class="card host-card"><span class="avatar">'+esc(l.host.split(' ').map(function(w){return w[0];}).join(''))+'</span><div style="flex:1;min-width:200px"><b>'+esc(l.host)+'</b><div class="muted" style="font-size:14px">'+(hh?S.count(hh.objects,['объект','объекта','объектов'])+' на Stayra · ':'')+'отвечает в среднем за '+l.resp+' мин</div></div>'+((hh&&hh.verified)?''+S.verifiedBadge()+'':'')+'</div><p class="muted" style="margin-top:8px;font-size:13px">Контакты хозяина откроются после предоплаты.</p>';
+  $('sec-host').innerHTML='<h2>Хозяин</h2><div class="card host-card"><span class="avatar">'+esc(l.host.split(' ').map(function(w){return w[0];}).join(''))+'</span><div style="flex:1;min-width:200px"><b>'+esc(l.host)+'</b><div class="muted" style="font-size:14px">'+(hh?S.count(hh.objects,['объект','объекта','объектов'])+' в «Простории» · ':'')+'отвечает в среднем за '+l.resp+' мин</div></div>'+((hh&&hh.verified)?''+S.verifiedBadge()+'':'')+'</div><p class="muted" style="margin-top:8px;font-size:13px">Контакты хозяина откроются после предоплаты.</p>';
   $('sec-cancel').innerHTML='<h2>Политика отмены</h2><div class="card card-pad"><p>Условия возврата предоплаты уточняются и появятся здесь до запуска. Статус брони виден в разделе «Поездки» после бронирования.</p></div>';
   /* типы номеров */
   function renderRooms(){
@@ -93,7 +93,7 @@
       '<div class="ln rest"><span>Остаток хозяину при заезде</span><b id="bk-rest">'+S.money(sp.rest)+'</b></div></div>'+
       '<div class="pay-two"><div class="now"><small>Платите сейчас</small><b>'+S.money(sp.prepay)+'</b></div><div><small>Платите хозяину при заезде</small><b>'+S.money(sp.rest)+'</b></div></div>')+
       '<button class="btn" type="button" id="book-go"'+(err?' disabled style="opacity:.5;cursor:not-allowed"':'')+'>'+(l.instant?'Забронировать':'Отправить запрос')+'</button>'+
-      '<p class="bk-note">Предоплата равна комиссии Stayra и входит в стоимость проживания. Сборов сверху нет. Контакты хозяина откроются после предоплаты.'+(l.instant?'':' Хозяин отвечает на запрос, после этого вы вносите предоплату.')+'</p>';
+      '<p class="bk-note">Предоплата равна комиссии «Простории» и входит в стоимость проживания. Сборов сверху нет. Контакты хозяина откроются после предоплаты.'+(l.instant?'':' Хозяин отвечает на запрос, после этого вы вносите предоплату.')+'</p>';
   }
   function renderAll(){ renderRooms(); renderCal(); renderBox(); }
   /* Первый клик по кнопке после правки поля не должен теряться: не даём полю потерять фокус на mousedown,

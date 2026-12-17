@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Мои поездки и отзывы — Stayra</title>
+  <title>Мои поездки и отзывы — Простория</title>
   <link rel="stylesheet" href="css/style.css">
 
 <link href="vendor/fonts/style.css" rel="stylesheet">
@@ -264,6 +264,8 @@
     }
   </style>
 <link rel="stylesheet" href="css/screens.css">
+<link rel="icon" type="image/svg+xml" href="img/prostoria.svg">
+<link rel="stylesheet" href="css/brand.css">
 </head>
 <body class="screen-trips">
 
@@ -271,8 +273,8 @@
   <div id="stayra-toasts" class="fixed bottom-20 lg:bottom-6 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- Unified Modern Sticky Header -->
-  <header id="site-nav" data-screen="trips"><a href="index.html">stayra.ru</a></header>
-  <script src="js/navigation.js?v=13"></script>
+  <header id="site-nav" data-screen="trips"><a href="index.html">Простория</a></header>
+  <script src="js/navigation.js?v=prostoria1"></script>
 
 
   <main class="page-main">
@@ -400,7 +402,7 @@
     <div class="rv-success" id="rv-success" hidden>
       <div class="ico">✓</div>
       <h2 class="font-display font-extrabold text-2xl">Спасибо за ваш отзыв!</h2>
-      <p class="muted text-sm max-w-sm">Он уже прикреплён к карточке поездки и помогает поддерживать честный рейтинг хозяев на Stayra.</p>
+      <p class="muted text-sm max-w-sm">Он уже прикреплён к карточке поездки и помогает поддерживать честный рейтинг хозяев в «Простории».</p>
       <button class="btn mt-2" type="button" id="rv-done">Готово</button>
     </div>
   </dialog>
@@ -412,12 +414,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 pb-10 border-b border-slate-200/80">
         <div class="lg:col-span-2">
           <a href="index.html" class="inline-flex items-center gap-2.5 mb-4 hover:no-underline">
-            <div class="w-9 h-9 rounded-xl bg-brand-500 flex items-center justify-center text-white">
-              <i data-lucide="home" class="w-5 h-5"></i>
-            </div>
-            <span class="font-display font-extrabold text-xl text-slate-900">
-              stayra<span class="text-brand-500">.ru</span>
-            </span>
+            <span class="prostoria-logo"><img class="prostoria-mark" width="36" height="36" src="img/prostoria.svg" alt="">простория</span>
           </a>
           <p class="text-sm text-slate-500 max-w-md leading-relaxed mb-4">
             Прямая посуточная аренда квартир, домов, отелей и апартаментов по России. Гость вносит предоплату, равную комиссии площадки (7–10%), а остаток платит хозяину при заселении — без скрытых сервисных сборов сверху.
@@ -461,7 +458,7 @@
       </div>
 
       <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-        <p>© 2026 Stayra (stayra.ru). Прозрачная посуточная аренда без переплат.</p>
+        <p>© 2026 Простория. Прозрачная посуточная аренда без переплат.</p>
         <p>Демонстрационная версия. Бронирования и отзывы сохраняются только в этом браузере.</p>
       </div>
     </div>
@@ -472,7 +469,7 @@
 
   <script src="js/app.js?v=13"></script>
   <script src="js/data.js?v=20261217b"></script>
-  <script src="js/bookings.js"></script>
+  <script src="js/bookings.js?v=prostoria1"></script>
   <script src="js/trips.js?v=3"></script>
   <script>
     (function(){
