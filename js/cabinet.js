@@ -55,6 +55,14 @@
   var $name=document.getElementById('host-name'), $only=document.getElementById('only-mine'), $panel=document.getElementById('cab-panel');
   $name.value=saved.name; $only.checked=!!saved.only;
 
+  var Inbox=StayraInbox;
+  var target=StayraBookings.get(new URLSearchParams(location.search).get('request'));
+  var listing=target&&StayraData.byId(target.listing);
+  if(listing&&location.hash==='#requests'){
+    $name.value=listing.host; $only.checked=true;
+    history.replaceState(null,'','cabinet.html#requests');
+    persist();
+  }
   function initials(n){ return n.split(/\s+/).map(function(w){return w[0]||'';}).slice(0,2).join('').toUpperCase(); }
   function mineMatch(host){
     var n=$name.value.trim().toLowerCase();
@@ -179,8 +187,16 @@
 
   function render(){
     var d=data(); renderHeader(d);
+    document.getElementById('commission-banner').hidden=state.tab==='requests';
+    var requests=Inbox.rows(mineMatch);
+    var waiting=requests.filter(function(b){return b.status==='requested';}).length;
+    document.querySelector('[data-count=requests]').textContent=waiting;
     var shown, total, line='';
     if(state.tab==='objects'){ $panel.innerHTML=renderObjects(d); line=$only.checked?'Показано '+S.count(d.objs.length,['объект','объекта','объектов'])+' из '+OBJECTS.length:'Показаны все хозяева: '+S.count(OBJECTS.length,['объект','объекта','объектов']); }
+    else if(state.tab==='requests'){
+      $panel.innerHTML=Inbox.render(requests);
+      line=waiting?'Ждут ответа · '+waiting+' · Сначала самые ранние':requests.length?'Все заявки обработаны':'Входящие заявки';
+    }
     else if(state.tab==='bookings'){ $panel.innerHTML=renderBookings(d); line=$only.checked?'Показано '+S.count(d.bookings.length,['бронь','брони','броней'])+' из '+BOOKINGS.length:'Показаны все хозяева: '+S.count(BOOKINGS.length,['бронь','брони','броней']); }
     else if(state.tab==='calendar'){ $panel.innerHTML=renderCalendar(d); line=''; }
     else if(state.tab==='messages'){ $panel.innerHTML=renderMessages(d); line=$only.checked?'Показано '+S.count(d.messages.length,['диалог','диалога','диалогов'])+' из '+MESSAGES.length:''; }
@@ -193,6 +209,17 @@
 
   document.getElementById('cab-tabs').addEventListener('click',function(e){ var b=e.target.closest('.tab'); if(b) setTab(b.dataset.tab); });
   document.addEventListener('click',function(e){
+    var answer=e.target.closest('[data-answer]');
+    if(answer){
+      var id=answer.closest('[data-request]').dataset.request;
+      if(answer.dataset.answer==='cancelled_host'&&!confirm('Отклонить заявку '+id+'? Гость увидит отмену.')) return;
+      var result=Inbox.answer(id,answer.dataset.answer,mineMatch);
+      render();
+      document.getElementById('result-line').textContent=result;
+      var focus=$panel.querySelector('[data-answer]:not(:disabled)')||$panel;
+      focus.focus({preventScroll:true});
+      return;
+    }
     var g=e.target.closest('[data-goto]'); if(g){ e.preventDefault(); setTab(g.dataset.goto); return; }
     var a=e.target.closest('[data-action=show-all]'); if(a){ $only.checked=false; persist(); render(); return; }
     var c=e.target.closest('[data-cal]'); if(c){ var m=state.calMonth, nm=m.m+(+c.dataset.cal); state.calMonth={y:m.y+Math.floor(nm/12),m:((nm%12)+12)%12}; render(); }
@@ -200,7 +227,13 @@
   document.addEventListener('change',function(e){ if(e.target.id==='cal-obj'){ state.calObj=e.target.value; render(); } });
   $name.addEventListener('input',function(){ persist(); render(); });
   $only.addEventListener('change',function(){ persist(); render(); });
-  var h=location.hash.replace('#',''); if(['objects','bookings','calendar','messages','tariff'].indexOf(h)>-1) state.tab=h;
-  window.addEventListener('hashchange',function(){ var x=location.hash.replace('#',''); if(['objects','bookings','calendar','messages','tariff'].indexOf(x)>-1){ state.tab=x; render(); } });
+  var h=location.hash.replace('#',''); if(['objects','requests','bookings','calendar','messages','tariff'].indexOf(h)>-1) state.tab=h;
+  window.addEventListener('hashchange',function(){ var x=location.hash.replace('#',''); if(['objects','requests','bookings','calendar','messages','tariff'].indexOf(x)>-1){ state.tab=x; render(); } });
+  window.addEventListener('storage',function(e){
+    if(e.key!=='stayra.bookings'&&e.key!==null) return;
+    if(state.tab==='requests') render();
+    else document.querySelector('[data-count=requests]').textContent=Inbox.rows(mineMatch).filter(function(b){return b.status==='requested';}).length;
+  });
+  window.addEventListener('pageshow',function(e){ if(e.persisted) render(); });
   render();
 })();

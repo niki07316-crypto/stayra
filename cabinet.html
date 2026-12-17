@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/inbox.css">
 </head>
 <body>
 <header class="site-header"><div class="container">
@@ -41,6 +42,7 @@
 
   <div class="cab-tabs-wrap" style="margin-top:26px"><div class="tabs" role="tablist" aria-label="Разделы кабинета" id="cab-tabs">
     <button class="tab is-active" role="tab" id="cab-tab-objects" data-tab="objects" aria-selected="true" aria-controls="cab-panel" tabindex="0">Объекты <span class="count" data-count="objects">0</span></button>
+    <button class="tab" role="tab" id="cab-tab-requests" data-tab="requests" aria-selected="false" aria-controls="cab-panel" tabindex="-1">Заявки <span class="count" data-count="requests">0</span></button>
     <button class="tab" role="tab" id="cab-tab-bookings" data-tab="bookings" aria-selected="false" aria-controls="cab-panel" tabindex="-1">Брони <span class="count" data-count="bookings">0</span></button>
     <button class="tab" role="tab" id="cab-tab-calendar" data-tab="calendar" aria-selected="false" aria-controls="cab-panel" tabindex="-1">Календарь</button>
     <button class="tab" role="tab" id="cab-tab-messages" data-tab="messages" aria-selected="false" aria-controls="cab-panel" tabindex="-1">Сообщения <span class="count" data-count="messages">0</span></button>
@@ -122,6 +124,10 @@
 }
 </style>
 <script src="js/app.js"></script>
+<script src="js/data.js"></script>
+<script src="js/bookings.js"></script>
+<script src="js/availability.js"></script>
+<script src="js/inbox.js"></script>
 <script src="js/cabinet.js"></script>
 <script>
 /* UI 16.12.2026: вкладки кабинета — стрелки влево/вправо, Home/End, roving tabindex,

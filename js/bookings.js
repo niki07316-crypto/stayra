@@ -22,7 +22,7 @@
   function stamp(){ var d=new Date(); return d.getDate()+' '+S.MONTHS[d.getMonth()]+', '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
   function create(o){
     var id='B'+Date.now().toString(36).toUpperCase().slice(-6);
-    var b={id:id,listing:o.listing,room:o.room,from:o.from,to:o.to,guests:o.guests,total:o.total,prepay:o.prepay,rest:o.rest,pct:o.pct,instant:o.instant,guest:o.guest,status:o.instant?'prepaid':'requested',history:[]};
+    var b={id:id,createdAt:Date.now(),listing:o.listing,room:o.room,from:o.from,to:o.to,guests:o.guests,total:o.total,prepay:o.prepay,rest:o.rest,pct:o.pct,instant:o.instant,guest:o.guest,status:o.instant?'prepaid':'requested',history:[]};
     if(o.instant){ b.history.push({s:'confirmed',at:stamp(),note:'Мгновенное бронирование'}); }
     b.history.push({s:b.status,at:stamp(),note:o.instant?'Предоплата внесена ('+o.method+')':'Запрос отправлен хозяину'});
     var l=all(); l.unshift(b); save(l); return b;
@@ -30,6 +30,7 @@
   function setStatus(id,s,note){
     var l=all(), b=l.filter(function(x){return x.id===id;})[0]; if(!b) return null;
     if(NEXT[b.status].indexOf(s)===-1) return null;
+    if(s==='confirmed'&&window.StayraAvail&&StayraAvail.overlaps(b.listing,b.from,b.to)) return null;
     b.status=s; b.history.push({s:s,at:stamp(),note:note||''}); save(l); return b;
   }
   window.StayraBookings={STATUSES:STATUSES,BY:BY,NEXT:NEXT,all:all,get:get,create:create,setStatus:setStatus,REFUND_TBD:REFUND_TBD};

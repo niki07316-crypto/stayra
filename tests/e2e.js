@@ -2,14 +2,19 @@ const { chromium } = require('playwright-core');
 const path = require('path');
 const root = path.resolve(__dirname, '..');
 const url = f => 'file://' + root + '/' + f;
-const out = root + '/screenshots-review/';
+const out = process.env.STAYRA_SHOTS || root + '/screenshots-review/';
 const results = [];
 const ok = (n, c, extra) => { results.push((c ? 'PASS ' : 'FAIL ') + n + (extra ? ' — ' + extra : '')); };
 const num = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10);
 (async () => {
-  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ executablePath: process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':'/usr/bin/google-chrome', args: ['--no-sandbox'] });
   const errors = [];
-  const ctx = (w, h, mobile) => browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: mobile ? 2 : 1, isMobile: !!mobile });
+  const ctx = async (w, h, mobile) => {
+    const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: mobile ? 2 : 1, isMobile: !!mobile });
+    context.setDefaultTimeout(60000);
+    if(process.env.STAYRA_OFFLINE) await context.route('https://fonts.googleapis.com/**',r=>r.fulfill({contentType:'text/css',body:''}));
+    return context;
+  };
   const watch = (p, tag) => { p.on('pageerror', e => errors.push(tag + ' pageerror ' + e.message)); p.on('console', m => { if (m.type() === 'error') errors.push(tag + ' console ' + m.text()); }); p.on('dialog', d => d.accept()); };
 
   // ===== Путь бронирования: помощник, проходящий бронь, и скриншоты для обоих размеров =====
@@ -23,7 +28,7 @@ const num = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10);
     await p.check('#g-agree');
   }
 
-  for (const [vp, w, h, m] of [['desktop', 1280, 900, false], ['mobile', 390, 844, true]]) {
+  if (!process.env.STAYRA_NO_SHOTS) for (const [vp, w, h, m] of [['desktop', 1280, 900, false], ['mobile', 390, 844, true]]) {
     const c = await ctx(w, h, m); const p = await c.newPage(); watch(p, vp);
     for (const [name, f] of [['index', 'index.html'], ['search', 'search.html'], ['cities', 'cities.html'], ['cabinet-objects', 'cabinet.html#objects'], ['cabinet-bookings', 'cabinet.html#bookings'], ['cabinet-calendar', 'cabinet.html#calendar'], ['cabinet-messages', 'cabinet.html#messages'], ['cabinet-tariff', 'cabinet.html#tariff'], ['trips-upcoming', 'trips.html#upcoming'], ['trips-completed', 'trips.html#completed'], ['trips-cancelled', 'trips.html#cancelled'], ['listing-instant', L1], ['listing-hotel', L8], ['booking-checkout', 'booking.html?id=l1&from=2027-01-04&to=2027-01-08&guests=2']]) {
       await p.goto(url(f)); await p.waitForTimeout(500);

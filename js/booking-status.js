@@ -16,6 +16,7 @@
     else if(b.status==='completed') act+='<b>Поездка закончилась</b><div class="muted" style="font-size:14px">Отзыв можно оставить в разделе «Поездки».</div><a class="btn btn-sm" style="margin-top:10px" href="trips.html#completed">Перейти к отзыву</a>';
     else act+='<b>'+st.label+'</b><div class="muted" style="font-size:14px">'+esc(st.money)+'</div><a class="btn btn-sm" style="margin-top:10px" href="search.html?city='+encodeURIComponent(l.city)+'">Найти другое жильё</a>';
     if(B.NEXT[b.status].indexOf('cancelled_guest')>-1) act+='<div style="margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" id="a-cancel" type="button">Отменить бронь</button><span class="muted" style="font-size:13px;flex:1;min-width:200px">Вернём ли предоплату, зависит от правил отмены. Условия возврата уточняются.</span></div>';
+    if(b.status==='requested') act+='<a id="host-request" class="btn btn-ghost btn-sm" style="margin-top:12px" href="cabinet.html?request='+encodeURIComponent(id)+'#requests">Демо · Ответить как хозяин →</a>';
     $('st-actions').innerHTML=act;
     // timeline
     $('st-timeline').innerHTML=b.history.map(function(h,i){
@@ -37,5 +38,7 @@
     if(e.target.id==='a-pay'){ B.setStatus(id,'prepaid','Предоплата внесена'); render(); return; }
     if(e.target.id==='a-cancel'){ if(confirm('Отменить бронь? Условия возврата предоплаты уточняются.')){ B.setStatus(id,'cancelled_guest','Гость отменил бронь'); render(); } }
   });
+  window.addEventListener('storage',function(e){if(e.key==='stayra.bookings'||e.key===null) render();});
+  window.addEventListener('pageshow',function(e){if(e.persisted) render();});
   render();
 })();
