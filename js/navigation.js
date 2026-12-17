@@ -9,7 +9,7 @@
   const active=({listing:'search',booking:'search','booking-status':'trips'})[current]||current;
   const link=([key,icon,title],small=false)=>`<a href="${key}.html" ${active===key?'aria-current="page"':''}><i data-lucide="${icon}"></i>${small?({search:'Поиск',trips:'Поездки',cabinet:'Кабинет'})[key]||title:title}</a>`;
   header.innerHTML=`<div class="nav-inner">
-    <a class="brand-home" href="index.html" aria-label="Простория — на главную"><img class="prostoria-mark" width="36" height="36" src="img/prostoria.svg" alt="">простория</a>
+    <a class="brand-home" href="index.html" aria-label="Простория — на главную"><svg aria-hidden="true" class="prostoria-mark" width="36" height="36" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#ff395e"><path d="M6 57V19Q6 6 19 6H58V57H45V18H25L37 24V53L19 61V18Q18 19 18 23V57Z"/></svg>простория</a>
     <nav aria-label="Основная навигация">${pages.slice(1).map(p=>link(p)).join('')}</nav>
     <a class="fav-link" href="search.html?favs=1" aria-label="Избранное"><i data-lucide="heart"></i><span id="global-fav-badge" class="hidden"></span></a>
     <a class="let-link" href="cabinet.html#add"><i data-lucide="plus"></i>Сдать жильё</a>

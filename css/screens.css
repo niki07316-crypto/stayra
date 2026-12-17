@@ -6,7 +6,7 @@ body{background:#f7f8fb}
 #site-nav a,#mobile-nav a{color:inherit;text-decoration:none}
 #site-nav .brand-home{font-weight:800;font-size:26px;letter-spacing:-1px;gap:0;margin-right:8px}
 .brand-home span{color:#ff4669}
-#site-nav .brand-home svg{background:#ff325b;color:white;padding:7px;width:36px;height:36px;border-radius:11px;margin-right:9px}
+#site-nav .brand-home svg:not(.prostoria-mark){background:#ff325b;color:white;padding:7px;width:36px;height:36px;border-radius:11px;margin-right:9px}
 #site-nav svg{width:18px;height:18px;flex-shrink:0}
 #site-nav nav{margin-right:auto;gap:3px}
 #site-nav nav a{padding:10px 12px;border-radius:11px}
