@@ -1,5 +1,26 @@
 /* Stayra — общие данные и помощники (без сборки, vanilla JS) */
 (function(){
+  // GitHub Pages обслуживает короткие пути. Файловые ссылки оставляем для локального запуска.
+  if(location.hostname === 'stayra.ru'){
+    function cleanPath(path){
+      return path.replace(/^\/index\.html$/, '/')
+        .replace(/^\/(search|cities|trips|cabinet|booking|booking-status|listing)\.html$/, '/$1');
+    }
+    var path = cleanPath(location.pathname);
+    if(path !== location.pathname){
+      history.replaceState(history.state, '', path + location.search + location.hash);
+    }
+    function cleanLink(link){
+      if(!link || link.origin !== location.origin) return;
+      var next = cleanPath(link.pathname);
+      if(next !== link.pathname) link.pathname = next;
+    }
+    document.addEventListener('DOMContentLoaded', function(){
+      document.querySelectorAll('a[href]').forEach(cleanLink);
+    });
+    // Карточки поиска и брони могут появиться после загрузки страницы.
+    document.addEventListener('pointerdown', function(e){ cleanLink(e.target.closest('a[href]')); }, true);
+  }
   var TARIFFS = {
     start:{key:'start',name:'Старт',rate:0.10,pct:10,cond:'1 объект'},
     home:{key:'home',name:'Дом',rate:0.08,pct:8,cond:'от 3 объектов или статус «Проверено»'},

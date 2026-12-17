@@ -679,12 +679,13 @@
       }
 
       var params = new URLSearchParams(window.location.search);
+      var defaults = {from:'2027-01-04', to:'2027-01-08', guests:2};
       var state = {
         type: params.get('type') || 'all',
         q: params.get('city') || params.get('q') || '',
-        from: params.get('from') || '2027-01-04',
-        to: params.get('to') || '2027-01-08',
-        guests: parseInt(params.get('guests') || '2', 10) || 2,
+        from: params.get('from') || defaults.from,
+        to: params.get('to') || defaults.to,
+        guests: parseInt(params.get('guests'), 10) || defaults.guests,
         instant: params.get('instant') === '1',
         verified: params.get('verified') === '1',
         favs: params.get('favs') === '1',
@@ -809,11 +810,15 @@
         var sp = new URLSearchParams();
         if(state.q) sp.set('city', state.q);
         if(state.type !== 'all') sp.set('type', state.type);
-        sp.set('from', state.from);
-        sp.set('to', state.to);
-        sp.set('guests', String(state.guests));
+        if(state.from !== defaults.from || state.to !== defaults.to){
+          sp.set('from', state.from);
+          sp.set('to', state.to);
+        }
+        if(state.guests !== defaults.guests) sp.set('guests', String(state.guests));
+        if(state.instant) sp.set('instant', '1');
+        if(state.verified) sp.set('verified', '1');
         if(state.favs) sp.set('favs', '1');
-        try { history.replaceState(null, '', window.location.pathname + '?' + sp.toString()); } catch(e){}
+        try { history.replaceState(null, '', location.pathname + (sp.size ? '?' + sp.toString() : '') + location.hash); } catch(e){}
 
         var grid = document.getElementById('demo-grid');
         if(!list.length){

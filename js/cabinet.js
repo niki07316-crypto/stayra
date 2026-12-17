@@ -60,7 +60,7 @@
   var listing=target&&StayraData.byId(target.listing);
   if(listing&&location.hash==='#requests'){
     $name.value=listing.host; $only.checked=true;
-    history.replaceState(null,'','cabinet.html#requests');
+    history.replaceState(null,'',location.pathname+'#requests');
     persist();
   }
   function initials(n){ return n.split(/\s+/).map(function(w){return w[0]||'';}).slice(0,2).join('').toUpperCase(); }
