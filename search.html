@@ -245,6 +245,7 @@
 <link rel="stylesheet" href="css/screens.css">
 <link rel="icon" type="image/svg+xml" href="img/prostoria.svg?v=2">
 <link rel="stylesheet" href="css/brand.css?v=2">
+<link rel="stylesheet" href="css/search-options.css">
 </head>
 <body class="screen-search">
 
@@ -327,7 +328,7 @@
           </button>
 
           <button type="button" id="open-adv-filters" aria-expanded="false" aria-controls="adv-drawer" class="px-3.5 py-2 rounded-full border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-800 flex items-center gap-1.5 transition-all">
-            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Цена и опции
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Все фильтры<span id="criteria-count"></span>
           </button>
         </div>
       </div>
@@ -339,7 +340,7 @@
     <!-- Summary & Controls Row -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
       <div>
-        <h1 id="results-heading" class="font-display font-extrabold text-xl sm:text-2xl text-slate-900">Поиск жилья по России</h1>
+        <h1 id="results-heading" aria-live="polite" class="font-display font-extrabold text-xl sm:text-2xl text-slate-900">Поиск жилья по России</h1>
         <p id="results-sub" class="text-xs sm:text-sm text-slate-500 mt-0.5">Предоплата равна комиссии тарифа хозяина (7–10%), сервисный сбор с гостя 0 ₽</p>
       </div>
 
@@ -349,6 +350,7 @@
           <span>За весь срок</span>
         </label>
 
+        <button type="button" id="share-query" aria-live="polite"><i data-lucide="link"></i><span>Поделиться поиском</span></button>
         <select id="s-sort" aria-label="Сортировка" class="px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-800 shadow-sm focus:outline-none focus:border-brand-500">
           <option value="popular">По популярности</option>
           <option value="price_asc">Сначала дешевле</option>
@@ -364,12 +366,17 @@
       </div>
     </div>
 
+    <div id="selected-options" aria-label="Применённые фильтры"></div>
     <!-- Advanced Price Drawer -->
     <div id="adv-drawer" class="hidden mb-6 p-5 bg-white rounded-3xl border border-slate-200 shadow-card animate-fade-up">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+      <div class="criteria">
+        <label>Бюджет на всю поездку, ₽
+          <input id="trip-budget" inputmode="numeric" placeholder="Без ограничения" maxlength="9" aria-describedby="budget-note">
+          <small id="budget-note"></small>
+        </label>
         <div>
           <div class="flex justify-between text-xs font-bold text-slate-700 mb-2">
-            <span>Макс. цена за ночь</span>
+            <label for="s-max-price">Цена за ночь до</label>
             <span id="max-price-val" class="text-brand-600">25 000 ₽+</span>
           </div>
           <input id="s-max-price" type="range" min="1500" max="25000" step="500" value="25000" class="w-full accent-brand-500 cursor-pointer">
@@ -385,10 +392,12 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-2">
+        <fieldset class="wide"><legend>Удобства</legend><div class="option-row" id="amenities"></div></fieldset>
+        <fieldset><legend>Оценка гостей</legend><div class="option-row" id="ratings"></div></fieldset>
+      </div>
+      <div class="filter-footer">
           <button type="button" id="reset-all-btn" class="px-4 py-2 rounded-full border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">Сбросить всё</button>
-          <button type="button" id="close-adv-btn" class="px-5 py-2 rounded-full bg-brand-500 text-white text-xs font-bold">Готово</button>
-        </div>
+          <button type="button" id="close-adv-btn" class="px-5 py-2 rounded-full bg-brand-500 text-white text-xs font-bold">Показать варианты</button>
       </div>
     </div>
 
@@ -550,6 +559,9 @@
         pets: params.get('pets') === '1',
         favs: params.get('favs') === '1',
         maxPrice: Number(maxControl.value),
+        budget: /^[1-9][0-9]{0,8}$/.test(params.get('budget')) ? Number(params.get('budget')) : 0,
+        amen: Object.keys(D.AMEN).filter(key => (params.get('amen') || '').split(',').includes(key)),
+        rating: [4,4.5,4.8].includes(Number(params.get('rating'))) ? Number(params.get('rating')) : 0,
         maxPct: [7,8].includes(Number(params.get('fee')))?Number(params.get('fee')):10,
         sort: sortControl.value||'popular',
         showTotal: params.get('total')==='1',
@@ -575,17 +587,93 @@
       checkDates();
       state.from=elFrom.value;state.to=elTo.value;
       elFrom.addEventListener('change',checkDates);
+      const budgetField=document.getElementById('trip-budget');
+      const selectedOptions=document.getElementById('selected-options');
+      const optionButtons=[];
+      function updateOptions(){
+        syncOptions();
+        render();
+      }
+      function addOption(group,text,selected,change){
+        const button=document.createElement('button');
+        button.type='button';
+        button.textContent=text;
+        button.onclick=()=>{change();updateOptions();};
+        document.getElementById(group).append(button);
+        optionButtons.push(()=>button.setAttribute('aria-pressed',String(selected())));
+      }
+      for(const [key,name] of Object.entries(D.AMEN)){
+        addOption('amenities',name,()=>state.amen.includes(key),()=>{
+          state.amen=state.amen.includes(key)?state.amen.filter(k=>k!==key):state.amen.concat(key);
+        });
+      }
+      for(const rating of [0,4,4.5,4.8]){
+        addOption('ratings',rating?'от '+rating.toLocaleString('ru-RU'):'Любая',
+          ()=>state.rating===rating,()=>{state.rating=rating;});
+      }
+      budgetField.oninput=()=>{
+        const value=budgetField.value.replace(/[^0-9]/g,'').replace(/^0+/,'');
+        if(budgetField.value!==value)budgetField.value=value;
+        state.budget=Number(value);
+        if(state.budget)state.showTotal=true;
+        updateOptions();
+      };
+      function renderOptions(){
+        const chips=[];
+        function chip(text,clear){
+          const button=document.createElement('button');
+          button.type='button';
+          button.textContent=text;
+          button.setAttribute('aria-label','Убрать фильтр «'+text+'»');
+          button.onclick=()=>{
+            const index=chips.indexOf(button);
+            clear();
+            updateOptions();
+            (selectedOptions.children[index]||selectedOptions.lastElementChild||document.getElementById('open-adv-filters')).focus({preventScroll:true});
+          };
+          chips.push(button);
+        }
+        if(state.budget)chip('До '+S.money(state.budget)+' за поездку',()=>state.budget=0);
+        if(state.maxPrice<25000)chip('До '+S.money(state.maxPrice)+' за ночь',()=>state.maxPrice=25000);
+        if(state.maxPct<10)chip('Предоплата до '+state.maxPct+'%',()=>state.maxPct=10);
+        if(state.rating)chip('Оценка от '+state.rating.toLocaleString('ru-RU'),()=>state.rating=0);
+        state.amen.forEach(key=>chip(D.AMEN[key],()=>state.amen=state.amen.filter(k=>k!==key)));
+        selectedOptions.replaceChildren(...chips);
+        document.getElementById('criteria-count').textContent=chips.length?' · '+chips.length:'';
+        document.getElementById('open-adv-filters').setAttribute('aria-pressed',String(chips.length>0));
+      }
+      let shareTimer;
+      document.getElementById('share-query').onclick=async function(){
+        const link=new URL(location.href);
+        link.searchParams.set('from',state.from);
+        link.searchParams.set('to',state.to);
+        link.searchParams.set('guests',state.guests);
+        // Личное избранное хранится в браузере получателя.
+        if(state.favs){
+          link.searchParams.delete('favs');
+          if(!confirm('Избранное видно только вам. Скопировать поиск без фильтра избранного?'))return;
+        }
+        try{
+          await navigator.clipboard.writeText(link.href);
+          const label=this.querySelector('span');
+          label.textContent='Ссылка скопирована';
+          clearTimeout(shareTimer);
+          shareTimer=setTimeout(()=>label.textContent='Поделиться поиском',2400);
+        }catch{window.prompt('Скопируйте ссылку на поиск',link.href);}
+      };
       function syncOptions(){
         sortControl.value=state.sort;
         document.getElementById('toggle-total-price').checked=state.showTotal;
         maxControl.value=state.maxPrice;
-        document.getElementById('max-price-val').textContent=state.maxPrice===25000?'25 000 ₽+':S.money(state.maxPrice);
+        document.getElementById('max-price-val').textContent=state.maxPrice===25000?'Без лимита':S.money(state.maxPrice);
         document.querySelectorAll('.pct-pill').forEach(function(b){
           var on=Number(b.dataset.maxpct)===state.maxPct;
           b.setAttribute('aria-pressed',String(on));
           b.className='pct-pill px-3 py-1.5 rounded-full text-xs font-semibold '+(on?'bg-slate-900 text-white':'bg-slate-100 text-slate-700 hover:bg-slate-200');
         });
-        document.getElementById('open-adv-filters').setAttribute('aria-pressed',String(state.maxPrice<25000||state.maxPct<10));
+        if(Number(budgetField.value)!==state.budget)budgetField.value=state.budget||'';
+        optionButtons.forEach(sync=>sync());
+        renderOptions();
       }
       syncOptions();
 
@@ -687,10 +775,15 @@
           if(state.verified && !l.verified) return false;
           if(state.favs && favSet.indexOf(String(l.id)) === -1) return false;
           if(state.maxPrice < 25000 && p > state.maxPrice) return false;
+          if(state.budget && p*nightsCount>state.budget) return false;
+          if(state.rating && !(l.rating>=state.rating)) return false;
+          if(!state.amen.every(key=>l.amen.includes(key))) return false;
           if(t.pct > state.maxPct) return false;
           return true;
         });
 
+        document.getElementById('budget-note').textContent='За '+S.count(nightsCount,['ночь','ночи','ночей'])+' для всей группы';
+        document.getElementById('close-adv-btn').textContent=list.length?'Показать '+S.count(list.length,['вариант','варианта','вариантов']):'Нет вариантов';
         list.sort(function(a, b){
           if(state.sort === 'price_asc') return basePrice(a) - basePrice(b);
           if(state.sort === 'price_desc') return basePrice(b) - basePrice(a);
@@ -722,6 +815,9 @@
         if(state.sort!=='popular')sp.set('sort',state.sort);
         if(state.showTotal)sp.set('total','1');
         if(state.maxPrice<25000)sp.set('price',state.maxPrice);
+        if(state.budget)sp.set('budget',state.budget);
+        if(state.rating)sp.set('rating',state.rating);
+        if(state.amen.length)sp.set('amen',state.amen.join(','));
         if(state.maxPct<10)sp.set('fee',state.maxPct);
         if(state.showMap!==(window.innerWidth>=1024))sp.set('map',state.showMap?'1':'0');
         try { history.replaceState(null, '', location.pathname + (sp.size ? '?' + sp.toString() : '') + location.hash); } catch(e){}
@@ -729,6 +825,9 @@
         var grid = document.getElementById('demo-grid');
         if(!list.length){
           grid.innerHTML = '<div class="card empty col-span-full"><div class="ico">🔍</div><h3>Подходящих объектов не найдено</h3><p>Попробуйте сбросить фильтры, выбрать другой тип жилья или расширить диапазон цены.</p><button class="btn mt-2" type="button" id="demo-reset">Сбросить все фильтры</button></div>';
+          if(selectedOptions.childElementCount){
+            grid.querySelector('#demo-reset').insertAdjacentHTML('beforebegin','<button class="btn mt-2" type="button" id="relax-options">Убрать дополнительные фильтры</button> ');
+          }
         } else {
           grid.innerHTML = list.map(function(l){
             var p = basePrice(l);
@@ -744,7 +843,7 @@
             return '<article data-card-id="'+S.esc(l.id)+'" class="group bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-card hover:shadow-card-hover transition-all duration-300 flex flex-col relative">' +
               '<div class="relative aspect-[16/10] overflow-hidden bg-slate-100">' +
                 '<a href="'+href+'" class="block w-full h-full">' +
-                  '<img src="'+S.esc(l.img || '')+'" alt="'+S.esc(l.title)+'" onerror="this.src=\'https://placehold.co/640x400/e2e8f0/475569?text=Stayra\'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">' +
+                  '<img src="'+S.esc(l.img || '')+'" alt="'+S.esc(l.title)+'" onerror="this.onerror=null;this.src=\'img/peak.jpg\'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">' +
                 '</a>' +
                 '<div class="absolute top-3 left-3 flex flex-wrap gap-1.5 pointer-events-none max-w-[80%]">' +
                   '<span class="px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-sm text-slate-900 text-[11px] font-bold shadow-sm">'+S.esc(typeLabel)+'</span>' +
@@ -799,12 +898,12 @@
               var mk = L.marker(c, { icon: icon });
               mk.bindPopup(
                 '<a href="'+href+'" style="display:block;text-decoration:none;color:#0F172A">' +
-                  '<img src="'+S.esc(l.img||'')+'" style="width:100%;height:130px;object-fit:cover" onerror="this.src=\'https://placehold.co/400x240/e2e8f0/475569?text=Stayra\'">' +
+                  '<img src="'+S.esc(l.img||'')+'" style="width:100%;height:130px;object-fit:cover" onerror="this.onerror=null;this.src=\'img/peak.jpg\'">' +
                   '<div style="padding:12px 14px">' +
                     '<div style="font-size:11px;font-weight:700;color:#FF385C;text-transform:uppercase">'+S.esc(l.city)+'</div>' +
                     '<div style="font-weight:800;font-size:14px;line-height:1.3;margin-top:2px">'+S.esc(l.title)+'</div>' +
                     '<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center">' +
-                      '<b style="font-size:15px">'+S.money(p)+' / ночь</b>' +
+                      '<b style="font-size:15px">'+S.money(val)+(state.showTotal?' за '+S.count(nightsCount,['ночь','ночи','ночей']):' / ночь')+'</b>' +
                       '<span style="font-size:12px;font-weight:700;color:#E31C5F">Бронь →</span>' +
                     '</div>' +
                   '</div>' +
@@ -877,12 +976,19 @@
       document.getElementById('open-adv-filters').addEventListener('click', function(){
         var closed=advDrawer.classList.toggle('hidden');
         this.setAttribute('aria-expanded',String(!closed));
-        if(!closed && innerWidth<768)advDrawer.scrollIntoView({block:'nearest'});
+        if(!closed){
+          budgetField.focus({preventScroll:true});
+          advDrawer.scrollIntoView({block:innerWidth<768?'start':'nearest'});
+        }
       });
       document.getElementById('close-adv-btn').addEventListener('click', function(){
         advDrawer.classList.add('hidden');
         document.getElementById('open-adv-filters').setAttribute('aria-expanded','false');
-        document.getElementById('open-adv-filters').focus();
+        document.getElementById('open-adv-filters').focus({preventScroll:true});
+        document.getElementById('results-heading').scrollIntoView({block:'center'});
+      });
+      advDrawer.addEventListener('keydown',e=>{
+        if(e.key==='Escape')document.getElementById('close-adv-btn').click();
       });
       document.getElementById('s-max-price').addEventListener('input', function(e){
         state.maxPrice = parseInt(e.target.value, 10);
@@ -899,7 +1005,7 @@
 
       function resetAll(){
         state.type = 'all'; state.q = ''; state.instant = false; state.verified = false; state.favs = false; state.pets = false;
-        state.maxPrice = 25000; state.maxPct = 10;
+        state.maxPrice = 25000; state.maxPct = 10; state.budget=0; state.amen=[]; state.rating=0;
         elCity.value = '';
         state.sort='popular'; state.showTotal=false; syncOptions();
         drawChips(); syncQuickButtons(); render();
@@ -909,6 +1015,12 @@
       var demoGrid = document.getElementById('demo-grid');
       demoGrid.addEventListener('click', function(e){
         if(e.target.closest('#demo-reset')){ resetAll(); return; }
+        if(e.target.closest('#relax-options')){
+          state.budget=0;state.rating=0;state.amen=[];state.maxPrice=25000;state.maxPct=10;
+          updateOptions();
+          document.getElementById('open-adv-filters').focus();
+          return;
+        }
         var favBtn = e.target.closest('[data-fav-btn]');
         if(favBtn){
           e.preventDefault(); e.stopPropagation();
