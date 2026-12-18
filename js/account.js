@@ -28,7 +28,7 @@
     panel.innerHTML=`<h1>Мой профиль</h1><p id="login"></p>
       ${form('save','<label>Псевдоним<input name="nickname" required maxlength="40"></label>'+mode,'Сохранить профиль')}
       <h2>Личный кабинет</h2>
-      <p><a href="hub.html#messages">Сообщения</a> · <a href="hub.html#notices">Уведомления</a></p>
+      <p><a href="hub.html#stays">Заявки на бронирование →</a></p><p><a href="hub.html#messages">Сообщения</a> · <a href="hub.html#notices">Уведомления</a></p>
       <p><a href="hub.html#manage">Мои объекты и календари →</a></p><p><a href="hub.html">Жильё хозяев →</a></p>
       <a href="trips.html">Демо-поездки</a>
       <details><summary>Изменить пароль</summary>

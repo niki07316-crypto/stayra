@@ -90,3 +90,17 @@ button{border:none;background:none;padding:0}
 .days .taken{color:#8e3449;background:#fce7eb;text-decoration:line-through}
 .days .picked{background:#151823;color:white}
 .days button:disabled{opacity:.68}
+.gallery{position:relative;margin:0 0 18px}
+.gallery img,.thumbs img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:16px;background:#eef1f6}
+.gallery .line{position:absolute;bottom:10px;right:10px;border-radius:32px;background:#101624ce;color:white;gap:4px;font-size:13px}
+.gallery .line button{background:transparent;color:white;font-size:23px;padding:4px 14px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px;margin-bottom:16px}
+.thumbs form{min-width:0}
+.thumbs button{font-size:12px;padding:8px}
+.offer{margin:18px 0;padding:16px;background:#f6f7fa;border-radius:16px}
+.offer>strong{font-size:20px;display:block}
+.offer p,.bill{font-size:13px}
+.bill{margin-bottom:16px}
+.hub .list-price{font-size:16px}
+.hub .pricing .line{font-size:13px}
+@media(max-width:720px){#sections a:last-child:nth-child(odd){grid-column:1/-1}}

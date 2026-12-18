@@ -1,6 +1,6 @@
 (()=>{
 const $=s=>document.querySelector(s), e=Stayra.esc, box=$('#space'), note=$('#feedback'), api='https://api.stayra.ru/';
-const names={catalog:'Жильё хозяев',messages:'Сообщения',notices:'Уведомления',manage:'Мои объекты',review:'Модерация',claim:'Доступ модератора'};
+const names={catalog:'Жильё хозяев',stays:'Заявки',messages:'Сообщения',notices:'Уведомления',manage:'Мои объекты',review:'Модерация',claim:'Доступ модератора'};
 const statuses={draft:'Черновик',pending:'На проверке',returned:'На доработке',live:'Опубликовано',archived:'В архиве'};
 let page,thread,epoch=0,busy=false,homes=[],last=0;
 function tell(msg='',error=false){note.className=error?'error':'';note.textContent=msg;if(error)note.scrollIntoView({block:'nearest'})}
@@ -17,7 +17,7 @@ function failure(err){
 }
 const badge=n=>+n?'<span class="counter">'+Number(n)+'</span>':'';
 function tabs(w){
- const counts={messages:w.threads?.reduce((s,t)=>s+Number(t.unread),0),notices:w.unread,review:w.queue?.filter(h=>h.status==='pending').length};
+ const counts={stays:w.stays?.filter(r=>+r.owner&&r.state==='pending').length,messages:w.threads?.reduce((s,t)=>s+Number(t.unread),0),notices:w.unread,review:w.queue?.filter(h=>h.status==='pending').length};
  $('#sections').innerHTML=Object.keys(names).filter(k=>k!=='claim'&&(k!=='review'||w.moderator)).map(k=>`<a href="#${k}" ${k===page?'aria-current="page"':''}>${names[k]} ${badge(counts[k])}</a>`).join('')
 }
 const date=t=>new Date(t*1000).toLocaleString('ru',{dateStyle:'short',timeStyle:'short'});
@@ -26,17 +26,101 @@ const form=(action,h,fields,label,primary=false)=>`<form data-action="${action}"
 const field=(label,key,value='',type='text',opts='required')=>`<label>${label}<input type="${type}" name="${key}" value="${e(value??'')}" ${opts}></label>`;
 const area=(label,key,n,value='')=>`<label>${label}<textarea name="${key}" maxlength="${n}" required>${e(value??'')}</textarea></label>`;
 const range=(opts='required')=>'<div class="fields">'+field('Заезд','start','','date',opts)+field('Выезд','finish','','date',opts)+'</div>';
+const hidden=(k,v)=>'<input type="hidden" name="'+k+'" value="'+e(v)+'">';
+const shortDate=d=>new Date(d+'T00:00:00Z').toLocaleDateString('ru',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const states={pending:'Ждёт ответа',approved:'Подтверждена',cancelled:'Отменена',declined:'Отклонена',expired:'Срок истёк',changed:'Объявление изменилось'};
+const quotes=new Map();
+function breakdown(q){
+ return '<details class="bill"><summary>Стоимость по ночам</summary>'+Object.entries(q).map(([d,n])=>'<div class="rule line">'+shortDate(d)+'<strong>'+money(n)+'</strong></div>').join('')+'</details>'
+}
+function offer(h,start,finish,people,n){
+ if(!n)return '<p>Для заявки выберите даты и гостей в поиске.</p>';
+ if(n>90)return '<p>Заявка доступна на срок до 90 ночей.</p>';
+ const quote={};let total=0;
+ for(let i=0;i<n;i++){
+  const d=new Date(Date.parse(start)+86400000*i).toISOString().slice(0,10);
+  total+=quote[d]=Number(h.rates?.[d]??h.price)
+ }
+ quotes.set(+h.id,{quote,total:String(total),start,finish,people:String(people)});
+ return `<div class="offer"><strong>Итого за ${n} ноч. — ${money(total)}</strong><small>${shortDate(start)} — ${shortDate(finish)} · гостей — ${+people}</small>
+ ${breakdown(quote)}<p>Без оплаты. Бронь появится после подтверждения хозяином. Ответ в течение 24 часов или до конца дня заезда по Москве, если он наступит раньше.</p>
+ ${form('reserve',h,'','Отправить заявку',true)}</div>`
+}
+function reservations(w){
+ const stays=w.stays||[];
+ box.innerHTML='<div class="grid-hub">'+(stays.map(r=>{
+  const owner=+r.owner,pending=r.state==='pending';
+  const act=(state,label)=>form('decision',{id:r.home},hidden('stay',r.id)+hidden('state',state),label,state==='approved');
+  return `<article class="panel"><small class="tag ${r.state==='approved'?'live':''}">${states[r.state]}</small>
+  <small>${owner?'Входящая':'Моя заявка'} №${+r.id}</small><h2>${e(r.title)}</h2>
+  <p>${shortDate(r.start)} — ${shortDate(r.finish)} · гости — ${+r.people}</p>
+  <strong class="list-price">${money(r.total)}</strong>${breakdown(JSON.parse(r.quote))}
+  ${pending?'<p>Срок ответа до '+date(r.expires)+' по вашему времени</p>':''}
+  <div class="line">${pending&&owner?act('approved','Подтвердить')+act('declined','Отклонить'):pending||r.state==='approved'&&r.start>=Stayra.TODAY?act('cancelled','Отменить'):''}
+  <a class="textlink" href="#messages/${+r.thread}">Переписка →</a></div></article>`
+ }).join('')||'<section class="panel"><h2>Пока нет заявок</h2><p>Здесь появятся ваши поездки и запросы гостей.</p><a class="textlink" href="#catalog">Подобрать жильё →</a></section>')+'</div>'
+}
+function pricing(h){
+ const rates=Object.entries(h.rates||{}),groups=[];
+ for(const [d,n] of rates){
+  const prev=groups.at(-1),end=new Date(Date.parse(d)+86400000).toISOString().slice(0,10);
+  if(prev&&prev.end===d&&prev.n===n)prev.end=end;
+  else groups.push({d,end,n})
+ }
+ return `<details class="pricing"><summary>Цены по датам · ${rates.length}</summary><p>Базовая цена — ${money(h.price)}. Выезд не оплачивается. Отправленные заявки сохраняют прежнюю сумму.</p>
+ ${groups.map(g=>'<div class="rule line">'+shortDate(g.d)+' → '+shortDate(g.end)+'<strong>'+money(g.n)+'</strong>'+form('resetRate',h,hidden('start',g.d)+hidden('finish',g.end),'Сбросить')+'</div>').join('')}
+ ${form('rate',h,range('required min="'+Stayra.TODAY+'"')+field('Цена за ночь, ₽','price',h.price,'number','required min="1" max="9999999"'),'Применить цену',true)}</details>`
+}
+async function encodePhoto(file){
+ if(!file?.size||file.size>15000000||!['image/jpeg','image/webp','image/png'].includes(file.type))throw Error('Выберите JPEG, WebP или PNG до 15 МБ');
+ const image=await createImageBitmap(file).catch(()=>{throw Error('Не удалось прочитать изображение')});
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ for(const edge of [1500,1200,900,640]){
+  const scale=Math.min(1,edge/Math.max(image.width,image.height));
+  canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
+  ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
+  const jpeg=canvas.toDataURL('image/jpeg',.84).split(',')[1];
+  if(jpeg&&jpeg.length<465000){image.close();return jpeg}
+ }
+ image.close();throw Error('Выберите фотографию меньшего размера')
+}
+function gallery(h){
+ if(!h.photos?.length)return '';
+ return `<div class="gallery" data-ids="${h.photos.map(Number).join(',')}"><img alt="${e(h.title)}" data-photo="${+h.photos[0]}">${h.photos.length>1?'<div class="line"><button type="button" data-step="-1" aria-label="Предыдущее фото">‹</button><span>1 / '+h.photos.length+'</span><button type="button" data-step="1" aria-label="Следующее фото">›</button></div>':''}</div>`
+}
+const photoLoader=new IntersectionObserver(entries=>{
+ for(const x of entries)if(x.isIntersecting){photoLoader.unobserve(x.target);loadImage(x.target)}
+});
+async function loadImage(img){
+ const photo=img.dataset.photo;
+ img.removeAttribute('src');
+ try{
+  const result=await call('photo',{photo});
+  if(img.dataset.photo===photo)img.src='data:image/jpeg;base64,'+result.jpeg
+ }catch{img.alt='Фотография недоступна'}
+}
+new MutationObserver(records=>{
+ for(const record of records)for(const el of record.addedNodes)if(el.nodeType===1){
+  for(const image of el.querySelectorAll('img[data-photo]'))photoLoader.observe(image)
+ }
+}).observe(box,{childList:true,subtree:true});
+function uploads(h){
+ const photos=h.photos||[];
+ return `<details class="uploads"><summary>Фотографии · ${photos.length} из 8</summary><p>Первая фотография будет обложкой. При изменении фото объект вернётся в черновики для повторной проверки.</p>
+ <div class="thumbs">${photos.map((id,i)=>form('erase',h,hidden('photo',id)+'<img alt="Фото '+(i+1)+'" data-photo="'+Number(id)+'">','Удалить №'+(i+1))).join('')}</div>
+ ${photos.length<8?form('upload',h,'<label>JPEG, PNG или WebP до 15 МБ<input type="file" name="file" accept="image/jpeg,image/png,image/webp" required></label>','Добавить фото',true):''}</details>`
+}
 function info(h){
- return `<small>${e(h.city)} · ${e(h.kind||'Жильё')} · мест — ${Number(h.capacity)||'—'}</small><h2>${e(h.title)}</h2><p class="copy">${e(h.description||'')}</p><strong class="list-price">${money(h.price)} за ночь</strong>`
+ return `${gallery(h)}<small>${e(h.city)} · ${e(h.kind||'Жильё')} · мест — ${Number(h.capacity)||'—'}</small><h2>${e(h.title)}</h2><p class="copy">${e(h.description||'')}</p><strong class="list-price">${money(h.price)} за ночь по базовой цене</strong>`
 }
 function results({city='',capacity=1,start,finish}={}){
  if((start||finish)&&(!start||!finish||start>=finish))throw Error('Выберите заезд и более поздний выезд');
  const nights=(Date.parse(finish)-Date.parse(start))/86400000;
- $('#results').innerHTML=homes.filter(h=>h.city.toLowerCase().includes(city.trim().toLowerCase())&&h.capacity>=+capacity&&(!start||!h.periods.some(p=>start<p.finish&&finish>p.start))).map(h=>`<article class="panel">${info(h)}${nights?`<p>Итого за ${nights} ноч. — ${money(h.price*nights)}</p>`:''}<details><summary>Посмотреть календарь</summary>${monthWidget(h)}</details><details><summary>Написать хозяину</summary>${form('send',h,area('Сообщение','text',1000,start?`Здравствуйте! Можно остановиться с ${start} по ${finish}? Гостей — ${capacity}.`:''),'Отправить',true)}</details></article>`).join('')||
+ $('#results').innerHTML=homes.filter(h=>h.city.toLowerCase().includes(city.trim().toLowerCase())&&h.capacity>=+capacity&&(!start||!h.periods.some(p=>start<p.finish&&finish>p.start))).map(h=>`<article class="panel">${info(h)}${offer(h,start,finish,capacity,nights)}<details><summary>Посмотреть календарь</summary>${monthWidget(h)}</details><details><summary>Написать хозяину</summary>${form('send',h,area('Сообщение','text',1000,start?`Здравствуйте! Можно остановиться с ${start} по ${finish}? Гостей — ${capacity}.`:''),'Отправить',true)}</details></article>`).join('')||
  '<article class="panel"><h2>'+(homes.length?'Нет подходящих вариантов':'Пока нет опубликованных объектов')+'</h2><p>Здесь появится жильё после модерации.</p><a class="textlink" href="search.html">Посмотреть демо-каталог →</a></article>'
 }
 function catalog(){
- box.innerHTML='<section class="panel">'+form('filter',null,'<div class="fields">'+field('Город','city','','text','placeholder="Вся Россия"')+field('Гости','capacity',1,'number','required min="1" max="50"')+'</div>'+range('min="'+Stayra.TODAY+'"'),'Найти жильё',true)+'</section><p>Даты уточняйте в переписке. Сообщение не создаёт бронь. Не переводите предоплату напрямую.</p><div class="grid-hub" id="results"></div>';results()
+ box.innerHTML='<section class="panel">'+form('filter',null,'<div class="fields">'+field('Город','city','','text','placeholder="Вся Россия"')+field('Гости','capacity',1,'number','required min="1" max="50"')+'</div>'+range('min="'+Stayra.TODAY+'"'),'Найти жильё',true)+'</section><p>Выберите даты для расчёта стоимости и отправки заявки. Не переводите предоплату напрямую.</p><div class="grid-hub" id="results"></div>';results()
 }
 function editor(h={}){
  return form('edit',h,field('Название','title',h.title,'text','required maxlength="100"')+'<div class="fields">'+field('Город','city',h.city,'text','required maxlength="60"')+'<label>Тип жилья<select name="kind">'+['Квартира','Дом','Комната','Отель'].map(k=>'<option '+(h.kind===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label>'+field('Цена за ночь, ₽','price',h.price,'number','required min="1" max="9999999"')+field('Гостей до','capacity',h.capacity||2,'number','required min="1" max="50"')+'</div>'+area('Описание без контактов и точного адреса','description',1200,h.description),'Сохранить черновик',true)
@@ -92,7 +176,7 @@ function selectDay(el,b){
 }
 function calendar(h){
  const periods=h.periods||[];
- return `<details><summary>Календарь · ${periods.length}</summary>${monthWidget(h,true)}<p>Выезд не входит в занятые даты.</p>${periods.map(p=>`<div class="rule line">${e(p.start)} → ${e(p.finish)} ${p.source==='ics'?'iCal':form('unblock',h,`<input type="hidden" name="start" value="${e(p.start)}"><input type="hidden" name="finish" value="${e(p.finish)}">`,'Открыть')}</div>`).join('')}
+ return `<details><summary>Календарь · ${periods.length}</summary>${monthWidget(h,true)}<p>Выезд не входит в занятые даты.</p>${periods.map(p=>`<div class="rule line">${e(p.start)} → ${e(p.finish)} ${p.source==='ics'?'iCal':p.source.startsWith('stay')?'Бронь №'+Number(p.source.slice(4)):form('unblock',h,`<input type="hidden" name="start" value="${e(p.start)}"><input type="hidden" name="finish" value="${e(p.finish)}">`,'Открыть')}</div>`).join('')}
  ${form('block',h,range(),'Закрыть даты')}
  <h3 class="rule">Синхронизация iCal</h3><p>Загрузите файл заново при изменениях. Только события на целые дни, без повторов. Ручные блокировки сохранятся.</p>
  ${form('import',h,'<input aria-label="Календарь ICS" type="file" name="file" accept=".ics" required>','Обновить из файла')}
@@ -104,7 +188,7 @@ function card(h,review){
  const pending=h.status==='pending',live=h.status==='live';
  return `<article class="panel" id="home-${+h.id}"><small class="tag ${live?'live':''}">${statuses[h.status]||statuses.draft}</small>${info(h)}
  ${review?(pending?form('approve',h,'','Опубликовать',true):'')+form('return',h,area('Что исправить','reason',300),'Вернуть на доработку'):
- `<p>${e(h.reason||'')}</p><div class="line">${h.version&&!live&&!pending?form('submit',h,'','На проверку',true):''}${h.version&&h.status!=='archived'?form('archive',h,'','В архив'):''}</div><details><summary>Редактировать</summary><p>Сохранение снимает объект с публикации или проверки.</p>${editor(h)}</details>${calendar(h)}`}</article>`
+ `<p>${e(h.reason||'')}</p><div class="line">${h.version&&!live&&!pending?form('submit',h,'','На проверку',true):''}${h.version&&h.status!=='archived'?form('archive',h,'','В архив'):''}</div><details><summary>Редактировать</summary><p>Сохранение снимает объект с публикации или проверки.</p>${editor(h)}</details>${h.version?uploads(h)+pricing(h):""}${calendar(h)}`}</article>`
 }
 function manage(w){
  box.innerHTML=(w.mode==='host'?'<details class="panel" '+(!w.mine.length?'open':'')+'><summary>＋ Добавить жильё</summary>'+editor()+'</details>':'<section class="panel">Выберите роль хозяина и сохраните <a class="textlink" href="account.html">профиль →</a></section>')+'<div class="grid-hub">'+w.mine.map(h=>card(h,false)).join('')+'</div>'
@@ -160,7 +244,7 @@ async function render(message=''){
    const user=await call('me');
    if(key===epoch&&user.user){const state=await call('workspace');if(key===epoch)tabs(state)}
   }
-  if(page==='manage')manage(w);
+  if(page==='manage')manage(w);if(page==='stays')reservations(w);
   if(page==='claim')box.innerHTML=w.moderator?'<a href="#review">Перейти к модерации</a>':'<section class="panel">'+form('claim',null,field('Одноразовый код владельца','code','','password','required autocomplete="off"'),'Активировать')+'</section>';
   if(page==='review')box.innerHTML=w.moderator?'<div class="grid-hub">'+(w.queue.map(h=>card(h,true)).join('')||'<p>Очередь пуста</p>')+'</div>':'Доступ только для модератора';
   if(page==='notices')box.innerHTML='<div class="stack">'+notices(w)+'</div>';
@@ -174,6 +258,11 @@ async function render(message=''){
 box.onclick=async ev=>{
  const b=ev.target,key=epoch;
  try{
+  if(b.dataset.step){
+   const gallery=b.closest('.gallery'),img=gallery.querySelector('img'),ids=gallery.dataset.ids.split(',');
+   const i=(ids.indexOf(img.dataset.photo)+Number(b.dataset.step)+ids.length)%ids.length;
+   img.dataset.photo=ids[i];gallery.querySelector('span').textContent=(i+1)+' / '+ids.length;return loadImage(img)
+  }
   if(b.dataset.move){
    const el=b.closest('.month');drawMonth(el,+b.dataset.move);
    el.querySelector('[data-move="'+b.dataset.move+'"]').focus({preventScroll:true});return
@@ -192,6 +281,16 @@ box.onsubmit=async ev=>{
  try{
   if(action==='filter'){const fresh=await call('catalog');if(key===epoch){homes=fresh.homes;results(data)}return}
   let op=action;
+  if(op==='reserve'){
+   const terms=quotes.get(+home);
+   if(!terms||!confirm('Отправить заявку на '+money(terms.total)+' без оплаты?'))return;
+   Object.assign(data,terms)
+  }
+  if(op==='decision'&&!confirm(({approved:'Подтвердить бронь и отклонить другие запросы на пересекающиеся даты?',declined:'Отклонить заявку?',cancelled:'Подтвердить отмену?'})[data.state]))return;
+  if(op==='upload'){tell('Подготавливаем фото…');data.jpeg=await encodePhoto(data.file);delete data.file;if(key!==epoch)return}
+  if(op==='erase'&&!confirm('Удалить фотографию и вернуть объявление в черновики?'))return;
+  if(op==='resetRate'){op='rate';data.price=''}
+
   if(action==='send'&&thread)data.thread=thread;
   if(action==='approve'||action==='return'){op='review';data.decision=action}
   if(action==='import'||action==='clear'){
@@ -204,6 +303,7 @@ box.onsubmit=async ev=>{
   if(op==='archive'&&!confirm('Убрать объект в архив?'))return;
   const res=await call(op,data);
   if(key!==epoch)return;
+  if(op==='reserve'){location.hash='stays';return}
   if(op==='feed'){
    const out=f.closest('details').querySelector('.secret');
    out.innerHTML='<p>Скопируйте сейчас. Повторно ссылка не показывается.</p><input readonly aria-label="Адрес iCal"><button data-copy>Скопировать</button>';
@@ -216,6 +316,7 @@ box.onsubmit=async ev=>{
   if(op==='claim'){location.hash='review';return}
   await render(({edit:'Черновик сохранён',submit:'Отправлено на проверку',review:'Решение сохранено',revoke:'Ссылка отозвана'})[op]||'Изменения сохранены');
   const card=$('#home-'+Number(home||res.home));
+  if(card&&['upload','erase','rate'].includes(op))card.querySelector(op==='rate'?'.pricing':'.uploads').open=true;
   if(card&&['block','unblock','import','revoke'].includes(op))card.querySelector('details:last-of-type').open=true;
   (card||note).scrollIntoView({block:'nearest'})
  }catch(err){if(key===epoch)failure(err)}
@@ -231,6 +332,7 @@ setInterval(async()=>{
   const w=await call('workspace');
   if(key!==epoch||busy)return;
   tabs(w);
+  if(page==='stays'&&!box.contains(document.activeElement)&&!box.querySelector('details[open]'))reservations(w);
   if(page==='notices'&&!box.contains(document.activeElement))box.innerHTML='<div class="stack">'+notices(w)+'</div>';
   if(page==='messages'&&$('.inbox')){
    $('.inbox').innerHTML=inbox(w);
