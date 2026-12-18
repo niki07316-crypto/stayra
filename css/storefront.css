@@ -15,3 +15,5 @@ article img{width:100%;aspect-ratio:1.6;object-fit:cover;border-radius:12px}
 article a,#retry{background:#cb1646;color:white;font-weight:600;padding:11px 16px;border-radius:12px;margin-top:16px}
 article a{display:block;text-align:center}
 @media(max-width:600px){.travel{padding:36px 0}.mast .frame{gap:4px}#search-form .place{padding-left:9px}}
+.pet-filter{display:inline-flex;align-items:center;gap:9px;margin-top:18px;background:#151e30bf;padding:8px 16px;border-radius:24px;cursor:pointer}
+.pet-filter input{width:18px;height:18px;accent-color:#cb1646}

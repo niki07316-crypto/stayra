@@ -132,11 +132,11 @@ new MutationObserver(records=>{
 function uploads(h){
  const photos=h.photos||[];
  return `<details class="uploads"><summary>Фотографии · ${photos.length} из 8</summary><p>Первая фотография будет обложкой. При изменении фото объект вернётся в черновики для повторной проверки.</p>
- <div class="thumbs">${photos.map((id,i)=>form('erase',h,hidden('photo',id)+'<img alt="Фото '+(i+1)+'" data-photo="'+Number(id)+'">','Удалить №'+(i+1))).join('')}</div>
+ <div class="thumbs">${photos.map((id,i)=>'<div><img alt="Фото '+(i+1)+'" data-photo="'+Number(id)+'">'+(i?form('cover',h,hidden('photo',id),'На обложку'):'<strong>Обложка</strong>')+form('erase',h,hidden('photo',id),'Удалить №'+(i+1))+'</div>').join('')}</div>
  ${photos.length<8?form('upload',h,'<label>JPEG, PNG или WebP до 15 МБ<input type="file" name="file" accept="image/jpeg,image/png,image/webp" required></label>','Добавить фото',true):''}</details>`
 }
 function info(h){
- return `${gallery(h)}<small>${e(h.city)} · ${e(h.kind||'Жильё')} · мест — ${Number(h.capacity)||'—'}</small><h2>${e(h.title)}</h2><p class="copy">${e(h.description||'')}</p><strong class="list-price">${money(h.price)} за ночь по базовой цене</strong>`
+ return `${gallery(h)}<small>${e(h.city)} · ${e(h.kind||'Жильё')} · мест — ${Number(h.capacity)||'—'}</small><h2>${e(h.title)}</h2>${publicDetails(h.details)}<p class="copy">${e(h.description||'')}</p><strong class="list-price">${money(h.price)} за ночь по базовой цене</strong>`
 }
 const normalizeCity=value=>value.trim().toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ');
 function results({city='',capacity=1,start,finish,home}={}){
@@ -156,8 +156,37 @@ function catalog(){
  if(!fields.city.form.checkValidity())return tell('Проверьте даты и число гостей',true);
  results({...Object.fromEntries(new FormData(fields.city.form)),home:query.get('home')})
 }
+const comforts={wifi:'Wi-Fi',kitchen:'Кухня',parking:'Парковка',ac:'Кондиционер',lift:'Лифт',washer:'Стиральная машина'};
+const petLabels={unknown:'Нужно уточнить',yes:'Можно',no:'Нельзя'};
+function publicDetails(d={}){
+ const lines=[
+ d.rooms&&'Комнат — '+d.rooms,d.beds&&'Спальных мест — '+d.beds,
+ d.arrival&&'Заезд с '+d.arrival,d.departure&&'Выезд до '+d.departure,
+ d.pets&&'С питомцами — '+petLabels[d.pets],
+ ...(d.amenities||[]).map(k=>comforts[k])
+ ].filter(Boolean);
+ return (lines.length?'<p>'+e(lines.join(' · '))+'</p>':'')+(d.rules?'<p class="copy">'+e(d.rules)+'</p>':'')
+}
 function editor(h={}){
- return form('edit',h,field('Название','title',h.title,'text','required maxlength="100"')+'<div class="fields">'+field('Город','city',h.city,'text','required maxlength="60"')+'<label>Тип жилья<select name="kind">'+['Квартира','Дом','Комната','Отель'].map(k=>'<option '+(h.kind===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label>'+field('Цена за ночь, ₽','price',h.price,'number','required min="1" max="9999999"')+field('Гостей до','capacity',h.capacity||2,'number','required min="1" max="50"')+'</div>'+area('Описание без контактов и точного адреса','description',1200,h.description),'Сохранить черновик',true)
+ const d=h.details||{},priv=h.private||{};
+ const choice=(title,name,options,current)=>'<label>'+title+'<select name="'+name+'">'+
+ Object.entries(options).map(([v,label])=>'<option value="'+v+'" '+(v===current?'selected':'')+'>'+label+'</option>').join('')+'</select></label>';
+ const count=(label,key,value)=>field(label,key,value,'number','required min="1" max="50"');
+ const note=(label,key,value,limit)=>'<label>'+label+'<textarea name="'+key+'" maxlength="'+limit+'">'+e(value||'')+'</textarea></label>';
+ return form('edit',h,
+ '<h3>Об объекте</h3>'+field('Название','title',h.title,'text','required maxlength="100"')+
+ '<div class="fields">'+field('Город','city',h.city,'text','required maxlength="60"')+
+ choice('Тип жилья','kind',{'Квартира':'Квартира','Дом':'Дом','Комната':'Комната','Отель':'Отель'},h.kind)+'</div>'+
+ '<div class="fields">'+count('Комнат','rooms',d.rooms)+count('Спальных мест','beds',d.beds)+'</div>'+
+ '<div class="fields">'+count('Максимум гостей','capacity',h.capacity||2)+field('Цена за ночь, ₽','price',h.price,'number','required min="1" max="9999999"')+'</div>'+
+ area('Описание без контактов и точного адреса','description',1200,h.description)+
+ '<fieldset class="comforts"><legend>Удобства</legend>'+Object.entries(comforts).map(([key,title])=>
+ '<label><input type="checkbox" name="amenities" value="'+key+'" '+(d.amenities?.includes(key)?'checked':'')+'>'+title+'</label>').join('')+'</fieldset>'+
+ '<h3>Правила проживания</h3><div class="fields">'+field('Заезд с','arrival',d.arrival,'time')+field('Выезд до','departure',d.departure,'time')+'</div><small>Местное время объекта</small>'+
+ choice('С питомцами','pets',petLabels,d.pets)+note('Другие правила для гостей','rules',d.rules,500)+
+ '<h3>Только для хозяина</h3><small>Эти сведения не попадут в объявление. Не указывайте коды замков.</small>'+
+ note('Точный адрес','address',priv.address,300)+note('Порядок встречи','arrivalNote',priv.arrivalNote,300),
+ 'Сохранить черновик',true)
 }
 const calendars=new Map();
 function monthWidget(h,owner=false){
@@ -266,6 +295,7 @@ function showChat(data,older=false){
 async function render(message=''){
  const key=++epoch;
  [page,thread]=location.hash.slice(1).split('/');
+ if(!page)page=({cabinet:'manage',trips:'stays','booking-status':'stays'})[location.pathname.slice(1).replace('.html','')];
  if(!Object.hasOwn(names,page))page='catalog';
  thread=page==='messages'&&/^\d+$/.test(thread)?thread:'';
  $('.intro h1').textContent=names[page];$('.intro .primary').hidden=page==='manage';tabs({});box.innerHTML='';tell('Загрузка…');
@@ -311,6 +341,7 @@ box.onsubmit=async ev=>{
  ev.preventDefault();if(busy)return;
  const f=ev.target,key=epoch,{action,home,version}=f.dataset;
  const data={home,version,...Object.fromEntries(new FormData(f))};
+ if(action==='edit')data.amenities=new FormData(f).getAll('amenities');
  busy=true;tell();const button=f.querySelector('button');button.disabled=true;
  try{
   if(action==='filter'){homes=[];quotes.clear();$('#results').replaceChildren();const fresh=await call('catalog');if(key===epoch){homes=fresh.homes;results(data)}return}
@@ -359,7 +390,7 @@ box.onsubmit=async ev=>{
   if(op==='claim'){location.hash='review';return}
   await render(({edit:'Черновик сохранён',submit:'Отправлено на проверку',review:'Решение сохранено',revoke:'Ссылка отозвана'})[op]||'Изменения сохранены');
   const card=$('#home-'+Number(home||res.home));
-  if(card&&['upload','erase','rate'].includes(op))card.querySelector(op==='rate'?'.pricing':'.uploads').open=true;
+  if(card&&['cover','upload','erase','rate'].includes(op))card.querySelector(op==='rate'?'.pricing':'.uploads').open=true;
   if(card&&['block','unblock','import','revoke'].includes(op))card.querySelector('details:last-of-type').open=true;
   (card||note).scrollIntoView({block:'nearest'})
  }catch(err){if(key===epoch)failure(err)}

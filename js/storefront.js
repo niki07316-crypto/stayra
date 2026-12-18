@@ -8,6 +8,7 @@
  const today=new Date(Date.now()+3*3600000).toISOString().slice(0,10);
  start.min=finish.min=today;
  for(const field of [city,start,finish,people])if(params.has(field.name))field.value=params.get(field.name);
+ form.elements.pets.checked=params.get('pets')==='yes';
  function validate(){
    start.setCustomValidity(!start.value&&finish.value?'Выберите дату заезда':'');
    const n=(finish.valueAsNumber-start.valueAsNumber)/day;
@@ -66,6 +67,7 @@
      const rows=[];
      for(const h of homes){
        if(normalize(q.city)&&normalize(h.city)!==normalize(q.city))continue;
+       if(q.pets==='yes'&&h.details?.pets!=='yes')continue;
        if(+h.capacity<+q.people||n&&h.periods.some(p=>q.start<p.finish&&q.finish>p.start))continue;
        let total=n?0:+h.price;
        for(let i=0;i<n;i++){
