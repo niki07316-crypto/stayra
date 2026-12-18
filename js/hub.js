@@ -138,14 +138,23 @@ function uploads(h){
 function info(h){
  return `${gallery(h)}<small>${e(h.city)} · ${e(h.kind||'Жильё')} · мест — ${Number(h.capacity)||'—'}</small><h2>${e(h.title)}</h2><p class="copy">${e(h.description||'')}</p><strong class="list-price">${money(h.price)} за ночь по базовой цене</strong>`
 }
-function results({city='',capacity=1,start,finish}={}){
+const normalizeCity=value=>value.trim().toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ');
+function results({city='',capacity=1,start,finish,home}={}){
  if((start||finish)&&(!start||!finish||start>=finish))throw Error('Выберите заезд и более поздний выезд');
  const nights=(Date.parse(finish)-Date.parse(start))/86400000;
- $('#results').innerHTML=homes.filter(h=>h.city.toLowerCase().includes(city.trim().toLowerCase())&&h.capacity>=+capacity&&(!start||!h.periods.some(p=>start<p.finish&&finish>p.start))).map(h=>`<article class="panel">${info(h)}${comments(h)}${offer(h,start,finish,capacity,nights)}<details><summary>Посмотреть календарь</summary>${monthWidget(h)}</details><details><summary>Написать хозяину</summary>${form('send',h,area('Сообщение','text',1000,start?`Здравствуйте! Можно остановиться с ${start} по ${finish}? Гостей — ${capacity}.`:''),'Отправить',true)}</details></article>`).join('')||
- '<article class="panel"><h2>'+(homes.length?'Нет подходящих вариантов':'Пока нет опубликованных объектов')+'</h2><p>Здесь появится жильё после модерации.</p><a class="textlink" href="search.html">Посмотреть демо-каталог →</a></article>'
+ $('#results').innerHTML=homes.filter(h=>(!home||String(h.id)===home)&&normalizeCity(h.city).includes(normalizeCity(city))&&h.capacity>=+capacity&&(!start||!h.periods.some(p=>start<p.finish&&finish>p.start))).map(h=>`<article class="panel">${info(h)}${comments(h)}${offer(h,start,finish,capacity,nights)}<details><summary>Посмотреть календарь</summary>${monthWidget(h)}</details><details><summary>Написать хозяину</summary>${form('send',h,area('Сообщение','text',1000,start?`Здравствуйте! Можно остановиться с ${start} по ${finish}? Гостей — ${capacity}.`:''),'Отправить',true)}</details></article>`).join('')||
+ '<article class="panel"><h2>'+(homes.length?'Нет подходящих вариантов':'Пока нет опубликованных объектов')+'</h2><p>Здесь появится жильё после модерации.</p></article>'
 }
 function catalog(){
- box.innerHTML='<section class="panel">'+form('filter',null,'<div class="fields">'+field('Город','city','','text','placeholder="Вся Россия"')+field('Гости','capacity',1,'number','required min="1" max="50"')+'</div>'+range('min="'+Stayra.TODAY+'"'),'Найти жильё',true)+'</section><p>Выберите даты для расчёта стоимости и отправки заявки. Не переводите предоплату напрямую.</p><div class="grid-hub" id="results"></div>';results()
+ box.innerHTML='<section class="panel">'+form('filter',null,'<div class="fields">'+field('Город','city','','text','placeholder="Вся Россия"')+field('Гости','capacity',1,'number','required min="1" max="50"')+'</div>'+range('min="'+Stayra.TODAY+'"'),'Найти жильё',true)+'</section><p>Выберите даты для расчёта стоимости и отправки заявки. Не переводите предоплату напрямую.</p><div class="grid-hub" id="results"></div>';
+ const query=new URLSearchParams(location.search);
+ const fields=box.querySelector('form').elements;
+ for(const key of ['start','finish','city','capacity']){
+   const value=query.get(key==='capacity'?'people':key);
+   if(value)fields[key].value=value;
+ }
+ if(!fields.city.form.checkValidity())return tell('Проверьте даты и число гостей',true);
+ results({...Object.fromEntries(new FormData(fields.city.form)),home:query.get('home')})
 }
 function editor(h={}){
  return form('edit',h,field('Название','title',h.title,'text','required maxlength="100"')+'<div class="fields">'+field('Город','city',h.city,'text','required maxlength="60"')+'<label>Тип жилья<select name="kind">'+['Квартира','Дом','Комната','Отель'].map(k=>'<option '+(h.kind===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label>'+field('Цена за ночь, ₽','price',h.price,'number','required min="1" max="9999999"')+field('Гостей до','capacity',h.capacity||2,'number','required min="1" max="50"')+'</div>'+area('Описание без контактов и точного адреса','description',1200,h.description),'Сохранить черновик',true)

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Простория — поиск жилья посуточно</title>
+<meta name="description" content="Выберите город, даты и количество гостей для поиска жилья посуточно в России.">
+<link rel="stylesheet" href="vendor/fonts/style.css">
+<link rel="stylesheet" href="css/home.css">
+<link rel="stylesheet" href="css/storefront.css">
+<script defer src="js/storefront.js"></script>
+</head>
+<body>
+<header class="mast"><div class="frame">
+      <a class="wordmark" href="index.html"><svg aria-hidden="true" class="prostoria-mark" width="36" height="36" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#ff395e"><path d="M6 57V19Q6 6 19 6H58V57H45V18H25L37 24V53L19 61V18Q18 19 18 23V57Z"/></svg>простория</a>
+<nav><a href="hub.html#stays">Мои поездки</a><a href="hub.html#messages">Сообщения</a></nav>
+<a class="let" href="hub.html#manage">Сдать жильё</a><a href="account.html">Мой профиль</a>
+</div></header>
+<main>
+<section class="travel"><div class="frame">
+<h1>Жильё посуточно в России</h1>
+<form id="search-form" method="get" action="search.html">
+<div class="place"><label for="city">Куда едем?</label><input id="city" name="city" placeholder="Все города" list="cities" maxlength="60"><datalist id="cities"></datalist></div>
+<div><label for="start">Заезд</label><input id="start" type="date" name="start"></div>
+<div><label for="finish">Выезд</label><input id="finish" type="date" name="finish"></div>
+<div class="party"><label for="people">Всего гостей</label><input id="people" type="number" min="1" max="50" name="people" value="2" required></div>
+<button class="go">Найти</button>
+</form>
+</div></section>
+<section class="frame content">
+<h2 id="heading" role="status">Проверяем предложения…</h2>
+<p id="message"></p>
+<button id="retry" hidden>Повторить</button>
+<div id="cards"></div>
+<noscript>Для проверки доступности включите JavaScript.</noscript>
+</section>
+</main>
+</body></html>
