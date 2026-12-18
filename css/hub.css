@@ -81,3 +81,12 @@ button{border:none;background:none;padding:0}
 .hub .intro .primary{padding:11px 12px}
 .hub input,.hub select,.hub textarea{font-size:16px}
 }
+.month{max-width:380px;margin:12px auto}
+.month-head{display:flex;align-items:center;justify-content:space-between;text-transform:capitalize}
+.month-head button{font-size:22px;padding:4px 14px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:12px 0;text-align:center}
+.days>*{display:grid;place-items:center;min-height:34px}
+.days button,.days span{padding:0;border-radius:10px;font-size:14px}
+.days .taken{color:#8e3449;background:#fce7eb;text-decoration:line-through}
+.days .picked{background:#151823;color:white}
+.days button:disabled{opacity:.68}

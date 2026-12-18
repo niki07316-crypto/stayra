@@ -32,7 +32,7 @@ function info(h){
 function results({city='',capacity=1,start,finish}={}){
  if((start||finish)&&(!start||!finish||start>=finish))throw Error('Выберите заезд и более поздний выезд');
  const nights=(Date.parse(finish)-Date.parse(start))/86400000;
- $('#results').innerHTML=homes.filter(h=>h.city.toLowerCase().includes(city.trim().toLowerCase())&&h.capacity>=+capacity&&(!start||!h.periods.some(p=>start<p.finish&&finish>p.start))).map(h=>`<article class="panel">${info(h)}${nights?`<p>Итого за ${nights} ноч. — ${money(h.price*nights)}</p>`:''}<details><summary>Написать хозяину</summary>${form('send',h,area('Сообщение','text',1000,start?`Здравствуйте! Можно остановиться с ${start} по ${finish}? Гостей — ${capacity}.`:''),'Отправить',true)}</details></article>`).join('')||
+ $('#results').innerHTML=homes.filter(h=>h.city.toLowerCase().includes(city.trim().toLowerCase())&&h.capacity>=+capacity&&(!start||!h.periods.some(p=>start<p.finish&&finish>p.start))).map(h=>`<article class="panel">${info(h)}${nights?`<p>Итого за ${nights} ноч. — ${money(h.price*nights)}</p>`:''}<details><summary>Посмотреть календарь</summary>${monthWidget(h)}</details><details><summary>Написать хозяину</summary>${form('send',h,area('Сообщение','text',1000,start?`Здравствуйте! Можно остановиться с ${start} по ${finish}? Гостей — ${capacity}.`:''),'Отправить',true)}</details></article>`).join('')||
  '<article class="panel"><h2>'+(homes.length?'Нет подходящих вариантов':'Пока нет опубликованных объектов')+'</h2><p>Здесь появится жильё после модерации.</p><a class="textlink" href="search.html">Посмотреть демо-каталог →</a></article>'
 }
 function catalog(){
@@ -41,9 +41,58 @@ function catalog(){
 function editor(h={}){
  return form('edit',h,field('Название','title',h.title,'text','required maxlength="100"')+'<div class="fields">'+field('Город','city',h.city,'text','required maxlength="60"')+'<label>Тип жилья<select name="kind">'+['Квартира','Дом','Комната','Отель'].map(k=>'<option '+(h.kind===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label>'+field('Цена за ночь, ₽','price',h.price,'number','required min="1" max="9999999"')+field('Гостей до','capacity',h.capacity||2,'number','required min="1" max="50"')+'</div>'+area('Описание без контактов и точного адреса','description',1200,h.description),'Сохранить черновик',true)
 }
+const calendars=new Map();
+function monthWidget(h,owner=false){
+ calendars.set(+h.id,h.periods||[]);
+ return '<div class="month" data-key="'+Number(h.id)+'" data-owner="'+Number(owner)+'"></div>'
+}
+function drawMonth(el,move=0){
+ const month=Number(el.dataset.month||0)+move;
+ el.dataset.month=month;
+ const first=new Date(Stayra.TODAY+'T00:00:00Z');
+ first.setUTCDate(1);first.setUTCMonth(first.getUTCMonth()+month);
+ const title=first.toLocaleDateString('ru',{month:'long',year:'numeric',timeZone:'UTC'});
+ const periods=calendars.get(+el.dataset.key)||[], owner=el.dataset.owner==='1';
+ const form=el.parentElement.querySelector('[data-action=block]');
+ const start=form?.elements.start.value,finish=form?.elements.finish.value;
+ let html='<div class="month-head"><button type="button" aria-label="Предыдущий месяц" data-move="-1" '+(month<=0?'disabled':'')+'>‹</button><strong aria-live="polite">'+title+'</strong><button type="button" aria-label="Следующий месяц" data-move="1" '+(month>=36?'disabled':'')+'>›</button></div><div class="days">';
+ for(const label of ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'])html+='<small>'+label+'</small>';
+ html+='<span></span>'.repeat((first.getUTCDay()+6)%7);
+ const key=first.getUTCMonth();
+ while(first.getUTCMonth()===key){
+  const day=first.toISOString().slice(0,10),num=first.getUTCDate();
+  const taken=periods.some(p=>p.start<=day&&p.finish>day);
+  const picked=start&&day>=start&&(finish?day<finish:day===start);
+  const cls=taken?'taken':picked?'picked':'';
+  const label=day+(taken?' занято':picked?' выбрано':' свободно');
+  const endOnly=start&&!finish&&day>start;
+  html+=owner?'<button type="button" data-day="'+day+'" class="'+cls+'" aria-label="'+label+'" '+(day<Stayra.TODAY||taken&&!endOnly?'disabled':'')+'>'+num+'</button>':'<span class="'+cls+'" aria-label="'+label+'">'+num+'</span>';
+  first.setUTCDate(num+1)
+ }
+ el.innerHTML=html+'</div><small>Зачёркнутые ночи заняты. '+(owner?(start&&!finish?'Укажите дату выезда.':'Выберите заезд и выезд.'):'Выезд возможен в первый занятый день.')+'</small>'
+}
+box.addEventListener('toggle',ev=>{
+ const el=ev.target.querySelector(':scope > .month');
+ if(el&&ev.target.open)drawMonth(el)
+},true);
+box.addEventListener('input',ev=>{
+ const f=ev.target.closest('[data-action=block]');
+ if(f)drawMonth(f.parentElement.querySelector('.month'))
+});
+function selectDay(el,b){
+ const f=el.parentElement.querySelector('[data-action=block]');
+ const a=f.elements.start,z=f.elements.finish,d=b.dataset.day;
+ if(a.value&&!z.value&&d>a.value){
+  if(calendars.get(+el.dataset.key).some(p=>a.value<p.finish&&d>p.start)){
+   tell('В этом периоде уже есть занятые ночи. Выберите более ранний выезд.',true);return
+  }
+  z.value=d
+ }else{a.value=d;z.value=''}
+ tell();drawMonth(el);el.querySelector('[data-day="'+d+'"]')?.focus({preventScroll:true})
+}
 function calendar(h){
  const periods=h.periods||[];
- return `<details><summary>Календарь · ${periods.length}</summary><p>Выезд не входит в занятые даты.</p>${periods.map(p=>`<div class="rule line">${e(p.start)} → ${e(p.finish)} ${p.source==='ics'?'iCal':form('unblock',h,`<input type="hidden" name="start" value="${e(p.start)}"><input type="hidden" name="finish" value="${e(p.finish)}">`,'Открыть')}</div>`).join('')}
+ return `<details><summary>Календарь · ${periods.length}</summary>${monthWidget(h,true)}<p>Выезд не входит в занятые даты.</p>${periods.map(p=>`<div class="rule line">${e(p.start)} → ${e(p.finish)} ${p.source==='ics'?'iCal':form('unblock',h,`<input type="hidden" name="start" value="${e(p.start)}"><input type="hidden" name="finish" value="${e(p.finish)}">`,'Открыть')}</div>`).join('')}
  ${form('block',h,range(),'Закрыть даты')}
  <h3 class="rule">Синхронизация iCal</h3><p>Загрузите файл заново при изменениях. Только события на целые дни, без повторов. Ручные блокировки сохранятся.</p>
  ${form('import',h,'<input aria-label="Календарь ICS" type="file" name="file" accept=".ics" required>','Обновить из файла')}
@@ -125,6 +174,11 @@ async function render(message=''){
 box.onclick=async ev=>{
  const b=ev.target,key=epoch;
  try{
+  if(b.dataset.move){
+   const el=b.closest('.month');drawMonth(el,+b.dataset.move);
+   el.querySelector('[data-move="'+b.dataset.move+'"]').focus({preventScroll:true});return
+  }
+  if(b.dataset.day)return selectDay(b.closest('.month'),b);
   if(b.hasAttribute('data-retry'))return render();
   if(b.id==='older'){const data=await call('chat',{thread,before:b.dataset.before});if(key===epoch)showChat(data,true)}
   if(b.hasAttribute('data-copy')){const input=b.previousElementSibling;input.select();await navigator.clipboard.writeText(input.value);b.textContent='Скопировано'}
@@ -189,4 +243,3 @@ addEventListener('hashchange',()=>render());
 addEventListener('pageshow',ev=>{if(ev.persisted)render()});
 render()
 })();
-
