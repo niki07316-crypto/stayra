@@ -26,13 +26,19 @@
 <div class="party"><label for="people">Всего гостей</label><input id="people" type="number" min="1" max="50" name="people" value="2" required></div>
 <button class="go">Найти</button>
 </form>
-<label class="pet-filter"><input type="checkbox" name="pets" value="yes" form="search-form"> С питомцами</label>
+<div class="refine">
+<label>Тип жилья<select name="kind" form="search-form"><option value="">Любой</option></select></label>
+<fieldset><legend id="budget">Бюджет за ночь, ₽</legend>
+<input name="low" form="search-form" type="number" min="0" max="999999999" aria-label="Минимальная цена" placeholder="От">
+<input name="high" form="search-form" type="number" min="0" max="999999999" aria-label="Максимальная цена" placeholder="До"></fieldset>
+<label class="pet-filter"><input type="checkbox" name="pets" value="yes" form="search-form"> С питомцами</label></div>
 </div></section>
 <section class="frame content">
 <h2 id="heading" role="status">Проверяем предложения…</h2>
 <p id="message"></p>
 <button id="retry" hidden>Повторить</button>
 <div id="cards"></div>
+<button id="more" hidden>Показать ещё</button>
 <noscript>Для проверки доступности включите JavaScript.</noscript>
 </section>
 </main>

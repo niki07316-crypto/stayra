@@ -358,7 +358,7 @@ async function render(message=''){
  thread=page==='messages'&&/^\d+$/.test(thread)?thread:'';
  $('.intro h1').textContent=names[page];$('.intro .primary').hidden=page==='manage';tabs({});box.innerHTML='';tell('Загрузка…');
  try{
-  const w=await call(page==='catalog'?'catalog':'workspace');
+  const w=page==='catalog'?await call('catalog',{home:new URLSearchParams(location.search).get('home')||''}):await call('workspace');
   if(key!==epoch)return;
   tabs(w);tell(message);
   if(page==='catalog'){

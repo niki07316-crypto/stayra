@@ -17,3 +17,19 @@ article a{display:block;text-align:center}
 @media(max-width:600px){.travel{padding:36px 0}.mast .frame{gap:4px}#search-form .place{padding-left:9px}}
 .pet-filter{display:inline-flex;align-items:center;gap:9px;margin-top:18px;background:#151e30bf;padding:8px 16px;border-radius:24px;cursor:pointer}
 .pet-filter input{width:18px;height:18px;accent-color:#cb1646}
+.refine{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;margin-top:18px}
+.refine>label:not([hidden]),.refine fieldset{margin:0;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;background:#111b30da;padding:9px 14px;border:0;border-radius:16px;min-height:54px}
+.refine fieldset{min-width:0}
+.refine legend{float:left;padding:0}
+.refine select,.refine input[type=number]{background:#fff;color:#152038;font:inherit;width:100px;border-radius:9px;border:none;padding:8px}
+.refine select{width:auto}
+#more{display:block;margin:24px auto;background:#172032;color:white;border-radius:14px;padding:13px 26px}
+#more[hidden]{display:none}
+@media(max-width:720px){
+ .refine{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .refine fieldset{grid-row:2;grid-column:1/-1;flex-wrap:wrap;justify-content:center}
+ .refine legend{width:100%}
+ .refine>label:not([hidden]){flex-direction:column;justify-content:center;align-self:stretch;padding:8px;gap:4px}
+ .refine select{max-width:100%}
+ .refine input[type=number]{flex:1}
+}
