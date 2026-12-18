@@ -46,6 +46,30 @@ function offer(h,start,finish,people,n){
  ${breakdown(quote)}<p>Без оплаты. Бронь появится после подтверждения хозяином. Ответ в течение 24 часов или до конца дня заезда по Москве, если он наступит раньше.</p>
  ${form('reserve',h,'','Отправить заявку',true)}</div>`
 }
+function oldDemo(){
+ const data={};
+ for(const k of ['bookings','reviews','host']){
+  const value=Stayra.store.get('stayra.'+k,null);
+  if(value&&typeof value==='object'&&Object.keys(value).length)data[k]=value
+ }
+ return data
+}
+function demoArchive(){
+ const source=oldDemo();
+ return '<details class="panel"><summary>Личный архив демо-версии</summary><p>Данные этого браузера могли оставить другие люди. Загружайте только свои записи. Архив не создаёт броней и не меняет рейтинг. Исходные данные останутся в браузере.</p>'+
+ (Object.keys(source).length?'<details><summary>Посмотреть перед загрузкой</summary><pre class="archive-text">'+e(JSON.stringify(source,null,2))+'</pre></details>'+form('archiveDemo',null,'','Сохранить копию в профиле'):'<p>На устройстве нет записей.</p>')+
+ form('archiveList',null,'','Показать мои архивы')+'<section class="archives"></section></details>'
+}
+function guestFeedback(r){
+ if(+r.owner||r.state!=='approved'||r.finish>Stayra.TODAY||r.reviewed===undefined)return '';
+ if(+r.reviewed)return '<p>Отзыв сохранён</p>';
+ return '<details><summary>Оставить отзыв</summary>'+form('feedback',null,hidden('stay',r.id)+'<label>Ваша оценка<select name="stars" required><option value="">Выберите</option>'+[5,4,3,2,1].map(n=>'<option>'+n+'</option>').join('')+'</select></label>'+area('Публичный отзыв без контактов','text',1200),'Опубликовать отзыв',true)+'</details>'
+}
+function comments(h){
+ if(!h.reviews?.length)return '';
+ const avg=h.reviews.reduce((s,r)=>s+Number(r.stars),0)/h.reviews.length;
+ return '<details><summary>★ '+avg.toFixed(1)+' · последние отзывы ('+h.reviews.length+')</summary>'+h.reviews.map(r=>'<div class="rule"><strong>'+Number(r.stars)+' из 5</strong><p class="copy">'+e(r.body)+'</p></div>').join('')+'</details>'
+}
 function reservations(w){
  const stays=w.stays||[];
  box.innerHTML='<div class="grid-hub">'+(stays.map(r=>{
@@ -57,8 +81,8 @@ function reservations(w){
   <strong class="list-price">${money(r.total)}</strong>${breakdown(JSON.parse(r.quote))}
   ${pending?'<p>Срок ответа до '+date(r.expires)+' по вашему времени</p>':''}
   <div class="line">${pending&&owner?act('approved','Подтвердить')+act('declined','Отклонить'):pending||r.state==='approved'&&r.start>=Stayra.TODAY?act('cancelled','Отменить'):''}
-  <a class="textlink" href="#messages/${+r.thread}">Переписка →</a></div></article>`
- }).join('')||'<section class="panel"><h2>Пока нет заявок</h2><p>Здесь появятся ваши поездки и запросы гостей.</p><a class="textlink" href="#catalog">Подобрать жильё →</a></section>')+'</div>'
+  <a class="textlink" href="#messages/${+r.thread}">Переписка →</a></div>${guestFeedback(r)}</article>`
+ }).join('')||'<section class="panel"><h2>Пока нет заявок</h2><p>Здесь появятся ваши поездки и запросы гостей.</p><a class="textlink" href="#catalog">Подобрать жильё →</a></section>')+'</div>'+(w.archiveEnabled?demoArchive():'')
 }
 function pricing(h){
  const rates=Object.entries(h.rates||{}),groups=[];
@@ -116,7 +140,7 @@ function info(h){
 function results({city='',capacity=1,start,finish}={}){
  if((start||finish)&&(!start||!finish||start>=finish))throw Error('Выберите заезд и более поздний выезд');
  const nights=(Date.parse(finish)-Date.parse(start))/86400000;
- $('#results').innerHTML=homes.filter(h=>h.city.toLowerCase().includes(city.trim().toLowerCase())&&h.capacity>=+capacity&&(!start||!h.periods.some(p=>start<p.finish&&finish>p.start))).map(h=>`<article class="panel">${info(h)}${offer(h,start,finish,capacity,nights)}<details><summary>Посмотреть календарь</summary>${monthWidget(h)}</details><details><summary>Написать хозяину</summary>${form('send',h,area('Сообщение','text',1000,start?`Здравствуйте! Можно остановиться с ${start} по ${finish}? Гостей — ${capacity}.`:''),'Отправить',true)}</details></article>`).join('')||
+ $('#results').innerHTML=homes.filter(h=>h.city.toLowerCase().includes(city.trim().toLowerCase())&&h.capacity>=+capacity&&(!start||!h.periods.some(p=>start<p.finish&&finish>p.start))).map(h=>`<article class="panel">${info(h)}${comments(h)}${offer(h,start,finish,capacity,nights)}<details><summary>Посмотреть календарь</summary>${monthWidget(h)}</details><details><summary>Написать хозяину</summary>${form('send',h,area('Сообщение','text',1000,start?`Здравствуйте! Можно остановиться с ${start} по ${finish}? Гостей — ${capacity}.`:''),'Отправить',true)}</details></article>`).join('')||
  '<article class="panel"><h2>'+(homes.length?'Нет подходящих вариантов':'Пока нет опубликованных объектов')+'</h2><p>Здесь появится жильё после модерации.</p><a class="textlink" href="search.html">Посмотреть демо-каталог →</a></article>'
 }
 function catalog(){
@@ -281,6 +305,11 @@ box.onsubmit=async ev=>{
  try{
   if(action==='filter'){const fresh=await call('catalog');if(key===epoch){homes=fresh.homes;results(data)}return}
   let op=action;
+  if(op==='archiveDemo'){
+   data.legacy=oldDemo();
+   if(!confirm('Сохранить просмотренные данные в вашем личном архиве на сервере?'))return
+  }
+  if(op==='feedback'&&!confirm('Опубликовать отзыв о проживании?'))return;
   if(op==='reserve'){
    const terms=quotes.get(+home);
    if(!terms||!confirm('Отправить заявку на '+money(terms.total)+' без оплаты?'))return;
@@ -303,6 +332,10 @@ box.onsubmit=async ev=>{
   if(op==='archive'&&!confirm('Убрать объект в архив?'))return;
   const res=await call(op,data);
   if(key!==epoch)return;
+  if(op==='archiveList'){
+   $('.archives').innerHTML=res.archives.map(a=>'<pre class="archive-text">'+e(JSON.stringify(typeof a.payload==='string'?JSON.parse(a.payload):a.payload,null,2))+'</pre>').join('')||'<p>Архив пуст</p>';return
+  }
+  if(op==='archiveDemo'){tell('Копия сохранена');return}
   if(op==='reserve'){location.hash='stays';return}
   if(op==='feed'){
    const out=f.closest('details').querySelector('.secret');

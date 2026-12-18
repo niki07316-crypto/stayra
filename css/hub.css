@@ -104,3 +104,5 @@ button{border:none;background:none;padding:0}
 .hub .list-price{font-size:16px}
 .hub .pricing .line{font-size:13px}
 @media(max-width:720px){#sections a:last-child:nth-child(odd){grid-column:1/-1}}
+.archive-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#f6f7fa;padding:14px}
+.hub .grid-hub+details{margin-top:24px}

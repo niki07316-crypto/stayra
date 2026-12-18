@@ -62,8 +62,7 @@
   $('sec-about').innerHTML='<h2>Об объекте</h2><p>'+desc[l.type]+'</p><p class="muted" style="margin-top:8px;font-size:13px">Демо-описание. В продукте текст собирается по единому шаблону с обязательными полями.</p>';
   $('sec-amen').innerHTML='<h2>Удобства</h2><div class="amen-grid">'+l.amen.map(function(a){return '<div><i></i>'+D.AMEN[a]+'</div>';}).join('')+'</div>';
   $('sec-rules').innerHTML='<h2>Правила</h2><div class="amen-grid"><div><i></i>Заезд после 14:00</div><div><i></i>Выезд до 12:00</div><div><i></i>Без вечеринок</div><div><i></i>Курение только на улице</div></div><p class="muted" style="margin-top:8px;font-size:13px">Демо-правила. Хозяин задаёт свои правила при добавлении объекта.</p>';
-  var MAPBG='<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="100" fill="#F1E6D2"/><path d="M-5 78 C 20 66, 35 92, 60 78 S 95 66, 105 74 L105 90 C 90 80, 70 98, 55 92 S 20 82,-5 90Z" fill="#DCE6E3"/><rect x="62" y="8" width="26" height="20" rx="6" fill="#D9E3C8"/><g stroke="#FFFCF6" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M0 30 L100 22"/><path d="M0 55 L100 48"/><path d="M30 0 L38 100"/><path d="M66 0 L60 100"/></g></svg>';
-  $('sec-map').innerHTML='<h2>Расположение</h2><div class="mini-map">'+MAPBG+'<span class="pin on">'+esc(l.title)+'</span></div><p class="muted" style="margin-top:8px;font-size:13px">Макет карты. Точный адрес гость видит после предоплаты.</p>';
+  const updateArea=window.areaGuide(l,$('sec-map'));
   /* отзывы */
   var crit=[['Чистота',0.1],['Расположение',0],['Соответствие описанию',-0.1],['Общение с хозяином',0.05]];
   var names=['Елена М.','Павел Г.','Наталья К.'], texts=['Всё как на фото, чисто и тепло. Хозяин ответил сразу и подсказал, где оставить вещи после выезда.','Удобное место, до центра недалеко. Заселились без проблем, остаток отдали хозяину на месте.','Хорошее соотношение цены и качества. Вернёмся ещё.'];
@@ -120,6 +119,7 @@
       <p class="muted" style="font-size:13px;margin-top:10px">Демо · ${S.money(unit)} за ночь. ${st.picking?'В первый занятый день можно выехать. Для другого заезда сбросьте даты.':'Выберите заезд и выезд. Зачёркнутые даты недоступны.'}</p></div>`;
   }
   function renderBox(){
+    updateArea(st);
     window.showSimilarHomes(st);
     if(Number.isInteger(st.guests) && st.guests>0){
       const url=new URL(location.href);
