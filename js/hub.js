@@ -6,14 +6,15 @@ let page,thread,epoch=0,busy=false,homes=[],last=0;
 function tell(msg='',error=false){note.className=error?'error':'';note.textContent=msg;if(error)note.scrollIntoView({block:'nearest'})}
 async function call(action,data={}){
  const r=await fetch(api,{method:'POST',credentials:'include',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data}),signal:AbortSignal.timeout(15000)});
- const result=await r.json();
- if(!r.ok)throw Object.assign(new Error(result.error||'Ошибка сервера'),{status:r.status});
+ const result=await r.json().catch(()=>{throw Error('Сервер вернул нечитаемый ответ. Повторите загрузку.')});
+ if(action==='catalog' && r.ok && (!Array.isArray(result?.homes)||result.homes.some(h=>!h||!Number.isInteger(+h.id)||+h.id<1||typeof h.city!=='string'||!Array.isArray(h.periods))))throw Error('Некорректный ответ каталога. Повторите загрузку.');
+ if(!r.ok)throw Object.assign(new Error(result?.error||'Ошибка сервера'),{status:r.status});
  return result
 }
 function failure(err){
  if(err.status===401){box.innerHTML='<section class="panel"><h2>Войдите в профиль</h2><p>Здесь доступны личные диалоги, уведомления и управление жильём.</p><a class="primary" href="account.html">Войти или зарегистрироваться</a></section>';tabs({});tell();return}
  tell(err.status||/[а-я]/i.test(err.message)?err.message:'Нет связи с сервером. Повторите попытку.',true);
- if(!box.childElementCount)box.innerHTML='<section class="panel"><h2>Сервис временно недоступен</h2><p>Для личного кабинета и объявлений хозяев нужно защищённое соединение с сервером.</p><div class="line"><button data-retry>Повторить</button><a class="textlink" href="search.html">Открыть демо-каталог →</a></div></section>'
+ if(!box.childElementCount)box.innerHTML='<section class="panel"><h2>Сервис временно недоступен</h2><p>Не удалось обновить данные. Попробуйте ещё раз.</p><div class="line"><button data-retry>Повторить</button></div></section>'
 }
 const badge=n=>+n?'<span class="counter">'+Number(n)+'</span>':'';
 function tabs(w){
@@ -303,7 +304,7 @@ box.onsubmit=async ev=>{
  const data={home,version,...Object.fromEntries(new FormData(f))};
  busy=true;tell();const button=f.querySelector('button');button.disabled=true;
  try{
-  if(action==='filter'){const fresh=await call('catalog');if(key===epoch){homes=fresh.homes;results(data)}return}
+  if(action==='filter'){homes=[];quotes.clear();$('#results').replaceChildren();const fresh=await call('catalog');if(key===epoch){homes=fresh.homes;results(data)}return}
   let op=action;
   if(op==='archiveDemo'){
    data.legacy=oldDemo();
