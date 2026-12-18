@@ -4,7 +4,12 @@
   const mode = '<label>Режим кабинета<select name="mode"><option value="guest">Путешественник</option><option value="host">Хозяин жилья</option></select></label>';
   const password = '<label>Новый пароль<input required name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password"><small>От 12 до 128 символов</small></label>';
   const form = (action,fields,title) => `<form method="post" data-action="${action}">${fields}<button class="primary">${title}</button></form>`;
-  let busy = false;
+  let busy = false, waiting = false, retryTimer;
+  function reconnect(){
+    if(waiting&&!busy&&!document.hidden)send('me');
+  }
+  window.addEventListener('online',reconnect);
+  document.addEventListener('visibilitychange',reconnect);
   function notify(message='',error=false){
     status.classList.toggle('error',error);
     status.textContent=message;
@@ -41,6 +46,8 @@
   }
   async function send(action,fields={}){
     if(busy) return;
+    waiting=false;
+    clearTimeout(retryTimer);
     busy=true;
     panel.inert=true;
     notify(action==='me'?'Проверяем вход…':'Подождите…');
@@ -64,8 +71,14 @@
       window.scrollTo(0,0);
       notify(({save:'Профиль сохранён',logout:'Вы вышли из аккаунта'})[action]);
     } catch {
-      if(action==='me') panel.innerHTML='<h1>Личный кабинет</h1><button class="primary" data-view="me">Повторить подключение</button><p><a href="search.html">Перейти к поиску жилья →</a></p>';
-      notify('Защищённое подключение недоступно. Вход и регистрация временно закрыты. Попробуйте позже.',true);
+      if(action==='me'){
+        waiting=true;
+        retryTimer=setTimeout(reconnect,60000);
+        panel.innerHTML='<h1>Личный кабинет</h1><button class="primary" data-view="me">Повторить подключение</button><p><a href="search.html">Перейти к поиску жилья →</a></p>';
+        notify('Сейчас нет защищённого соединения с сервером. Проверим снова через минуту.',true);
+      }else{
+        notify('Не удалось получить ответ сервера. Проверьте подключение. Запрос не будет отправлен повторно автоматически.',true);
+      }
     } finally {busy=false;panel.inert=false;}
   }
   panel.addEventListener('submit',event=>{
