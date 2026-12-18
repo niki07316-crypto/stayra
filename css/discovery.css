@@ -1,0 +1,28 @@
+.home-shelf{width:100%;margin:36px auto 28px;color:#101827;font-family:Inter,system-ui,sans-serif;min-width:0}
+.home-shelf[hidden]{display:none}
+.home-shelf .homes-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.home-shelf h2{font-size:clamp(21px,2.4vw,28px);font-weight:800;letter-spacing:-.04em;line-height:1.2;margin:0}
+.homes-heading :is(a,button){font-size:14px;font-weight:600;color:#bb163e;padding:8px 0}
+.home-shelf p{font-size:14px;color:#536178;margin:6px 0 15px}
+.homes-row{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 54px)/4);overflow-x:auto;gap:18px;scroll-snap-type:x proximity;padding:4px 2px 14px;scrollbar-width:thin}
+.home-preview{display:flex;flex-direction:column;gap:6px;min-width:0;scroll-snap-align:start;color:inherit;text-decoration:none}
+.home-preview img{width:100%;aspect-ratio:1.52;object-fit:cover;border-radius:18px;background:#edf0f3}
+.home-preview .preview-meta{display:flex;justify-content:space-between;gap:5px;color:#566379;font-size:13px;margin-top:5px}
+.preview-meta b{color:#172034;white-space:nowrap}
+.home-preview strong{font-size:16px;line-height:1.35;letter-spacing:-.02em}
+.home-preview:hover strong{color:#ba1239}
+.preview-cost{margin-top:auto;font-size:18px;font-weight:750}
+.preview-cost small{font-weight:400;font-size:13px;color:#556279}
+#sec-cal .cal .day{min-width:0;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:auto;padding:7px 0}
+#sec-cal .cal .day.sel:not(:disabled){background:#cf1040;color:white}
+#sec-cal .cal .day:disabled{opacity:1;color:#778197;background:#f2f4f7;text-decoration:line-through;cursor:not-allowed}
+#sec-cal .cal .day.checkout:not(.sel){color:#a51137;background:#fff2f5;border:1px dashed #d31142}
+#sec-cal .cal .day small{font-size:11px}
+#sec-cal .cal .day.out{border:none;background:none}
+#sec-cal .cal-tools button{min-width:40px;min-height:40px}
+.cal-info{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:14px;font-size:14px;font-weight:600}
+.cal-info button{color:#b8113b;background:#fff1f4;border-radius:14px;padding:10px 12px}
+#sec-cal button:focus-visible,.home-shelf :focus-visible{outline:3px solid #2554ce;outline-offset:1px}
+@media(max-width:980px){.homes-row{grid-auto-columns:calc((100% - 36px)/3)}}
+@media(max-width:720px){.homes-row{grid-auto-columns:calc((100% - 18px)/2)}}
+@media(max-width:520px){.homes-row{grid-auto-columns:82%;gap:12px}#sec-cal .cal{gap:3px}#sec-cal .cal-wrap{padding:10px}#sec-cal .cal .day small{display:none}.home-shelf p{font-size:13px}}

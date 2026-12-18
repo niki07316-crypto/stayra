@@ -71,5 +71,5 @@
     set:function(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
   };
   function verifiedBadge(){ return '<span class="badge-verified" title="Статус «Проверено»">Проверено</span>'; }
-  window.Stayra={verifiedBadge:verifiedBadge,TARIFFS:TARIFFS,HOSTS:HOSTS,tariffOf:tariffOf,tariffByCount:tariffByCount,findHost:findHost,nextStep:nextStep,split:split,plural:plural,count:count,money:money,parse:parse,nights:nights,range:range,esc:esc,store:store,MONTHS:MONTHS,TODAY:'2026-12-15'};
+  window.Stayra={verifiedBadge:verifiedBadge,TARIFFS:TARIFFS,HOSTS:HOSTS,tariffOf:tariffOf,tariffByCount:tariffByCount,findHost:findHost,nextStep:nextStep,split:split,plural:plural,count:count,money:money,parse:parse,nights:nights,range:range,esc:esc,store:store,MONTHS:MONTHS,TODAY:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)};
 })();

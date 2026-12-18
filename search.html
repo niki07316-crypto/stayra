@@ -245,7 +245,7 @@
 <link rel="stylesheet" href="css/screens.css">
 <link rel="icon" type="image/svg+xml" href="img/prostoria.svg?v=2">
 <link rel="stylesheet" href="css/brand.css?v=2">
-<link rel="stylesheet" href="css/search-options.css">
+<link rel="stylesheet" href="css/search-options.css?v=2">
 </head>
 <body class="screen-search">
 
@@ -392,6 +392,8 @@
           </div>
         </div>
 
+        <fieldset class="wide"><legend>Гибкие даты</legend><div class="option-row" id="flex-days"></div>
+          <small id="budget-flex">Сдвинем поездку целиком, только если выбранные даты заняты.</small></fieldset>
         <fieldset class="wide"><legend>Удобства</legend><div class="option-row" id="amenities"></div></fieldset>
         <fieldset><legend>Оценка гостей</legend><div class="option-row" id="ratings"></div></fieldset>
       </div>
@@ -409,9 +411,11 @@
 
       <aside id="map-col" class="lg:col-span-5 lg:sticky lg:top-24 order-first lg:order-last">
         <div class="bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-card">
+          <div class="area-tools"><button type="button" id="area-search">Искать в этой области</button>
+          <button type="button" id="area-clear" hidden>Вся карта</button></div>
           <div id="search-leaflet-map" class="w-full h-[320px] lg:h-[calc(100vh-150px)] min-h-[320px] max-h-[680px] z-10"></div>
           <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200/70 flex items-center justify-between text-xs text-slate-500">
-            <span>Наведите на карточку, чтобы подсветить цену на карте</span>
+            <span>Демо · расположение условное</span>
             <span class="font-semibold text-slate-700" id="map-count-badge">0 объектов</span>
           </div>
         </div>
@@ -480,7 +484,7 @@
 
 
   <script src="vendor/leaflet.js"></script>
-  <script src="js/app.js?v=13"></script>
+  <script src="js/app.js?v=14"></script>
   <script src="js/data.js?v=20261217b"></script>
   <script src="js/availability.js"></script>
   <script>
@@ -526,8 +530,27 @@
         return D.offer(l,state.guests)?.price ?? Infinity;
       }
 
+      const matchedDates=new Map();
+      function dateMatch(home){
+        if(state.undated)return {offset:0};
+        for(let distance=0;distance<=state.flex;distance++){
+          for(const offset of distance?[-distance,distance]:[0]){
+            const move=date=>new Date(Date.parse(date)+offset*86400000).toISOString().slice(0,10);
+            const from=move(state.from),to=move(state.to);
+            if(from>=S.TODAY && !StayraAvail.overlaps(home.id,from,to))return {from,to,offset};
+          }
+        }
+        return null;
+      }
+      function alternateLabel(home){
+        const dates=matchedDates.get(home.id);
+        return dates?.offset?'<div class="alternate-dates">Другие даты · '+S.range(dates.from,dates.to)+'</div>':'';
+      }
       function listingURL(l){
-        const params = new URLSearchParams({id:l.id, from:state.from, to:state.to, guests:state.guests});
+        const {from,to}=matchedDates.get(l.id);
+        const params = new URLSearchParams({id:l.id,guests:state.guests});
+        if(state.undated)params.set('undated','1');
+        else {params.set('from',from);params.set('to',to);}
         const room = D.offer(l,state.guests)?.room;
         if(room) params.set('room',room);
         return 'listing.html?'+params;
@@ -543,12 +566,22 @@
       }
 
       var params = new URLSearchParams(window.location.search);
-      var defaults = {from:'2027-01-04', to:'2027-01-08', guests:2};
+      const shiftStart=(date,n)=>new Date(Date.parse(date)+n*86400000).toISOString().slice(0,10);
+      const start=S.TODAY>'2027-01-04'?S.TODAY:'2027-01-04';
+      var defaults = {from:start, to:shiftStart(start,4), guests:2};
       var sortControl=document.getElementById('s-sort');
       var maxControl=document.getElementById('s-max-price');
       if(params.has('price'))maxControl.value=params.get('price');
       sortControl.value=params.get('sort')||'popular';
+      const boundsParam=(params.get('area')||'').split(',').map(Number);
+      const validBounds=boundsParam.length===4 && boundsParam.every((n,i)=>Number.isFinite(n)&&Math.abs(n)<=(i%2?180:90)) &&
+        boundsParam[0]<boundsParam[2] && boundsParam[1]<boundsParam[3];
+      const sharedIds=(params.get('homes')||'').split(',').filter(id=>D.byId(id));
       var state = {
+        undated:params.get('undated')==='1',
+        shortlist:params.has('homes')?new Set(sharedIds):null,
+        area:validBounds?boundsParam:null,
+        flex:[1,3,7].includes(Number(params.get('flex')))?Number(params.get('flex')):0,
         type: params.get('type') || 'all',
         q: params.get('city') || params.get('q') || '',
         from: params.get('from') || defaults.from,
@@ -580,6 +613,7 @@
       elFrom.min=S.TODAY;
       elFrom.required=elTo.required=true;
       function checkDates(){
+        if(state.undated&&!elFrom.value){elTo.min=S.TODAY;return;}
         if(!elFrom.value||elFrom.value<S.TODAY)elFrom.value=defaults.from;
         elTo.min=new Date(Date.parse(elFrom.value)+86400000).toISOString().slice(0,10);
         if(!elTo.value||elTo.value<elTo.min)elTo.value=elTo.min;
@@ -607,6 +641,11 @@
           state.amen=state.amen.includes(key)?state.amen.filter(k=>k!==key):state.amen.concat(key);
         });
       }
+      for(const days of [0,1,3,7]){
+        addOption('flex-days',days?'± '+S.count(days,['день','дня','дней']):'Точные даты',
+          ()=>!state.undated&&state.flex===days,()=>{state.undated=false;state.flex=days;});
+      }
+      addOption('flex-days','Пока без дат',()=>state.undated,()=>{state.undated=true;});
       for(const rating of [0,4,4.5,4.8]){
         addOption('ratings',rating?'от '+rating.toLocaleString('ru-RU'):'Любая',
           ()=>state.rating===rating,()=>{state.rating=rating;});
@@ -633,6 +672,10 @@
           };
           chips.push(button);
         }
+        if(state.shortlist)chip('Подборка по ссылке',()=>state.shortlist=null);
+        if(state.area)chip('Область на карте',()=>state.area=null);
+        if(state.undated)chip('Без дат',()=>state.undated=false);
+        if(state.flex)chip('± '+S.count(state.flex,['день','дня','дней']),()=>state.flex=0);
         if(state.budget)chip('До '+S.money(state.budget)+' за поездку',()=>state.budget=0);
         if(state.maxPrice<25000)chip('До '+S.money(state.maxPrice)+' за ночь',()=>state.maxPrice=25000);
         if(state.maxPct<10)chip('Предоплата до '+state.maxPct+'%',()=>state.maxPct=10);
@@ -645,23 +688,37 @@
       let shareTimer;
       document.getElementById('share-query').onclick=async function(){
         const link=new URL(location.href);
-        link.searchParams.set('from',state.from);
-        link.searchParams.set('to',state.to);
+        if(!state.undated){
+          link.searchParams.set('from',state.from);
+          link.searchParams.set('to',state.to);
+        }
         link.searchParams.set('guests',state.guests);
-        // Личное избранное хранится в браузере получателя.
         if(state.favs){
+          const ids=Array.from(document.querySelectorAll('#demo-grid [data-card-id]'),card=>card.dataset.cardId);
+          if(!ids.length)return window.StayraUI.toast('Нет объектов для отправки');
+          if(!confirm('Скопировать ссылку на видимые избранные объекты? Получатель увидит только эту подборку и условия поиска.'))return;
           link.searchParams.delete('favs');
-          if(!confirm('Избранное видно только вам. Скопировать поиск без фильтра избранного?'))return;
+          link.searchParams.set('homes',ids.join(','));
         }
         try{
           await navigator.clipboard.writeText(link.href);
           const label=this.querySelector('span');
           label.textContent='Ссылка скопирована';
           clearTimeout(shareTimer);
-          shareTimer=setTimeout(()=>label.textContent='Поделиться поиском',2400);
+          shareTimer=setTimeout(()=>label.textContent=state.favs?'Поделиться избранным':'Поделиться поиском',2400);
         }catch{window.prompt('Скопируйте ссылку на поиск',link.href);}
       };
       function syncOptions(){
+        if(state.undated){state.flex=0;state.budget=0;state.showTotal=false;}
+        document.getElementById('toggle-total-price').disabled=budgetField.disabled=state.undated;
+        if(elFrom.dataset.undated!==String(state.undated)){
+          elFrom.dataset.undated=String(state.undated);
+          elFrom.value=state.undated?'':state.from;
+          elTo.value=state.undated?'':state.to;
+          elTo.min=state.undated?S.TODAY:shiftStart(state.from,1);
+        }
+        elFrom.required=elTo.required=!state.undated;
+        document.getElementById('budget-flex').textContent=state.undated?'Выберите даты для проверки доступности.':'Сдвинем поездку целиком, только если выбранные даты заняты.';
         sortControl.value=state.sort;
         document.getElementById('toggle-total-price').checked=state.showTotal;
         maxControl.value=state.maxPrice;
@@ -687,6 +744,13 @@
         markersLayer = L.layerGroup().addTo(map);
       }
 
+      document.getElementById('area-search').onclick=()=>{
+        if(!map)return;
+        const b=map.getBounds();
+        state.area=[Math.max(-90,b.getSouth()),Math.max(-180,b.getWest()),Math.min(90,b.getNorth()),Math.min(180,b.getEast())].map(n=>Number(n.toFixed(6)));
+        updateOptions();
+      };
+      document.getElementById('area-clear').onclick=()=>{state.area=null;updateOptions();};
       function syncMapLayout(){
         document.getElementById('toggle-map-btn').setAttribute('aria-pressed',String(state.showMap));
         var mapCol = document.getElementById('map-col');
@@ -755,12 +819,21 @@
       });
       function render(){
         toggle.querySelector('b').textContent=state.q||'Все города России';
-        toggle.querySelector('small').textContent=S.range(state.from,state.to)+' · '+S.count(state.guests,['гость','гостя','гостей']);
+        toggle.querySelector('small').textContent=(state.undated?'Без дат':S.range(state.from,state.to))+' · '+S.count(state.guests,['гость','гостя','гостей']);
         var nightsCount = currentNights();
         var qLower = state.q.trim().toLowerCase();
         var favSet = window.StayraUI ? window.StayraUI.getFavs() : [];
 
+        document.getElementById('area-clear').hidden=!state.area;
+        document.querySelector('#share-query span').textContent=state.favs?'Поделиться избранным':'Поделиться поиском';
+        matchedDates.clear();
         var list = ALL.filter(function(l){
+          if(state.shortlist&&!state.shortlist.has(l.id))return false;
+          if(state.area){
+            const [lat,lon]=coordsFor(l);
+            const [s,w,n,e]=state.area;
+            if(lat<s||lon<w||lat>n||lon>e)return false;
+          }
           var p = basePrice(l);
           var t = S.tariffOf(l.host).tariff;
           if(state.type !== 'all' && l.type !== state.type) return false;
@@ -769,7 +842,9 @@
             if(hay.indexOf(qLower) === -1) return false;
           }
           if(!Number.isFinite(p)) return false;
-          if(StayraAvail.overlaps(l.id, state.from, state.to)) return false;
+          const dates=dateMatch(l);
+          if(!dates)return false;
+          matchedDates.set(l.id,dates);
           if(state.pets && !l.pets) return false;
           if(state.instant && !l.instant) return false;
           if(state.verified && !l.verified) return false;
@@ -782,9 +857,13 @@
           return true;
         });
 
-        document.getElementById('budget-note').textContent='За '+S.count(nightsCount,['ночь','ночи','ночей'])+' для всей группы';
+        document.getElementById('budget-note').textContent=state.undated?'Сначала выберите даты':'За '+S.count(nightsCount,['ночь','ночи','ночей'])+' для всей группы';
         document.getElementById('close-adv-btn').textContent=list.length?'Показать '+S.count(list.length,['вариант','варианта','вариантов']):'Нет вариантов';
         list.sort(function(a, b){
+          if(state.sort==='popular'&&state.flex){
+            const diff=Math.abs(matchedDates.get(a.id).offset)-Math.abs(matchedDates.get(b.id).offset);
+            if(diff)return diff;
+          }
           if(state.sort === 'price_asc') return basePrice(a) - basePrice(b);
           if(state.sort === 'price_desc') return basePrice(b) - basePrice(a);
           if(state.sort === 'rating') return (b.rating || 4.8) - (a.rating || 4.8);
@@ -798,12 +877,16 @@
         else h.textContent = 'Найдено ' + S.count(list.length, ['предложение','предложения','предложений']) + ' по России';
 
         document.getElementById('results-sub').textContent =
-          'Демо · ' + S.range(state.from, state.to) + ' · ' + S.count(nightsCount, ['ночь','ночи','ночей']) + ' · ' + S.count(state.guests, ['гость','гостя','гостей']) + ' · 0 ₽ сбор с гостя';
+          state.undated?'Демо · без дат · доступность не проверялась · '+S.count(state.guests,['гость','гостя','гостей']):'Демо · ' + S.range(state.from, state.to) + ' · ' + S.count(nightsCount, ['ночь','ночи','ночей']) + ' · ' + S.count(state.guests, ['гость','гостя','гостей']) + ' · 0 ₽ сбор с гостя';
 
         var sp = new URLSearchParams();
+        if(state.shortlist)sp.set('homes',Array.from(state.shortlist).join(','));
+        if(state.area)sp.set('area',state.area.join(','));
+        if(state.flex)sp.set('flex',state.flex);
         if(state.q) sp.set('city', state.q);
         if(state.type !== 'all') sp.set('type', state.type);
-        if(state.from !== defaults.from || state.to !== defaults.to){
+        if(state.undated)sp.set('undated','1');
+        else if(state.from !== defaults.from || state.to !== defaults.to){
           sp.set('from', state.from);
           sp.set('to', state.to);
         }
@@ -825,7 +908,7 @@
         var grid = document.getElementById('demo-grid');
         if(!list.length){
           grid.innerHTML = '<div class="card empty col-span-full"><div class="ico">🔍</div><h3>Подходящих объектов не найдено</h3><p>Попробуйте сбросить фильтры, выбрать другой тип жилья или расширить диапазон цены.</p><button class="btn mt-2" type="button" id="demo-reset">Сбросить все фильтры</button></div>';
-          if(selectedOptions.childElementCount){
+          if(state.area||state.budget||state.rating||state.amen.length||state.maxPrice<25000||state.maxPct<10){
             grid.querySelector('#demo-reset').insertAdjacentHTML('beforebegin','<button class="btn mt-2" type="button" id="relax-options">Убрать дополнительные фильтры</button> ');
           }
         } else {
@@ -860,6 +943,7 @@
                     '<span class="font-semibold text-slate-700 truncate">'+S.esc(l.city)+(l.area ? ' · '+S.esc(l.area) : '')+'</span>' +
                     '<span class="inline-flex items-center gap-1 font-bold text-slate-900 shrink-0">★ '+rating+'</span>' +
                   '</div>' +
+                  alternateLabel(l) +
                   '<h3 class="font-display font-bold text-base text-slate-900 leading-snug group-hover:text-brand-600 transition-colors">'+S.esc(l.title)+'</h3>' +
                   '<p class="text-xs text-slate-500 mt-1.5">Хозяин: '+S.esc(l.host)+' · Тариф «'+S.esc(spPay.tariff.name)+'» ('+spPay.pct+'%)</p>' +
                 '</div>' +
@@ -869,7 +953,7 @@
                       '<span class="font-display font-extrabold text-lg text-slate-900">'+(l.rooms?'от ':'')+S.money(displayPrice)+'</span>' +
                       '<span class="text-xs text-slate-500">'+priceSuffix+'</span>' +
                     '</div>' +
-                    '<span class="inline-block mt-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">Предоплата сейчас: '+S.money(spPay.prepay)+'</span>' +
+                    '<span class="inline-block mt-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">'+(state.undated?'Проверить даты':'Предоплата сейчас: '+S.money(spPay.prepay))+'</span>' +
                   '</div>' +
                   '<span class="text-xs font-bold text-brand-600 group-hover:translate-x-0.5 transition-transform shrink-0">Открыть →</span>' +
                 '</div>' +
@@ -901,6 +985,7 @@
                   '<img src="'+S.esc(l.img||'')+'" style="width:100%;height:130px;object-fit:cover" onerror="this.onerror=null;this.src=\'img/peak.jpg\'">' +
                   '<div style="padding:12px 14px">' +
                     '<div style="font-size:11px;font-weight:700;color:#FF385C;text-transform:uppercase">'+S.esc(l.city)+'</div>' +
+                    alternateLabel(l) +
                     '<div style="font-weight:800;font-size:14px;line-height:1.3;margin-top:2px">'+S.esc(l.title)+'</div>' +
                     '<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center">' +
                       '<b style="font-size:15px">'+S.money(val)+(state.showTotal?' за '+S.count(nightsCount,['ночь','ночи','ночей']):' / ночь')+'</b>' +
@@ -912,7 +997,10 @@
               markersLayer.addLayer(mk);
             });
             document.getElementById('map-count-badge').textContent = S.count(list.length, ['объект','объекта','объектов']);
-            if(bounds.length === 1){
+            if(state.area){
+              const [s,w,n,e]=state.area;
+              map.fitBounds([[s,w],[n,e]],{animate:false});
+            } else if(bounds.length === 1){
               map.setView(bounds[0], 13);
             } else if(bounds.length > 1){
               map.fitBounds(bounds, { padding: [36, 36], maxZoom: 13 });
@@ -926,6 +1014,14 @@
       document.getElementById('s-form').addEventListener('submit', function(e){
         e.preventDefault();
         state.q = elCity.value.trim();
+        if(state.undated && (elFrom.value||elTo.value)){
+          if(!elFrom.value||!elTo.value){
+            (elFrom.value?elTo:elFrom).required=true;
+            (elFrom.value?elTo:elFrom).reportValidity();
+            return;
+          }
+          state.undated=false;
+        }
         state.from = elFrom.value || state.from;
         state.to = elTo.value || state.to;
         if(S.nights(state.from, state.to) <= 0){
@@ -936,6 +1032,7 @@
           elTo.value = state.to;
         }
         state.guests = parseInt(elGuests.value, 10) || 2;
+        syncOptions();
         expandForm(false);
         if(toggle.offsetWidth)toggle.focus();
         render();
@@ -1004,6 +1101,7 @@
       });
 
       function resetAll(){
+        state.area=null;state.flex=0;state.shortlist=null;state.undated=false;
         state.type = 'all'; state.q = ''; state.instant = false; state.verified = false; state.favs = false; state.pets = false;
         state.maxPrice = 25000; state.maxPct = 10; state.budget=0; state.amen=[]; state.rating=0;
         elCity.value = '';
@@ -1016,7 +1114,7 @@
       demoGrid.addEventListener('click', function(e){
         if(e.target.closest('#demo-reset')){ resetAll(); return; }
         if(e.target.closest('#relax-options')){
-          state.budget=0;state.rating=0;state.amen=[];state.maxPrice=25000;state.maxPct=10;
+          state.area=null;state.budget=0;state.rating=0;state.amen=[];state.maxPrice=25000;state.maxPct=10;
           updateOptions();
           document.getElementById('open-adv-filters').focus();
           return;

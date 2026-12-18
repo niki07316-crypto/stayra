@@ -3,7 +3,31 @@
   var q=new URLSearchParams(location.search), l=D.byId(q.get('id'));
   if(!l){ $('l-layout').hidden=true; var nf=$('l-notfound'); nf.hidden=false; nf.innerHTML='<div class="card empty" style="margin-top:20px"><div class="ico">🏠</div><h3>Жильё не найдено</h3><p>Возможно, ссылка устарела. Вернитесь к поиску и выберите вариант заново.</p><a class="btn" href="search.html">Перейти к поиску</a></div>'; return; }
   var st={from:q.get('from')||'2027-01-04',to:q.get('to')||'2027-01-08',guests:q.has('guests')&&q.get('guests')!==''&&isFinite(+q.get('guests'))?+q.get('guests'):2,room:q.get('room')||(l.rooms?l.rooms[0].id:null),month:null,picking:false};
-  st.month={y:+st.from.slice(0,4),m:+st.from.slice(5,7)-1};
+  function validDay(value){
+    return /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) &&
+      new Date(value).toISOString().slice(0,10)===value;
+  }
+  function shift(day,n){
+    const date=new Date(day+'T00:00:00Z');
+    date.setUTCDate(date.getUTCDate()+n);
+    return date.toISOString().slice(0,10);
+  }
+  if(!validDay(st.from)||(!q.has('from')&&st.from<S.TODAY))st.from=S.TODAY;
+  if(!validDay(st.to)||(!q.has('to')&&st.to<=st.from))st.to=shift(st.from,4);
+  if(l.rooms&&!l.rooms.some(r=>r.id===st.room))st.room=D.offer(l,st.guests)?.room||l.rooms[0].id;
+  function showMonth(day){st.month={y:+day.slice(0,4),m:+day.slice(5,7)-1};}
+  showMonth(st.from);
+  if(q.get('undated')==='1'){st.from='';st.to='';showMonth(S.TODAY);}
+  function nextStay(){
+    const n=S.nights(st.from,st.to);
+    if(!(n>0)||n>3650)return null;
+    let start=st.from<S.TODAY?S.TODAY:st.from;
+    const blocks=StayraAvail.ranges(l.id).sort((a,b)=>a.from.localeCompare(b.from));
+    for(const block of blocks){
+      if(start<block.to && shift(start,n)>block.from)start=block.to;
+    }
+    return {from:start,to:shift(start,n)};
+  }
   function pad(n){return String(n).padStart(2,'0');}
   function iso(y,m,d){return y+'-'+pad(m+1)+'-'+pad(d);}
   function isBusy(k){ return StayraAvail.isBusy(l.id,k); }
@@ -62,22 +86,58 @@
     var title=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'][m.m]+' '+m.y;
     var cells=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(function(x){return '<div class="dow">'+x+'</div>';}).join(''), i, k;
     for(i=0;i<lead;i++) cells+='<div class="day out"></div>';
-    var unit=D.stay(l,st.room,1,1).unit;
-    for(var d=1;d<=days;d++){
-      k=iso(m.y,m.m,d); var cls='day', b=isBusy(k)||k<S.TODAY;
-      if(b) cls+=' busy'; if(k===st.from||k===st.to) cls+=' sel'; else if(k>st.from&&k<st.to) cls+=' inr';
-      cells+='<div class="'+cls+'" data-day="'+k+'"'+(b?' aria-disabled="true"':'')+'><span>'+d+'</span><small>'+(b?'занято':Math.round(unit/100)/10+' т')+'</small></div>';
+    const unit=D.stay(l,st.room,1,st.guests).total;
+    const nights=st.to>st.from && st.from ? S.nights(st.from,st.to) : 0;
+    const conflict=nights && (st.from<S.TODAY || rangeBusy(st.from,st.to));
+    const alternative=conflict && nextStay();
+    const blocks=StayraAvail.ranges(l.id);
+    for(let d=1;d<=days;d++){
+      k=iso(m.y,m.m,d);
+      const past=k<S.TODAY;
+      const occupied=blocks.some(r=>k>=r.from&&k<r.to);
+      const leaving=st.picking && k>st.from;
+      const crosses=leaving && blocks.some(r=>st.from<r.to&&k>r.from);
+      const disabled=past || (leaving ? crosses : occupied);
+      const selected=k===st.from||k===st.to;
+      const edge=occupied&&!disabled;
+      const cls='day'+(disabled?' busy':edge?' checkout':'')+
+        (selected?' sel':nights&&k>st.from&&k<st.to?' inr':'');
+      const info=past?'прошло':crosses?'недоступно':edge?'выезд':occupied?'занято':S.money(unit);
+      cells+='<button type="button" class="'+cls+'" data-day="'+k+'" aria-label="'+d+' '+S.MONTHS[m.m]+' '+m.y+', '+info+'" aria-pressed="'+selected+'"'+
+        (disabled?' disabled aria-disabled="true"':'')+'><span>'+d+'</span><small>'+info+'</small></button>';
     }
-    $('sec-cal').innerHTML='<h2>Календарь и цены</h2><div class="card card-pad cal-wrap"><div class="cal-tools" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><button class="btn btn-ghost btn-sm" data-cal="-1" type="button" aria-label="Предыдущий месяц">←</button><span class="cal-title" style="font-weight:800">'+title+'</span><button class="btn btn-ghost btn-sm" data-cal="1" type="button" aria-label="Следующий месяц">→</button></div><div class="cal">'+cells+'</div><p class="muted" style="font-size:13px;margin-top:10px">Нажмите дату заезда, затем дату выезда. Цена в тысячах рублей за '+(D.stay(l,st.room,1,1).perPerson?'место':'ночь')+'.</p></div>';
+    let message=st.picking?'Выберите дату выезда':!nights?'Выберите дату заезда':
+      conflict?'Период недоступен':S.range(st.from,st.to)+' · '+S.money(unit*nights);
+    $('sec-cal').innerHTML=`<h2>Календарь и цены</h2><div class="card card-pad cal-wrap">
+      <div class="cal-tools" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <button class="btn btn-ghost btn-sm" data-cal="-1" type="button" aria-label="Предыдущий месяц">←</button>
+        <span class="cal-title" aria-live="polite" style="font-weight:800">${title}</span>
+        <button class="btn btn-ghost btn-sm" data-cal="1" type="button" aria-label="Следующий месяц">→</button></div>
+      <div class="cal">${cells}</div>
+      <div class="cal-info"><span role="status">${message}</span>
+      ${alternative?`<button type="button" id="next-stay">Ближайшие свободные даты · ${S.range(alternative.from,alternative.to)}</button>`:''}
+      <button type="button" id="clear-stay">Сбросить даты</button></div>
+      <p class="muted" style="font-size:13px;margin-top:10px">Демо · ${S.money(unit)} за ночь. ${st.picking?'В первый занятый день можно выехать. Для другого заезда сбросьте даты.':'Выберите заезд и выезд. Зачёркнутые даты недоступны.'}</p></div>`;
   }
-  /* блок бронирования */
   function renderBox(){
+    window.showSimilarHomes(st);
+    if(Number.isInteger(st.guests) && st.guests>0){
+      const url=new URL(location.href);
+      for(const field of ['from','to','guests','room'])if(st[field])url.searchParams.set(field,st[field]);
+      if(st.from && st.to && st.to>st.from)url.searchParams.delete('undated');
+      else{
+        url.searchParams.delete('from');
+        url.searchParams.delete('to');
+        url.searchParams.set('undated','1');
+      }
+      try{history.replaceState(history.state,'',url);}catch{}
+    }
     var n=(st.from&&st.to&&st.to>st.from)?S.nights(st.from,st.to):0, box=$('book-box');
     var s=D.stay(l,st.room,Math.max(n,1),st.guests), sp=S.split(s.total,l.host);
     var err='';
     var room=l.rooms?l.rooms.filter(function(r){return r.id===st.room;})[0]:null;
     var cap=room?room.guests:l.guests, g=st.guests;
-    if(!n) err='Выберите даты: выезд должен быть позже заезда.';
+    if(!n) err=!st.from?'Выберите даты заезда и выезда для расчёта стоимости.':'Выберите даты: выезд должен быть позже заезда.';
     else if(st.from<S.TODAY) err='Дата заезда уже прошла. Выберите дату начиная с сегодняшнего дня.';
     else if(rangeBusy(st.from,st.to)) err='Эти даты уже заняли. Выберите другие.';
     else if(!(g>=1)||Math.floor(g)!==g) err='Укажите число гостей: не меньше 1.';
@@ -100,12 +160,22 @@
      иначе change перерисует блок и кнопка под курсором заменится до click. */
   document.addEventListener('mousedown',function(e){ if(e.target.closest&&e.target.closest('#book-go')) e.preventDefault(); });
   document.addEventListener('click',function(e){
-    var c=e.target.closest('[data-cal]'); if(c){ var m=st.month, nm=m.m+(+c.dataset.cal); st.month={y:m.y+Math.floor(nm/12),m:((nm%12)+12)%12}; renderCal(); return; }
+    if(e.target.closest('#clear-stay')){
+      st.from=''; st.to=''; st.picking=false; renderAll();
+      $('sec-cal').querySelector('[data-day]:enabled')?.focus({preventScroll:true}); return;
+    }
+    if(e.target.closest('#next-stay')){
+      const next=nextStay();
+      if(next){Object.assign(st,next,{picking:false});showMonth(st.from);renderAll();}
+      return;
+    }
+    var c=e.target.closest('[data-cal]'); if(c){ var m=st.month, nm=m.m+(+c.dataset.cal); st.month={y:m.y+Math.floor(nm/12),m:((nm%12)+12)%12}; renderCal(); document.querySelector('[data-cal="'+c.dataset.cal+'"]').focus({preventScroll:true}); return; }
     var d=e.target.closest('[data-day]'); if(d&&d.getAttribute('aria-disabled')!=='true'){
       var k=d.dataset.day;
       if(!st.picking||k<=st.from){ st.from=k; st.to=''; st.picking=true; }
       else { st.to=k; st.picking=false; }
-      renderCal(); renderBox(); return;
+      renderCal(); renderBox();
+      document.querySelector('[data-day="'+k+'"]').focus({preventScroll:true}); return;
     }
     var go=e.target.closest('#book-go');
     if(go){
@@ -119,11 +189,13 @@
   });
   document.addEventListener('change',function(e){
     var t=e.target;
-    if(t.id==='b-from'){ st.from=t.value; if(st.to&&st.to<=st.from) st.to=''; if(st.from) st.month={y:+st.from.slice(0,4),m:+st.from.slice(5,7)-1}; renderCal(); renderBox(); }
-    else if(t.id==='b-to'){ st.to=t.value; renderCal(); renderBox(); }
-    else if(t.id==='b-guests'){ st.guests=t.value===''?0:+t.value; renderBox(); }
+    if(t.id==='b-from'){ st.from=t.value; if(st.to&&st.to<=st.from) st.to=''; st.picking=!!st.from&&!st.to&&!isBusy(st.from); if(st.from) st.month={y:+st.from.slice(0,4),m:+st.from.slice(5,7)-1}; renderCal(); renderBox(); }
+    else if(t.id==='b-to'){ st.to=t.value; st.picking=false; renderCal(); renderBox(); }
+    else if(t.id==='b-guests'){ st.guests=t.value===''?0:+t.value; renderCal(); renderBox(); }
     else if(t.name==='room'){ st.room=t.value; renderAll(); }
   });
+  window.addEventListener('storage',e=>{if(!e.key||e.key==='stayra.bookings')renderAll();});
+  window.addEventListener('pageshow',e=>{if(e.persisted)renderAll();});
   renderAll();
   /* Повторная бронь из «Поездок»: понятное предзаполнение — число гостей из прошлой поездки, даты по умолчанию ближайшие свободные */
   if(q.get('repeat')){
