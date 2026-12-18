@@ -128,3 +128,13 @@ button{border:none;background:none;padding:0}
  .queue .grid-hub>article:only-child>*{grid-column:1}
  .queue .grid-hub>article:only-child>form[data-action=approve]{grid-column:2;grid-row:1/5;margin:0;align-self:start}
 }
+.days .night-price{font-size:clamp(9px,1vw,11px);font-weight:500;line-height:1.2;color:inherit;max-width:100%;overflow-wrap:anywhere}
+.hub .days [data-day],.hub .days span{min-height:46px;display:grid;align-content:center;gap:3px;grid-template-columns:100%;padding:0}
+.ics-preview{width:min(440px,93vw);max-height:80dvh;padding:22px;border:none;border-radius:20px;color:#141822}
+.ics-preview::backdrop{background:#12182988}
+.ics-preview h2{margin-top:0;font-size:22px}
+.ics-preview h3{margin:18px 0 6px;font-size:16px}
+.ics-preview label{display:block;margin:16px 0}
+.ics-preview footer{position:sticky;bottom:0;display:flex;gap:8px;background:white;padding:14px 0 0}
+.ics-preview button{border-radius:14px;background:#eef1f6;padding:12px}
+.ics-preview button[value=apply]{background:#ce1544;color:white;font-weight:650}

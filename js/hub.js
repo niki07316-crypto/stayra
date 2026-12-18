@@ -63,7 +63,7 @@ function demoArchive(){
  form('archiveList',null,'','Показать мои архивы')+'<section class="archives"></section></details>'
 }
 function guestFeedback(r){
- if(+r.owner||r.state!=='approved'||r.finish>Stayra.TODAY||r.reviewed===undefined)return '';
+ if(+r.owner||r.state!=='approved'||r.finish>(r.today||Stayra.TODAY)||r.reviewed===undefined)return '';
  if(+r.reviewed)return '<p>Отзыв сохранён</p>';
  return '<details><summary>Оставить отзыв</summary>'+form('feedback',null,hidden('stay',r.id)+'<label>Ваша оценка<select name="stars" required><option value="">Выберите</option>'+[5,4,3,2,1].map(n=>'<option>'+n+'</option>').join('')+'</select></label>'+area('Публичный отзыв без контактов','text',1200),'Опубликовать отзыв',true)+'</details>'
 }
@@ -82,7 +82,7 @@ function reservations(w){
   <p>${shortDate(r.start)} — ${shortDate(r.finish)} · гости — ${+r.people}</p>
   <strong class="list-price">${money(r.total)}</strong>${breakdown(JSON.parse(r.quote))}
   ${pending?'<p>Срок ответа до '+date(r.expires)+' по вашему времени</p>':''}
-  <div class="line">${pending&&owner?act('approved','Подтвердить')+act('declined','Отклонить'):pending||r.state==='approved'&&r.start>=Stayra.TODAY?act('cancelled','Отменить'):''}
+  <div class="line">${pending&&owner?act('approved','Подтвердить')+act('declined','Отклонить'):pending||r.state==='approved'&&r.start>=(r.today||Stayra.TODAY)?act('cancelled','Отменить'):''}
   <a class="textlink" href="#messages/${+r.thread}">Переписка →</a></div>${guestFeedback(r)}</article>`
  }).join('')||'<section class="panel"><h2>Пока нет заявок</h2><p>Здесь появятся ваши поездки и запросы гостей.</p><a class="textlink" href="#catalog">Подобрать жильё →</a></section>')+'</div>'+(w.archiveEnabled?demoArchive():'')
 }
@@ -94,8 +94,8 @@ function pricing(h){
   else groups.push({d,end,n})
  }
  return `<details class="pricing"><summary>Цены по датам · ${rates.length}</summary><p>Базовая цена — ${money(h.price)}. Выезд не оплачивается. Отправленные заявки сохраняют прежнюю сумму.</p>
- ${groups.map(g=>'<div class="rule line">'+shortDate(g.d)+' → '+shortDate(g.end)+'<strong>'+money(g.n)+'</strong>'+form('resetRate',h,hidden('start',g.d)+hidden('finish',g.end),'Сбросить')+'</div>').join('')}
- ${form('rate',h,range('required min="'+Stayra.TODAY+'"')+field('Цена за ночь, ₽','price',h.price,'number','required min="1" max="9999999"'),'Применить цену',true)}</details>`
+ ${groups.map(g=>'<div class="rule line">'+shortDate(g.d)+' → '+shortDate(g.end)+'<strong>'+money(g.n)+'</strong>'+form('resetRate',h,hidden('priceRevision',h.priceRevision||'')+hidden('start',g.d)+hidden('finish',g.end),'Сбросить')+'</div>').join('')}
+ ${form('rate',h,hidden('priceRevision',h.priceRevision||'')+range('required min="'+(h.today||Stayra.TODAY)+'"')+field('Цена за ночь, ₽','price',h.price,'number','required min="1" max="9999999"'),'Применить цену',true)}</details>`
 }
 async function encodePhoto(file){
  if(!file?.size||file.size>15000000||!['image/jpeg','image/webp','image/png'].includes(file.type))throw Error('Выберите JPEG, WebP или PNG до 15 МБ');
@@ -143,11 +143,11 @@ const normalizeCity=value=>value.trim().toLowerCase().replaceAll('ё','е').repl
 function results({city='',capacity=1,start,finish,home}={}){
  if((start||finish)&&(!start||!finish||start>=finish))throw Error('Выберите заезд и более поздний выезд');
  const nights=(Date.parse(finish)-Date.parse(start))/86400000;
- $('#results').innerHTML=homes.filter(h=>(!home||String(h.id)===home)&&normalizeCity(h.city).includes(normalizeCity(city))&&h.capacity>=+capacity&&(!start||!h.periods.some(p=>start<p.finish&&finish>p.start))).map(h=>`<article class="panel">${info(h)}${comments(h)}${offer(h,start,finish,capacity,nights)}<details><summary>Посмотреть календарь</summary>${monthWidget(h)}</details><details><summary>Написать хозяину</summary>${form('send',h,area('Сообщение','text',1000,start?`Здравствуйте! Можно остановиться с ${start} по ${finish}? Гостей — ${capacity}.`:''),'Отправить',true)}</details></article>`).join('')||
+ $('#results').innerHTML=homes.filter(h=>(!home||String(h.id)===home)&&normalizeCity(h.city).includes(normalizeCity(city))&&h.capacity>=+capacity&&(!start||(start>=(h.today||Stayra.TODAY)&&nights>=(h.minNights||1)&&!h.periods.some(p=>start<p.finish&&finish>p.start)))).map(h=>`<article class="panel">${info(h)}${comments(h)}${offer(h,start,finish,capacity,nights)}<details><summary>Посмотреть календарь</summary>${monthWidget(h)}</details><details><summary>Написать хозяину</summary>${form('send',h,area('Сообщение','text',1000,start?`Здравствуйте! Можно остановиться с ${start} по ${finish}? Гостей — ${capacity}.`:''),'Отправить',true)}</details></article>`).join('')||
  '<article class="panel"><h2>'+(homes.length?'Нет подходящих вариантов':'Пока нет опубликованных объектов')+'</h2><p>Здесь появится жильё после модерации.</p></article>'
 }
 function catalog(){
- box.innerHTML='<section class="panel">'+form('filter',null,'<div class="fields">'+field('Город','city','','text','placeholder="Вся Россия"')+field('Гости','capacity',1,'number','required min="1" max="50"')+'</div>'+range('min="'+Stayra.TODAY+'"'),'Найти жильё',true)+'</section><p>Выберите даты для расчёта стоимости и отправки заявки. Не переводите предоплату напрямую.</p><div class="grid-hub" id="results"></div>';
+ box.innerHTML='<section class="panel">'+form('filter',null,'<div class="fields">'+field('Город','city','','text','placeholder="Вся Россия"')+field('Гости','capacity',1,'number','required min="1" max="50"')+'</div>'+range(''),'Найти жильё',true)+'</section><p>Выберите даты для расчёта стоимости и отправки заявки. Не переводите предоплату напрямую.</p><div class="grid-hub" id="results"></div>';
  const query=new URLSearchParams(location.search);
  const fields=box.querySelector('form').elements;
  for(const key of ['start','finish','city','capacity']){
@@ -161,13 +161,14 @@ const comforts={wifi:'Wi-Fi',kitchen:'Кухня',parking:'Парковка',ac:
 const petLabels={unknown:'Нужно уточнить',yes:'Можно',no:'Нельзя'};
 function publicDetails(d={}){
  const lines=[
- d.rooms&&'Комнат — '+d.rooms,d.beds&&'Спальных мест — '+d.beds,
+ d.minNights&&'Минимум ночей — '+d.minNights,d.zone&&zones[d.zone],d.rooms&&'Комнат — '+d.rooms,d.beds&&'Спальных мест — '+d.beds,
  d.arrival&&'Заезд с '+d.arrival,d.departure&&'Выезд до '+d.departure,
  d.pets&&'С питомцами — '+petLabels[d.pets],
  ...(d.amenities||[]).map(k=>comforts[k])
  ].filter(Boolean);
  return (lines.length?'<p>'+e(lines.join(' · '))+'</p>':'')+(d.rules?'<p class="copy">'+e(d.rules)+'</p>':'')
 }
+const zones={'Europe/Moscow':'Москва · UTC+3','Europe/Kaliningrad':'Калининград · UTC+2','Europe/Samara':'Самара · UTC+4','Asia/Yekaterinburg':'Екатеринбург · UTC+5','Asia/Omsk':'Омск · UTC+6','Asia/Krasnoyarsk':'Красноярск · UTC+7','Asia/Irkutsk':'Иркутск · UTC+8','Asia/Yakutsk':'Якутск · UTC+9','Asia/Vladivostok':'Владивосток · UTC+10','Asia/Magadan':'Магадан · UTC+11','Asia/Kamchatka':'Камчатка · UTC+12'};
 function editor(h={}){
  const d=h.details||{},priv=h.private||{};
  const choice=(title,name,options,current)=>'<label>'+title+'<select name="'+name+'">'+
@@ -184,6 +185,7 @@ function editor(h={}){
  '<fieldset class="comforts"><legend>Удобства</legend>'+Object.entries(comforts).map(([key,title])=>
  '<label><input type="checkbox" name="amenities" value="'+key+'" '+(d.amenities?.includes(key)?'checked':'')+'>'+title+'</label>').join('')+'</fieldset>'+
  '<h3>Правила проживания</h3><div class="fields">'+field('Заезд с','arrival',d.arrival,'time')+field('Выезд до','departure',d.departure,'time')+'</div><small>Местное время объекта</small>'+
+ '<div class="fields">'+choice('Часовой пояс объекта','zone',zones,d.zone)+field('Минимум ночей','minNights',d.minNights||1,'number','required min="1" max="90"')+'</div>'+
  choice('С питомцами','pets',petLabels,d.pets)+note('Другие правила для гостей','rules',d.rules,500)+
  '<h3>Только для хозяина</h3><small>Эти сведения не попадут в объявление. Не указывайте коды замков.</small>'+
  note('Точный адрес','address',priv.address,300)+note('Порядок встречи','arrivalNote',priv.arrivalNote,300),
@@ -191,16 +193,17 @@ function editor(h={}){
 }
 const calendars=new Map();
 function monthWidget(h,owner=false){
- calendars.set(+h.id,h.periods||[]);
+ calendars.set(+h.id,h);
  return '<div class="month" data-key="'+Number(h.id)+'" data-owner="'+Number(owner)+'"></div>'
 }
 function drawMonth(el,move=0){
  const month=Number(el.dataset.month||0)+move;
  el.dataset.month=month;
- const first=new Date(Stayra.TODAY+'T00:00:00Z');
+ const item=calendars.get(+el.dataset.key),today=item.today||Stayra.TODAY;
+ const first=new Date(today+'T00:00:00Z');
  first.setUTCDate(1);first.setUTCMonth(first.getUTCMonth()+month);
  const title=first.toLocaleDateString('ru',{month:'long',year:'numeric',timeZone:'UTC'});
- const periods=calendars.get(+el.dataset.key)||[], owner=el.dataset.owner==='1';
+ const periods=item.periods||[], owner=el.dataset.owner==='1';
  const form=el.parentElement.querySelector('[data-action=block]');
  const start=form?.elements.start.value,finish=form?.elements.finish.value;
  let html='<div class="month-head"><button type="button" aria-label="Предыдущий месяц" data-move="-1" '+(month<=0?'disabled':'')+'>‹</button><strong aria-live="polite">'+title+'</strong><button type="button" aria-label="Следующий месяц" data-move="1" '+(month>=36?'disabled':'')+'>›</button></div><div class="days">';
@@ -212,9 +215,11 @@ function drawMonth(el,move=0){
   const taken=periods.some(p=>p.start<=day&&p.finish>day);
   const picked=start&&day>=start&&(finish?day<finish:day===start);
   const cls=taken?'taken':picked?'picked':'';
-  const label=day+(taken?' занято':picked?' выбрано':' свободно');
+  const price=Number(item.rates?.[day]??item.price);
+  const cell=num+(!taken&&day>=today?'<small class="night-price">'+price+'</small>':'');
+  const label=day+' · '+money(price)+(taken?' занято':picked?' выбрано':' свободно');
   const endOnly=start&&!finish&&day>start;
-  html+=owner?'<button type="button" data-day="'+day+'" class="'+cls+'" aria-label="'+label+'" '+(day<Stayra.TODAY||taken&&!endOnly?'disabled':'')+'>'+num+'</button>':'<span class="'+cls+'" aria-label="'+label+'">'+num+'</span>';
+  html+=owner?'<button type="button" data-day="'+day+'" class="'+cls+'" aria-label="'+label+'" '+(day<today||taken&&!endOnly?'disabled':'')+'>'+cell+'</button>':'<span class="'+cls+'" aria-label="'+label+'">'+cell+'</span>';
   first.setUTCDate(num+1)
  }
  el.innerHTML=html+'</div><small>Зачёркнутые ночи заняты. '+(owner?(start&&!finish?'Укажите дату выезда.':'Выберите заезд и выезд.'):'Выезд возможен в первый занятый день.')+'</small>'
@@ -231,7 +236,7 @@ function selectDay(el,b){
  const f=el.parentElement.querySelector('[data-action=block]');
  const a=f.elements.start,z=f.elements.finish,d=b.dataset.day;
  if(a.value&&!z.value&&d>a.value){
-  if(calendars.get(+el.dataset.key).some(p=>a.value<p.finish&&d>p.start)){
+  if(calendars.get(+el.dataset.key).periods.some(p=>a.value<p.finish&&d>p.start)){
    tell('В этом периоде уже есть занятые ночи. Выберите более ранний выезд.',true);return
   }
   z.value=d
@@ -240,11 +245,11 @@ function selectDay(el,b){
 }
 function calendar(h){
  const periods=h.periods||[];
- return `<details><summary>Календарь · ${periods.length}</summary>${monthWidget(h,true)}<p>Выезд не входит в занятые даты.</p>${periods.map(p=>`<div class="rule line">${e(p.start)} → ${e(p.finish)} ${p.source==='ics'?'iCal':p.source.startsWith('stay')?'Бронь №'+Number(p.source.slice(4)):form('unblock',h,`<input type="hidden" name="start" value="${e(p.start)}"><input type="hidden" name="finish" value="${e(p.finish)}">`,'Открыть')}</div>`).join('')}
+ return `<details><summary>Календарь · ${periods.length}</summary>${monthWidget(h,true)}<p>Цены в рублях за ночь. Выезд не входит в занятые даты. Минимум ночей — ${Number(h.minNights)||1}. Пояс — ${e(zones[h.zone]||'Москва')}.</p>${periods.map(p=>`<div class="rule line">${e(p.start)} → ${e(p.finish)} ${p.source==='conflict'?'<strong>Конфликт · сверьте бронь и загрузите исправленный файл</strong>':p.source==='ics'?'iCal':p.source.startsWith('stay')?'Бронь №'+Number(p.source.slice(4)):form('unblock',h,`<input type="hidden" name="start" value="${e(p.start)}"><input type="hidden" name="finish" value="${e(p.finish)}">`,'Открыть')}</div>`).join('')}
  ${form('block',h,range(),'Закрыть даты')}
  <h3 class="rule">Синхронизация iCal</h3><p>Загрузите файл заново при изменениях. Только события на целые дни, без повторов. Ручные блокировки сохранятся.</p>
  ${form('import',h,'<input aria-label="Календарь ICS" type="file" name="file" accept=".ics" required>','Обновить из файла')}
- ${periods.some(p=>p.source==='ics')?form('clear',h,'','Очистить импорт'):''}
+ ${periods.some(p=>['ics','conflict'].includes(p.source))?form('clear',h,'','Очистить импорт'):''}
  <p>Для подписки во внешнем календаре создайте ссылку. Все, у кого она есть, видят занятые даты.</p>
  <div class="line">${form('feed',h,'','Создать ссылку')}${form('revoke',h,'','Отозвать')}</div><div class="secret"></div></details>`
 }
@@ -291,6 +296,23 @@ function card(h,review){
 }
 function manage(w){
  box.innerHTML=(w.mode==='host'?'<details class="panel" '+(!w.mine.length?'open':'')+'><summary>＋ Добавить жильё</summary>'+editor()+'</details>':'<section class="panel">Выберите роль хозяина и сохраните <a class="textlink" href="account.html">профиль →</a></section>')+'<div class="grid-hub">'+w.mine.map(h=>card(h,false)).join('')+'</div>'
+}
+function previewChanges(diff){
+ return new Promise(resolve=>{
+  const dialog=document.createElement('dialog');
+  dialog.className='ics-preview';
+  dialog.setAttribute('aria-labelledby','diff-title');
+  const conflict=diff.conflicts.length>0;
+  const heading=conflict?'Есть пересечение с бронью':'Изменения календаря';
+  const sections=conflict?[['Спорные периоды',diff.conflicts]]:[['Добавятся',diff.added],['Исчезнут из импорта',diff.removed],['Снимется блокировка спора',diff.holds]];
+  const warning=conflict?'Старый импорт и брони сохранятся. Спорные периоды закроются для новых заявок. Сверьте их с другой площадкой.':'Ручные блокировки и подтверждённые брони сохранятся. Выезд не входит в период.';
+  dialog.innerHTML='<form method="dialog"><h2 id="diff-title">'+heading+'</h2><p>'+warning+'</p>'+
+   sections.map(([title,items])=>'<h3>'+title+' · '+items.length+'</h3>'+items.map(x=>'<div>'+e(x)+'</div>').join('')).join('')+
+   (!conflict&&diff.holds.length?'<label><input type="checkbox" required> Я сверил спорные даты с другой площадкой</label>':'')+
+   '<footer><button value="cancel" formnovalidate autofocus>Отмена</button><button value="apply">'+(conflict?'Закрыть спорные даты':'Применить')+'</button></footer></form>';
+  dialog.onclose=()=>{resolve(dialog.returnValue==='apply');dialog.remove()};
+  document.body.append(dialog);dialog.showModal()
+ })
 }
 function parseICS(raw){
  const s=raw.replace(/\r?\n[ \t]/g,'').trim().toUpperCase();
@@ -403,7 +425,11 @@ box.onsubmit=async ev=>{
    op='import';
    if(data.file?.size>2000000)throw Error('Файл больше 2 МБ');
    data.slots=data.file?parseICS(await data.file.text()):[];delete data.file;
-   if(!confirm('Заменить прошлый импорт? Новых периодов — '+data.slots.length))return
+   if(action==='clear')data.clear='yes';
+   const diff=await call('previewImport',data);
+   if(key!==epoch||!await previewChanges(diff)||key!==epoch)return;
+   data.token=diff.token;
+   if(diff.holds.length&&!diff.conflicts.length)data.resolved='yes';
   }
   if(['revoke','feed'].includes(op)&&!confirm('Прежняя ссылка перестанет работать. Продолжить?'))return;
   if(op==='archive'&&!confirm('Убрать объект в архив?'))return;
@@ -425,7 +451,7 @@ box.onsubmit=async ev=>{
   }
   if(op==='review'){await render(action==='approve'?'Объявление опубликовано':'Замечание отправлено хозяину');return}
   if(op==='claim'){location.hash='review';return}
-  await render(({edit:'Черновик сохранён',submit:'Отправлено на проверку',review:'Решение сохранено',revoke:'Ссылка отозвана'})[op]||'Изменения сохранены');
+  await render(res.conflict?'Спорные даты закрыты. Сверьте их с другой площадкой.':({edit:'Черновик сохранён',submit:'Отправлено на проверку',review:'Решение сохранено',revoke:'Ссылка отозвана'})[op]||'Изменения сохранены');
   const card=$('#home-'+Number(home||res.home));
   if(card&&['cover','upload','erase','rate'].includes(op))card.querySelector(op==='rate'?'.pricing':'.uploads').open=true;
   if(card&&['block','unblock','import','revoke'].includes(op))card.querySelector('details:last-of-type').open=true;

@@ -5,7 +5,7 @@
  const {city,start,finish,people}=form.elements;
  const normalize=s=>s.trim().replace(/\s+/g,' ').toLowerCase().replaceAll('ё','е');
  const day=86400000;
- const today=new Date(Date.now()+3*3600000).toISOString().slice(0,10);
+ const today=new Date(Date.now()+2*3600000).toISOString().slice(0,10);
  start.min=finish.min=today;
  for(const field of [city,start,finish,people])if(params.has(field.name))field.value=params.get(field.name);
  form.elements.pets.checked=params.get('pets')==='yes';
@@ -70,6 +70,7 @@
      for(const h of homes){
        if(normalize(q.city)&&normalize(h.city)!==normalize(q.city))continue;
        if(q.pets==='yes'&&h.details?.pets!=='yes')continue;
+       if(n&&(q.start<(h.today||today)||n<(h.minNights||1)))continue;
        if(+h.capacity<+q.people||n&&h.periods.some(p=>q.start<p.finish&&q.finish>p.start))continue;
        let total=n?0:+h.price;
        for(let i=0;i<n;i++){
