@@ -25,30 +25,19 @@
     if(signup && location.hash==='#host') panel.querySelector('select').value='host';
   }
   function profile(user){
-    const host=user.mode==='host';
     panel.innerHTML=`<h1>Мой профиль</h1><p id="login"></p>
       ${form('save','<label>Псевдоним<input name="nickname" required maxlength="40"></label>'+mode,'Сохранить профиль')}
-      ${host?`<h2>Мои черновики</h2><p>Видны только вам. Публикация пока недоступна.</p>
-      <div id="homes"></div><details><summary>Добавить жильё</summary>
-      ${form('draft','<label>Город<input name="city" required maxlength="60"></label><label>Название<input name="title" required maxlength="100"></label><label>Цена за ночь, ₽<input name="price" required inputmode="numeric" pattern="[1-9][0-9]{0,6}"></label>','Сохранить черновик')}</details>`:
-      '<h2>Мои поездки</h2><a href="search.html">Найти жильё →</a><p>Избранное и демо-поездки хранятся в этом браузере и доступны другим пользователям устройства.</p><a href="trips.html">Демо-поездки</a>'}
+      <h2>Личный кабинет</h2>
+      <p><a href="hub.html#messages">Сообщения</a> · <a href="hub.html#notices">Уведомления</a></p>
+      <p><a href="hub.html#manage">Мои объекты и календари →</a></p><p><a href="hub.html">Жильё хозяев →</a></p>
+      <a href="trips.html">Демо-поездки</a>
       <details><summary>Изменить пароль</summary>
       ${form('change','<label>Текущий пароль<input name="old" required type="password" autocomplete="current-password"></label>'+password+'<small>Обновится резервный код. На других устройствах потребуется войти заново.</small>','Изменить пароль')}</details>
       <button data-view="logout" class="link">Выйти из аккаунта</button>`;
     panel.querySelector('#login').textContent='@'+user.login;
     panel.querySelector('input').value=user.nickname;
     panel.querySelector('select').value=user.mode;
-    if(!host) return;
-    const homes=panel.querySelector('#homes');
-    if(!user.homes.length) homes.textContent='Вы пока не добавили жильё.';
-    for(const home of user.homes){
-      const item=document.createElement('article');
-      item.innerHTML='<b></b><p></p><button class="link" data-view="remove">Удалить черновик</button>';
-      item.querySelector('b').textContent=home.title;
-      item.querySelector('p').textContent=home.city+' · '+Number(home.price).toLocaleString('ru')+' ₽ за ночь';
-      item.querySelector('button').dataset.id=home.id;
-      homes.append(item);
-    }
+
   }
   async function send(action,fields={}){
     if(busy) return;
@@ -62,7 +51,7 @@
       });
       const data=await response.json();
       if(!response.ok){
-        if(response.status===401 && ['draft','save','remove'].includes(action)) auth('signin');
+        if(response.status===401 && action==='save') auth('signin');
         if(action==='me') throw Error();
         return notify(data.error||'Повторите попытку',true);
       }
@@ -73,7 +62,7 @@
       } else if(data.user) profile(data.user);
       else auth(action==='me'&&location.hash==='#host'?'signup':'signin');
       window.scrollTo(0,0);
-      notify(({save:'Профиль сохранён',draft:'Черновик сохранён',remove:'Черновик удалён',logout:'Вы вышли из аккаунта'})[action]);
+      notify(({save:'Профиль сохранён',logout:'Вы вышли из аккаунта'})[action]);
     } catch {
       if(action==='me') panel.innerHTML='<h1>Личный кабинет</h1><button class="primary" data-view="me">Повторить подключение</button><p><a href="search.html">Перейти к поиску жилья →</a></p>';
       notify('Защищённое подключение недоступно. Вход и регистрация временно закрыты. Попробуйте позже.',true);
@@ -87,9 +76,7 @@
     const button=event.target.closest('[data-view]');
     if(!button||busy)return;
     const view=button.dataset.view;
-    if(view==='remove'){
-      if(confirm('Удалить этот черновик?')) send(view,{id:button.dataset.id});
-    }else if(view==='logout'||view==='me') send(view);
+    if(view==='logout'||view==='me') send(view);
     else auth(view);
   });
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});

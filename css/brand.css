@@ -15,3 +15,6 @@
 .mast .wordmark svg.prostoria-mark,#site-nav .brand-home svg.prostoria-mark,.prostoria-logo svg.prostoria-mark{width:36px;height:36px;margin:0;padding:0;background:none;border-radius:0;fill:#ff395e}
 @media(max-width:1050px){.mast .wordmark svg.prostoria-mark,#site-nav .brand-home svg.prostoria-mark{width:31px;height:31px}}
 @media(max-width:480px){.mast .wordmark svg.prostoria-mark,#site-nav .brand-home svg.prostoria-mark{width:27px;height:27px}}
+
+button.has-alerts{position:relative}
+button.has-alerts::after{content:"";position:absolute;right:0;top:0;width:10px;height:10px;border-radius:50%;background:#df1249;box-shadow:0 0 0 2px white}

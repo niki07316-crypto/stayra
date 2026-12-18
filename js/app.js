@@ -4,7 +4,7 @@
   if(location.hostname === 'stayra.ru'){
     function cleanPath(path){
       return path.replace(/^\/index\.html$/, '/')
-        .replace(/^\/(search|cities|trips|account|cabinet|booking|booking-status|listing)\.html$/, '/$1');
+        .replace(/^\/(search|cities|trips|account|hub|cabinet|booking|booking-status|listing)\.html$/, '/$1');
     }
     var path = cleanPath(location.pathname);
     if(path !== location.pathname){
@@ -73,3 +73,20 @@
   function verifiedBadge(){ return '<span class="badge-verified" title="Статус «Проверено»">Проверено</span>'; }
   window.Stayra={verifiedBadge:verifiedBadge,TARIFFS:TARIFFS,HOSTS:HOSTS,tariffOf:tariffOf,tariffByCount:tariffByCount,findHost:findHost,nextStep:nextStep,split:split,plural:plural,count:count,money:money,parse:parse,nights:nights,range:range,esc:esc,store:store,MONTHS:MONTHS,TODAY:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)};
 })();
+
+if(location.origin==='https://stayra.ru'&&document.querySelector('[data-unread]')){
+ const refreshCount=async()=>{
+  if(document.hidden)return;
+  try{
+   const r=await fetch('https://api.stayra.ru/',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'badges'})});
+   const {count}=await r.json();
+   const menu=document.querySelector('button[aria-label^="Меню профиля"]');
+   if(menu){
+    menu.setAttribute('aria-label',count?'Меню профиля, непрочитанных уведомлений — '+Number(count):'Меню профиля');
+    menu.classList.toggle('has-alerts',Number(count)>0)
+   }
+   document.querySelectorAll('[data-unread]').forEach(x=>x.textContent=Number(count)||'');
+  }catch{}
+ };
+ refreshCount();setInterval(refreshCount,45000)
+}

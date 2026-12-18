@@ -12,9 +12,9 @@
     <a class="brand-home" href="index.html" aria-label="Простория — на главную"><svg aria-hidden="true" class="prostoria-mark" width="36" height="36" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#ff395e"><path d="M6 57V19Q6 6 19 6H58V57H45V18H25L37 24V53L19 61V18Q18 19 18 23V57Z"/></svg>простория</a>
     <nav aria-label="Основная навигация">${pages.slice(1).map(p=>link(p)).join('')}</nav>
     <a class="fav-link" href="search.html?favs=1" aria-label="Избранное"><i data-lucide="heart"></i><span id="global-fav-badge" class="hidden"></span></a>
-    <a class="let-link" href="cabinet.html#add"><i data-lucide="plus"></i>Сдать жильё</a>
+    <a class="let-link" href="hub.html#manage"><i data-lucide="plus"></i>Сдать жильё</a>
     <button id="user-menu-btn" aria-expanded="false" aria-controls="user-menu-dropdown" aria-label="Меню профиля"><i data-lucide="menu"></i><i data-lucide="user"></i></button>
-    <div id="user-menu-dropdown" class="hidden">${pages.slice(0,4).map(p=>link(p)).join('')}${link(['account','user','Мой профиль'])}<a href="cabinet.html"><i data-lucide="layout-dashboard"></i>Демо-кабинет хозяина</a><a href="index.html#host-calc"><i data-lucide="calculator"></i>Доход от аренды</a></div>
+    <div id="user-menu-dropdown" class="hidden">${pages.slice(0,4).map(p=>link(p)).join('')}${link(['account','user','Мой профиль'])}<a href="hub.html"><i data-lucide="house"></i>Жильё хозяев</a><a href="hub.html#messages"><i data-lucide="mail"></i>Сообщения</a><a href="hub.html#notices"><i data-lucide="bell"></i>Уведомления <span data-unread></span></a><a href="cabinet.html"><i data-lucide="layout-dashboard"></i>Демо-кабинет хозяина</a><a href="index.html#host-calc"><i data-lucide="calculator"></i>Доход от аренды</a></div>
   </div>`;
   header.insertAdjacentHTML('afterend','<nav id="mobile-nav" aria-label="Разделы">'+pages.map(p=>link(p,true)).join('')+'</nav>');
 })();

@@ -110,7 +110,7 @@
     }
   </style>
 <link rel="icon" type="image/svg+xml" href="img/prostoria.svg?v=2">
-<link rel="stylesheet" href="css/brand.css?v=2">
+<link rel="stylesheet" href="css/brand.css?v=3">
 <link rel="stylesheet" href="css/discovery.css">
 </head>
 <body class="bg-slateWarm-50 text-slate-900 font-sans antialiased selection:bg-brand-500 selection:text-white pb-20 md:pb-0">
@@ -128,7 +128,7 @@
       </nav>
       <button id="currency-btn" onclick="toggleCurrency()"><span id="currency-label">RUB · ₽</span></button>
       <a href="search.html?favs=1" id="header-fav-btn" aria-label="Избранное"><i data-lucide="heart"></i><span id="fav-badge" class="hidden"></span></a>
-      <a class="let" href="cabinet.html"><i data-lucide="plus"></i>Сдать жильё</a>
+      <a class="let" href="hub.html#manage"><i data-lucide="plus"></i>Сдать жильё</a>
         <div class="relative" id="profile-menu-wrap">
           <button aria-label="Меню профиля" onclick="toggleProfileMenu()" class="flex items-center gap-2.5 pl-3 pr-2 py-1.5 rounded-full border border-slate-200 bg-white hover:shadow-md transition-all">
             <i data-lucide="menu" class="w-4 h-4 text-slate-600"></i>
@@ -155,11 +155,14 @@
             <a href="cities.html" class="px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
               <i data-lucide="building" class="w-4 h-4 text-slate-400"></i> Каталог городов
             </a>
+            <a href="hub.html" class="block px-4 py-2 text-sm">Жильё хозяев</a>
+            <a href="hub.html#messages" class="block px-4 py-2 text-sm">Сообщения</a>
+            <a href="hub.html#notices" class="block px-4 py-2 text-sm">Уведомления <span data-unread></span></a>
             <a href="cabinet.html" class="px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
               <i data-lucide="layout-dashboard" class="w-4 h-4 text-slate-400"></i> Демо-кабинет хозяина
             </a>
             <div class="my-1 border-t border-slate-100"></div>
-            <button onclick="toggleProfileMenu(); openModal('host-modal')" class="w-full text-left px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
+            <button onclick="toggleProfileMenu(); location.assign('hub.html#manage')" class="w-full text-left px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
               <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-600"></i> Разместить жильё
             </button>
           </div>
@@ -582,7 +585,7 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-3 pt-2">
-            <button onclick="openModal('host-modal')" class="px-6 py-3.5 rounded-full bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm shadow-lg shadow-brand-500/30 transition-all">
+            <button onclick="location.assign('hub.html#manage')" class="px-6 py-3.5 rounded-full bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm shadow-lg shadow-brand-500/30 transition-all">
               Разместить объект бесплатно
             </button>
             <a href="cabinet.html" class="px-5 py-3.5 rounded-full bg-white/10 hover:bg-white/15 text-white font-semibold text-sm transition-colors">
@@ -738,7 +741,7 @@
         <div>
           <h4 class="font-display font-bold text-sm text-slate-900 mb-4">Собственникам</h4>
           <ul class="space-y-2.5 text-sm">
-            <li><button onclick="openModal('host-modal')" class="hover:text-brand-500 transition-colors">Разместить жильё</button></li>
+            <li><button onclick="location.assign('hub.html#manage')" class="hover:text-brand-500 transition-colors">Разместить жильё</button></li>
             <li><a href="cabinet.html" class="hover:text-brand-500 transition-colors">Демо-кабинет хозяина</a></li>
             <li><a href="cabinet.html#tariff" class="hover:text-brand-500 transition-colors">Тарифы 7% · 8% · 10%</a></li>
             <li><a href="#host-calc" class="hover:text-brand-500 transition-colors">Калькулятор дохода</a></li>
@@ -986,40 +989,8 @@
     </div>
   </div>
 
-  <!-- MODAL 4: HOST ONBOARDING -->
-  <div id="host-modal" onclick="backdropClose(event, 'host-modal')" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative animate-fade-up">
-      <button onclick="closeModal('host-modal')" class="absolute top-5 right-5 w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
-        <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
-      <div class="w-11 h-11 rounded-2xl bg-brand-50 text-brand-500 flex items-center justify-center mb-4">
-        <i data-lucide="home" class="w-6 h-6"></i>
-      </div>
-      <h3 class="font-display font-bold text-2xl text-slate-900">Сдать жильё в «Простории»</h3>
-      <p class="text-sm text-slate-500 mt-1">Бесплатная публикация, синхронизация календарей и комиссия всего 7–10%.</p>
-      <form onsubmit="event.preventDefault(); closeModal('host-modal'); showToast('Черновик создан! Открываем кабинет хозяина...'); setTimeout(function(){ window.location.href='cabinet.html'; }, 900);" class="mt-5 space-y-4">
-        <div>
-          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Город объекта</label>
-          <input type="text" required placeholder="Например, Санкт-Петербург" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-500 focus:outline-none text-sm font-medium" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Тип жилья</label>
-          <select class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-500 focus:outline-none text-sm font-medium bg-white">
-            <option>Квартира или студия</option>
-            <option>Апартаменты</option>
-            <option>Загородный дом / шале</option>
-            <option>Гостевой дом / отель</option>
-          </select>
-        </div>
-        <button type="submit" class="w-full py-3.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition-colors">
-          Перейти в кабинет хозяина
-        </button>
-      </form>
-    </div>
-  </div>
-
   <!-- Stayra Shared Core -->
-  <script src="js/app.js?v=14"></script>
+  <script src="js/app.js?v=15"></script>
   <script src="js/data.js?v=20261217b"></script>
   <script src="js/availability.js"></script>
   <script src="js/discovery.js"></script>
@@ -1171,7 +1142,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         setGuestsOpen(false); citySuggestions.classList.add('hidden'); document.getElementById('profile-dropdown').classList.add('hidden');
-        ['booking-modal', 'filters-modal', 'host-modal'].forEach(closeModal);
+        ['booking-modal', 'filters-modal'].forEach(closeModal);
       }
     });
 
