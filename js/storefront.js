@@ -43,6 +43,8 @@
    }
    append('h3',h.title);
    append('p',h.city+' · '+h.kind+' · До '+h.capacity+' чел.');
+   const basis={owner:'Право собственности',representative:'Полномочия представителя',lease:'Разрешение на сдачу по договору'}[h.proof?.basis];
+   if(basis)append('p','Проверено · '+basis);
    append('strong',total.toLocaleString('ru')+(n?' ₽ за весь срок':' ₽ за ночь по базовой цене'));
    const url=new URL('hub.html',location.href);
    url.search=new URLSearchParams({...q,home:h.id});url.hash='catalog';

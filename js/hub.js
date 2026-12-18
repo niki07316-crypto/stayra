@@ -12,6 +12,7 @@ async function call(action,data={}){
  return result
 }
 function failure(err){
+ if(err.status===409&&page==='review'){box.innerHTML='<button data-retry>Обновить очередь</button>'}
  if(err.status===401){box.innerHTML='<section class="panel"><h2>Войдите в профиль</h2><p>Здесь доступны личные диалоги, уведомления и управление жильём.</p><a class="primary" href="account.html">Войти или зарегистрироваться</a></section>';tabs({});tell();return}
  tell(err.status||/[а-я]/i.test(err.message)?err.message:'Нет связи с сервером. Повторите попытку.',true);
  if(!box.childElementCount)box.innerHTML='<section class="panel"><h2>Сервис временно недоступен</h2><p>Не удалось обновить данные. Попробуйте ещё раз.</p><div class="line"><button data-retry>Повторить</button></div></section>'
@@ -136,7 +137,7 @@ function uploads(h){
  ${photos.length<8?form('upload',h,'<label>JPEG, PNG или WebP до 15 МБ<input type="file" name="file" accept="image/jpeg,image/png,image/webp" required></label>','Добавить фото',true):''}</details>`
 }
 function info(h){
- return `${gallery(h)}<small>${e(h.city)} · ${e(h.kind||'Жильё')} · мест — ${Number(h.capacity)||'—'}</small><h2>${e(h.title)}</h2>${publicDetails(h.details)}<p class="copy">${e(h.description||'')}</p><strong class="list-price">${money(h.price)} за ночь по базовой цене</strong>`
+ return `${gallery(h)}<small>${e(h.city)} · ${e(h.kind||'Жильё')} · мест — ${Number(h.capacity)||'—'}</small><h2>${e(h.title)}</h2>${evidence(h)}${publicDetails(h.details)}<p class="copy">${e(h.description||'')}</p><strong class="list-price">${money(h.price)} за ночь по базовой цене</strong>`
 }
 const normalizeCity=value=>value.trim().toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ');
 function results({city='',capacity=1,start,finish,home}={}){
@@ -247,11 +248,46 @@ function calendar(h){
  <p>Для подписки во внешнем календаре создайте ссылку. Все, у кого она есть, видят занятые даты.</p>
  <div class="line">${form('feed',h,'','Создать ссылку')}${form('revoke',h,'','Отозвать')}</div><div class="secret"></div></details>`
 }
+const grounds={owner:'Право собственности',representative:'Полномочия представителя',lease:'Разрешение на сдачу по договору'};
+const events={submit:'Отправлено на проверку',approve:'Публикация одобрена',return:'Возвращено на доработку',archive:'В архиве'};
+function evidence(h){
+ const basis=grounds[h.proof?.basis];
+ return basis?'<p class="evidence">Проверено · '+e(basis)+' · '+e(date(h.proof.created))+'</p>':'';
+}
+function trail(h){
+ if(!h.history?.length)return '';
+ return '<details class="trail"><summary>История проверки</summary><ol>'+h.history.map(r=>
+ '<li><strong>'+e(events[r.event])+'</strong><br><small>Версия '+Number(r.revision)+' · '+e(date(r.created))+
+ (r.actor?' · Участник №'+Number(r.actor):'')+'</small>'+
+ (r.basis?'<p>'+e(grounds[r.basis])+'</p>':'')+(r.reason?'<p>'+e(r.reason)+'</p>':'')+'</li>').join('')+'</ol></details>';
+}
+function decisionForm(h){
+ const approve=h.status==='pending'?form('approve',h,
+ '<h3>Право на размещение</h3><label>Основание проверки<select name="basis" required><option value="">Выберите основание</option>'+
+ Object.entries(grounds).map(([v,name])=>'<option value="'+v+'">'+name+'</option>').join('')+
+ '</select></label><label class="attest"><input type="checkbox" required name="checked" value="yes">Я сверил полномочия хозяина, описание и фотографии этой версии</label>',
+ 'Опубликовать',true):'';
+ return approve+'<details><summary>Вернуть на доработку</summary>'+
+ form('return',h,area('Что исправить','reason',300)+'<small>Причину увидит хозяин. Не указывайте данные документов.</small>','Отправить замечание')+'</details>';
+}
+function reviewQueue(w){
+ if(!w.moderator){box.textContent='Доступ только для модератора';return}
+ const group=(status,title)=>{
+  const items=w.queue.filter(h=>h.status===status);
+  return '<section class="queue"><h2>'+title+' · '+items.length+'</h2>'+
+   (items.length?'<div class="grid-hub">'+items.map(h=>card(h,true)).join('')+'</div>':'<p>Объявлений нет</p>')+'</section>';
+ };
+ box.innerHTML=group('pending','Ожидают решения')+group('live','Опубликованы');
+}
 function card(h,review){
  const pending=h.status==='pending',live=h.status==='live';
- return `<article class="panel" id="home-${+h.id}"><small class="tag ${live?'live':''}">${statuses[h.status]||statuses.draft}</small>${info(h)}
- ${review?(pending?form('approve',h,'','Опубликовать',true):'')+form('return',h,area('Что исправить','reason',300),'Вернуть на доработку'):
- `<p>${e(h.reason||'')}</p><div class="line">${h.version&&!live&&!pending?form('submit',h,'','На проверку',true):''}${h.version&&h.status!=='archived'?form('archive',h,'','В архив'):''}</div><details><summary>Редактировать</summary><p>Сохранение снимает объект с публикации или проверки.</p>${editor(h)}</details>${h.version?uploads(h)+pricing(h):""}${calendar(h)}`}</article>`
+ return `<article class="panel" id="home-${+h.id}"><small class="tag ${live?'live':''}">${statuses[h.status]||statuses.draft}</small> <small>Версия ${+h.version||0}</small>
+ <h2>${e(h.title)}</h2>
+ ${h.reason?'<p class="returned"><strong>Что исправить</strong><br>'+e(h.reason)+'</p>':''}
+ <details class="preview" ${review?'open':''}><summary>Как увидит гость</summary>${info(h)}</details>
+ ${trail(h)}
+ ${review?decisionForm(h):
+ `<div class="line">${h.version&&!live&&!pending?form('submit',h,'','На проверку',true):''}${h.version&&h.status!=='archived'?form('archive',h,'','В архив'):''}</div><details><summary>Редактировать</summary><p>Сохранение снимает объект с публикации или проверки.</p>${editor(h)}</details>${h.version?uploads(h)+pricing(h):""}${calendar(h)}`}</article>`
 }
 function manage(w){
  box.innerHTML=(w.mode==='host'?'<details class="panel" '+(!w.mine.length?'open':'')+'><summary>＋ Добавить жильё</summary>'+editor()+'</details>':'<section class="panel">Выберите роль хозяина и сохраните <a class="textlink" href="account.html">профиль →</a></section>')+'<div class="grid-hub">'+w.mine.map(h=>card(h,false)).join('')+'</div>'
@@ -310,7 +346,7 @@ async function render(message=''){
   }
   if(page==='manage')manage(w);if(page==='stays')reservations(w);
   if(page==='claim')box.innerHTML=w.moderator?'<a href="#review">Перейти к модерации</a>':'<section class="panel">'+form('claim',null,field('Одноразовый код владельца','code','','password','required autocomplete="off"'),'Активировать')+'</section>';
-  if(page==='review')box.innerHTML=w.moderator?'<div class="grid-hub">'+(w.queue.map(h=>card(h,true)).join('')||'<p>Очередь пуста</p>')+'</div>':'Доступ только для модератора';
+  if(page==='review')reviewQueue(w);
   if(page==='notices')box.innerHTML='<div class="stack">'+notices(w)+'</div>';
   if(page==='messages'){
    const t=w.threads.find(t=>t.id==thread);
@@ -387,6 +423,7 @@ box.onsubmit=async ev=>{
    if(!thread){location.hash='messages/'+res.thread;return}
    f.reset();showChat(res);$('#messages').scrollTop=$('#messages').scrollHeight;return
   }
+  if(op==='review'){await render(action==='approve'?'Объявление опубликовано':'Замечание отправлено хозяину');return}
   if(op==='claim'){location.hash='review';return}
   await render(({edit:'Черновик сохранён',submit:'Отправлено на проверку',review:'Решение сохранено',revoke:'Ссылка отозвана'})[op]||'Изменения сохранены');
   const card=$('#home-'+Number(home||res.home));

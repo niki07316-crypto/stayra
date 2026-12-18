@@ -111,3 +111,20 @@ button{border:none;background:none;padding:0}
 .hub .comforts input{width:18px;height:18px;min-height:0;margin:0;padding:0;accent-color:#cb1646}
 .hub form[data-action=edit] h3{margin:12px 0 0}
 .thumbs>div{min-width:0;display:grid;gap:8px;align-content:start}
+.queue+.queue{margin-top:32px}
+.hub .attest{display:flex;align-items:flex-start;gap:10px;font-weight:500;cursor:pointer}
+.hub .attest input{flex:0 0 19px;height:19px;width:19px;min-height:0;margin:2px 0;padding:0;accent-color:#c71942}
+.hub .evidence,.hub .returned{padding:12px 14px;border-radius:12px;background:#e8f7ef;color:#135b39}
+.hub .returned{background:#fff1df;color:#70360c;white-space:pre-line}
+.trail ol{padding:0;list-style:none}
+.trail li{border-left:3px solid #dfe4eb;padding:6px 12px;margin:10px 0}
+.hub form[data-action=approve]{padding:16px;background:#f5f7fb;border-radius:16px;margin-top:16px}
+.hub .preview[open] summary{margin-bottom:16px}
+.hub article:has(>.preview[open])>h2{display:none}
+.hub .queue article{scroll-margin-block:85px}
+.hub .queue :is(input,select,button,textarea,summary){scroll-margin-block:96px}
+@media(min-width:950px){
+ .queue .grid-hub>article:only-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px 28px}
+ .queue .grid-hub>article:only-child>*{grid-column:1}
+ .queue .grid-hub>article:only-child>form[data-action=approve]{grid-column:2;grid-row:1/5;margin:0;align-self:start}
+}
