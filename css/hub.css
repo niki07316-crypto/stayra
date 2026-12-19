@@ -150,3 +150,13 @@ button{border:none;background:none;padding:0}
 .offer-check small{display:block;color:#465569;font-weight:600}
 .offer-check footer{position:static}
 .detail-grid .offer strong{overflow-wrap:anywhere}
+.trip .arrival-info{white-space:pre-line;overflow-wrap:anywhere;padding:16px;background:#f2f6fa;border-radius:14px}
+.trip .events p{font-size:14px;margin:6px 0}
+.trip .line{flex-wrap:wrap}
+@media print{
+ body:has(.printing) :is(#site-nav,.intro,#sections,#feedback,.trip:not(.printing),.trip .line,.arrival-info,.events,button,form,nav,.archives){display:none!important}
+ body:has(.printing) .grid-hub{display:block}
+ body:has(.printing) .printing{width:100%;border:0;box-shadow:none}
+ body:has(.printing) .printing:before{content:"Простория · Памятка о поездке";display:block;font-weight:700;margin-bottom:16px}
+}
+@media print{.arrival-info{display:none!important}}
