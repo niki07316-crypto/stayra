@@ -33,6 +33,58 @@
    if(!response.ok)throw Object.assign(Error('network'),{status:response.status});
    return response.json();
  }
+ const demo=window.StayraData;
+ const examples=demo?.LISTINGS.filter(h=>['flat','house'].includes(h.type))||[];
+ const samplePhotos={l1:['l1-0','l21-1'],l14:['l19-0','l21-0'],l19:['l1-1','l19-1'],l21:['l14-0','l14-1']};
+ const norm=v=>v.trim().toLowerCase().replaceAll('ё','е');
+ function cityLinks(cities,q){
+   const links=el('towns');links.replaceChildren();
+   for(const name of ['',...cities]){
+     const link=document.createElement('a');
+     link.textContent=name||'Все города';
+     if(norm(q.city||'')===norm(name))link.setAttribute('aria-current','page');
+     const url=new URL('/search',location.href);
+     url.search=new URLSearchParams({...q,city:name});
+     url.hash='towns';link.href=url;
+     link.onclick=event=>{
+       if(event.ctrlKey||event.metaKey||event.shiftKey)return;
+       event.preventDefault();city.value=name;validate();
+       if(form.reportValidity()){url.search=new URLSearchParams(new FormData(form));location.assign(url)}
+     };
+     links.append(link);
+   }
+ }
+ function showExamples(q){
+   const nights=q.start?(Date.parse(q.finish)-Date.parse(q.start))/day:1;
+   const rows=examples.filter(h=>(!q.city||norm(h.city).includes(norm(q.city)))&&
+     (!q.kind||demo.TYPES[h.type]===q.kind)&&(!q.pets||h.pets)&&h.guests>=+q.people&&
+     (!q.low||h.price*nights>=+q.low)&&(!q.high||h.price*nights<=+q.high))
+     .sort((a,b)=>a.price-b.price);
+   const grid=el('samples');grid.replaceChildren();
+   el('examples').hidden=!rows.length;
+   for(const h of rows){
+     const card=document.createElement('article');
+     const add=(parent,tag,text)=>{const x=document.createElement(tag);x.textContent=text;parent.append(x);return x};
+     const pic=(parent,path)=>{const img=add(parent,'img','');img.alt=h.photos.length===1?h.city:h.title;img.src=path;img.loading='lazy'};
+     const amount=(h.price*nights).toLocaleString('ru')+(q.start?' ₽ за весь срок':' ₽ за ночь');
+     const area=h.city+' · '+h.area+' · до '+h.guests+' гостей';
+     const photos=samplePhotos[h.id]?.map(name=>'img/rooms/'+name+'.jpg')||h.photos;
+     pic(card,photos[0]);add(card,'span','Демо');add(card,'h3',h.title);
+     add(card,'p',area);add(card,'strong',amount);
+     const open=add(card,'button','Посмотреть пример');
+     open.onclick=()=>{
+       const body=el('sample-body');body.replaceChildren();
+       add(body,'small','Демо · бронирование недоступно');
+       add(body,'h2',h.title).id='sample-name';add(body,'p',area);
+       add(body,'strong',amount);
+       if(q.start)add(body,'p',q.start+' — '+q.finish+' · '+q.people+' гост.');
+       add(body,'p',h.amen.map(k=>demo.AMEN[k]).filter(Boolean).join(' · '));
+       for(const path of photos)pic(body,path);
+       el('sample').showModal();el('sample').scrollTop=0;
+     };
+     grid.append(card);
+   }
+ }
  const price=n=>Number.isSafeInteger(+n)&&+n>0;
  function render(h,total,n,q){
    const card=document.createElement('article');
@@ -72,7 +124,7 @@
    const previous=el('cards').childElementCount;
    more.hidden=true;
    if(!append){
-     active=q;next=null;
+     active=q;next=null;el('examples').hidden=true;
      if(!form.checkValidity()||['start','finish'].some(k=>params.get(k)&&!q[k])){
        state('Проверьте параметры поиска','Укажите обе даты или оставьте обе пустыми. Проверьте диапазон цен.');return;
      }
@@ -85,8 +137,13 @@
      if(!Array.isArray(homes)||!Array.isArray(result.kinds)||!Array.isArray(result.cities)||
         !Number.isInteger(result.count)||homes.some(h=>!h||!price(h.id)||!price(h.total)||!price(h.capacity)||
         typeof h.city!=='string'||typeof h.title!=='string'))throw SyntaxError();
-     if(!append)filters(result,q);
-     if(!result.cities.length){state('Пока нет опубликованных объектов','Здесь появится жильё после проверки.');return}
+     if(!append){
+       const cities=[...new Set([...result.cities,...examples.map(h=>h.city)])];
+       cityLinks(cities,q);
+       filters({cities,kinds:[...new Set([...result.kinds,...examples.map(h=>demo.TYPES[h.type])])]},q);
+       if(!homes.length)showExamples(q);
+     }
+     if(!result.cities.length){state('Пока нет опубликованных объектов',el('examples').hidden?'Попробуйте другой город или измените фильтры.':'Ниже можно посмотреть примеры без регистрации.');return}
      if(!homes.length){state('Нет подходящих вариантов','Попробуйте изменить даты, бюджет или число гостей.');return}
      el('heading').textContent='Найдено вариантов — '+result.count;
      homes.forEach(h=>render(h,+h.total,!!q.start,q));
