@@ -45,8 +45,28 @@ function offer(h,start,finish,people,n){
  }
  quotes.set(+h.id,{quote,total:String(total),start,finish,people:String(people)});
  return `<div class="offer"><strong>Итого за ${n} ноч. — ${money(total)}</strong><small>${shortDate(start)} — ${shortDate(finish)} · гостей — ${+people}</small>
- ${breakdown(quote)}<p>Без оплаты. Бронь появится после подтверждения хозяином. Ответ в течение 24 часов или до конца дня заезда по Москве, если он наступит раньше.</p>
- ${form('reserve',h,'','Отправить заявку',true)}</div>`
+ ${breakdown(quote)}<p>Без оплаты. Бронь появится после подтверждения хозяином. Ответ в течение 24 часов или до конца дня заезда по времени объекта, если он наступит раньше.</p>
+ ${form('reserve',h,'','Проверить и отправить',true)}</div>`
+}
+function confirmOffer(terms,fresh){
+ const s=fresh.snapshot;
+ const diff=Object.entries(s.dailyMinor).filter(([day,n])=>n!==terms.quote[day]*100);
+ const changed=diff.length>0;
+ const dialog=document.createElement('dialog');
+ dialog.className='ics-preview offer-check';
+ dialog.setAttribute('aria-labelledby','offer-title');
+ dialog.innerHTML='<form method="dialog"><h2 id="offer-title">'+(changed?'Стоимость изменилась':'Проверьте заявку')+'</h2>'+
+ '<p>'+shortDate(s.start)+' — '+shortDate(s.finish)+' · гостей — '+Number(s.people)+'</p>'+
+ (changed?'<p>Было '+money(terms.total)+'</p>'+diff.map(([day,n])=>'<p>'+shortDate(day)+' · '+money(terms.quote[day])+' → '+money(n/100)+'</p>').join(''):'')+
+ '<strong>Итого за весь срок · '+money(s.totalMinor/100)+'</strong>'+
+ '<p>Сейчас к оплате 0 ₽. Заявка не закрепляет даты до ответа хозяина.</p>'+
+ '<small>Расчёт действует до '+date(fresh.expires)+' по вашему времени.</small>'+
+ '<footer><button autofocus value="cancel">Назад</button><button value="send">'+(changed?'Принять новую цену и отправить':'Отправить заявку')+'</button></footer></form>';
+ document.body.append(dialog);
+ return new Promise(resolve=>{
+   dialog.onclose=()=>{dialog.remove();resolve(dialog.returnValue==='send')};
+   dialog.showModal();
+ });
 }
 function oldDemo(){
  const data={};
@@ -80,7 +100,8 @@ function reservations(w){
   return `<article class="panel"><small class="tag ${r.state==='approved'?'live':''}">${states[r.state]}</small>
   <small>${owner?'Входящая':'Моя заявка'} №${+r.id}</small><h2>${e(r.title)}</h2>
   <p>${shortDate(r.start)} — ${shortDate(r.finish)} · гости — ${+r.people}</p>
-  <strong class="list-price">${money(r.total)}</strong>${breakdown(JSON.parse(r.quote))}
+  <strong class="list-price">${money(r.totalMinor==null?r.total:r.totalMinor/100)}</strong>${breakdown(JSON.parse(r.quote))}
+  ${r.snapshot?'<details><summary>Условия при отправке</summary>'+publicDetails(r.snapshot.rules)+'</details>':''}
   ${pending?'<p>Срок ответа до '+date(r.expires)+' по вашему времени</p>':''}
   <div class="line">${pending&&owner?act('approved','Подтвердить')+act('declined','Отклонить'):pending||r.state==='approved'&&r.start>=(r.today||Stayra.TODAY)?act('cancelled','Отменить'):''}
   <a class="textlink" href="#messages/${+r.thread}">Переписка →</a></div>${guestFeedback(r)}</article>`
@@ -411,8 +432,16 @@ box.onsubmit=async ev=>{
   if(op==='feedback'&&!confirm('Опубликовать отзыв о проживании?'))return;
   if(op==='reserve'){
    const terms=quotes.get(+home);
-   if(!terms||!confirm('Отправить заявку на '+money(terms.total)+' без оплаты?'))return;
-   Object.assign(data,terms)
+   if(!terms)return;
+   tell('Проверяем свободные ночи и стоимость…');
+   const fresh=await call('quote',{home,start:terms.start,finish:terms.finish,people:terms.people});
+   if(key!==epoch)return;
+   tell();
+   const s=fresh.snapshot;
+   if(+version!==s.version)throw Error('Условия проживания изменились. Обновите страницу и проверьте правила.');
+   if(!await confirmOffer(terms,fresh)||key!==epoch)return;
+   Object.assign(data,terms,{offer:fresh.offer,total:String(s.totalMinor/100),
+    quote:Object.fromEntries(Object.entries(s.dailyMinor).map(([d,n])=>[d,n/100]))})
   }
   if(op==='decision'&&!confirm(({approved:'Подтвердить бронь и отклонить другие запросы на пересекающиеся даты?',declined:'Отклонить заявку?',cancelled:'Подтвердить отмену?'})[data.state]))return;
   if(op==='upload'){tell('Подготавливаем фото…');data.jpeg=await encodePhoto(data.file);delete data.file;if(key!==epoch)return}
