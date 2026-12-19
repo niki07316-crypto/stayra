@@ -66,7 +66,15 @@
         panel.innerHTML='<h1>Сохраните резервный код</h1><p>Он понадобится для восстановления доступа. Запишите его вместе с логином в менеджер паролей. Повторно код не показывается.</p><b></b><code></code><button class="primary" data-view="me">Код сохранён, перейти в профиль</button>';
         panel.querySelector('b').textContent=data.user.login;
         panel.querySelector('code').textContent=data.code;
-      } else if(data.user) profile(data.user);
+      } else if(data.user){
+        const q=new URLSearchParams(location.search);
+        if(['me','signin'].includes(action)&&/^[1-9][0-9]{0,8}$/.test(q.get('home'))){
+          const back=new URLSearchParams();
+          for(const k of ['home','start','finish','people'])if(q.has(k))back.set(k,q.get(k));
+          location.replace('/hub?'+back+'#catalog');return
+        }
+        profile(data.user);
+      }
       else auth(action==='me'&&location.hash==='#host'?'signup':'signin');
       window.scrollTo(0,0);
       notify(({save:'Профиль сохранён',logout:'Вы вышли из аккаунта'})[action]);
