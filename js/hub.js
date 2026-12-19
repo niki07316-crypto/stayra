@@ -107,7 +107,7 @@ function reservations(w){
   return `<article class="panel"><small class="tag ${r.state==='approved'?'live':''}">${states[r.state]}</small>
   <small>${owner?'Входящая':'Моя заявка'} №${+r.id}</small><h2>${e(r.title)}</h2>
   <p>${shortDate(r.start)} — ${shortDate(r.finish)} · гости — ${+r.people}</p>
-  <strong class="list-price">${money(r.totalMinor==null?r.total:r.totalMinor/100)}</strong>${breakdown(JSON.parse(r.quote))}
+  ${['declined','expired','changed'].includes(r.state)?'<p>К оплате ничего нет.</p>'+(owner?'':'<a class="textlink" href="/search?'+new URLSearchParams({start:r.start,finish:r.finish,people:r.people})+'">Найти другое жильё на те же даты →</a>'):`<strong class="list-price">${money(r.totalMinor==null?r.total:r.totalMinor/100)}</strong>${breakdown(JSON.parse(r.quote))}`}
   ${r.snapshot?'<details><summary>Условия при отправке</summary>'+publicDetails(r.snapshot.rules)+'</details>':''}
   ${pending?'<p>Срок ответа до '+date(r.expires)+' по вашему времени</p>':''}
   <div class="line">${pending&&owner?act('approved','Подтвердить')+act('declined','Отклонить'):pending||r.state==='approved'&&r.start>=(r.today||Stayra.TODAY)?act('cancelled','Отменить'):''}
@@ -524,7 +524,14 @@ box.onsubmit=async ev=>{
   }
   if(['revoke','feed'].includes(op)&&!confirm('Прежняя ссылка перестанет работать. Продолжить?'))return;
   if(op==='archive'&&!confirm('Убрать объект в архив?'))return;
-  const res=await call(op,data);
+  let res;
+  try{res=await call(op,data)}
+  catch(err){
+   if(err.status||key!==epoch||!['reserve','decision'].includes(op))throw err;
+   tell('Проверяем, сохранилась ли заявка…');
+   try{res=await call(op,data)}
+   catch(retry){if(retry.status)throw retry;throw Error('Ответ не получен. Проверьте раздел «Заявки» перед повторной отправкой.')}
+  }
   if(key!==epoch)return;
   if(op==='archiveList'){
    $('.archives').innerHTML=res.archives.map(a=>'<pre class="archive-text">'+e(JSON.stringify(typeof a.payload==='string'?JSON.parse(a.payload):a.payload,null,2))+'</pre>').join('')||'<p>Архив пуст</p>';return
