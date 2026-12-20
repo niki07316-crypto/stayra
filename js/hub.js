@@ -150,7 +150,7 @@ function reservations(w){
   <p class="arrival-info" role="status" hidden></p>`:''}
   ${r.history?.length?'<details class="events"><summary>История заявки</summary>'+r.history.map(x=>'<p>'+date(x.created)+' · '+states[x.state]+'</p>').join('')+(r.state==='expired'?'<p>'+date(r.expires)+' · Срок истёк</p>':'')+'</details>':''}
   ${pending?'<p>Срок ответа до '+date(r.expires)+' по вашему времени</p>':''}
-  <div class="line">${pending&&owner?act('approved','Подтвердить')+act('declined','Отклонить'):pending||r.state==='approved'&&r.start>=(r.today||Stayra.TODAY)?act('cancelled','Отменить'):''}
+  <div class="line">${pending&&owner?act('approved','Подтвердить')+act('declined','Отклонить'):pending||r.state==='approved'&&r.group==='upcoming'?act('cancelled','Отменить'):''}
   <a class="textlink" href="#messages/${+r.thread}">Переписка →</a></div>${r.state==='approved'?helpForm(r.id):''}${guestFeedback(r)}</article>`
  }).join('')||'<section class="panel"><h2>Пока нет заявок</h2><p>Здесь появятся ваши поездки и запросы гостей.</p><a class="textlink" href="#catalog">Подобрать жильё →</a></section>')+'</div>'+(w.archiveEnabled?demoArchive():'')
 }
