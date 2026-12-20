@@ -1,7 +1,7 @@
 (()=>{
 const $=s=>document.querySelector(s), e=Stayra.esc, box=$('#space'), note=$('#feedback'), api='https://api.stayra.ru/';
 const duty='<p class="duty">Новые заявки приходят только в кабинет. Проверяйте входящие, пока принимаете гостей.</p>';
-const names={catalog:'Жильё',today:'Сегодня',stays:'Мои поездки',incoming:'Заявки гостей',messages:'Сообщения',notices:'Уведомления',help:'Помощь',manage:'Моё жильё',review:'Модерация',claim:'Доступ модератора'};
+const names={catalog:'Жильё',today:'Сегодня',stays:'Мои поездки',incoming:'Заявки гостей',messages:'Сообщения',notices:'Уведомления',help:'Помощь',manage:'Моё жильё',review:'Модерация',finance:'Финансы',claim:'Доступ модератора'};
 const statuses={paused:'Заявки приостановлены',draft:'Черновик',pending:'На проверке',returned:'На доработке',live:'Опубликовано',archived:'В архиве'};
 let page,thread,epoch=0,busy=false,homes=[],last=0;
 function tell(msg='',error=false){note.className=error?'error':'';note.textContent=msg;if(error)note.scrollIntoView({block:'nearest'})}
@@ -25,9 +25,9 @@ function tabs(w){
  const host=w.mode==='host'||w.mine?.length||w.stays?.some(r=>+r.owner);
  if(w.mode)journeyMode(!!host);
  if(page==='catalog'){$('#sections').innerHTML='';return}
- const counts={incoming:w.stays?.filter(r=>+r.owner&&r.state==='pending').length,messages:w.threads?.reduce((s,t)=>s+Number(t.unread),0),notices:w.unread,review:(w.queue?.filter(h=>h.status==='pending').length||0)+(w.reviewTasks?.length||0)};
+ const counts={finance:w.finance?.filter(x=>['reported','return_due','check_cancel'].includes(x.phase)).length,incoming:w.stays?.filter(r=>+r.owner&&r.state==='pending').length,messages:w.threads?.reduce((s,t)=>s+Number(t.unread),0),notices:w.unread,review:(w.queue?.filter(h=>h.status==='pending').length||0)+(w.reviewTasks?.length||0)};
  const previous=$('#sections').querySelector('[aria-current]')?.hash;
- $('#sections').innerHTML=Object.keys(names).filter(k=>!['claim','catalog'].includes(k)&&(host||k===page||!['today','incoming','manage'].includes(k))&&(k!=='review'||w.moderator)).map(k=>`<a href="#${k}" ${k===page?'aria-current="page"':''}>${names[k]} ${badge(counts[k])}</a>`).join('')
+ $('#sections').innerHTML=Object.keys(names).filter(k=>!['claim','catalog'].includes(k)&&(host||k===page||!['today','incoming','manage'].includes(k))&&(k!=='finance'||Array.isArray(w.finance))&&(k!=='review'||w.moderator)).map(k=>`<a href="#${k}" ${k===page?'aria-current="page"':''}>${names[k]} ${badge(counts[k])}</a>`).join('')
  const selected=$('#sections').querySelector('[aria-current]');
  if(selected&&previous!==selected.hash)$('#sections').scrollLeft=Math.max(0,selected.offsetLeft-$('#sections').offsetLeft-12)
 }
@@ -64,11 +64,50 @@ function offer(h,start,finish,people,n){
  }
  quotes.set(+h.id,{quote,total:String(total),start,finish,people:String(people)});
  return `<div class="offer"><strong>Итого за ${n} ноч. — ${money(total)}</strong><small>${shortDate(start)} — ${shortDate(finish)} · гостей — ${+people}</small>
- ${savings(pct,gross,total)}${breakdown(quote)}<p>Сейчас 0 ₽. При заселении хозяину — ${money(total)}. Бронь появится после подтверждения хозяином. Ответ в течение 24 часов или до конца дня заезда по времени объекта, если он наступит раньше.</p>
+ ${savings(pct,gross,total)}${breakdown(quote)}${h.licenseBps?splitLicense(total*100,h.licenseBps):`<p>Сейчас 0 ₽. При заселении хозяину — ${money(total)}. Бронь появится после подтверждения хозяином. Ответ в течение 24 часов или до конца дня заезда по времени объекта, если он наступит раньше.</p>`}
  ${form('reserve',h,field('Ранний заезд · по желанию','early',new URLSearchParams(location.search).get('early')||'','time','')+'<small>По местному времени. Дождитесь отдельного ответа хозяина.</small>','Проверить и отправить',true)}</div>`
+}
+const licenseNames={request:'Ждём решения хозяина',due:'Резерв · ждём перевод',reported:'Проверяем перевод',paid:'Оплата лицензии сверена',check_cancel:'Отмена · проверяем перевод',return_due:'Ожидает возврата',returned:'Возврат выполнен',void:'Резерв закрыт'};
+function splitLicense(total,bps,fee=Math.round(total*bps/10000)){
+ return '<div class="license"><small>Учебная оплата · деньги не переводите</small><div>Простории за лицензию · '+bps/100+'% <b>'+money(fee/100)+'</b></div><div>Хозяину при заселении <b>'+money((total-fee)/100)+'</b></div><small>Оба платежа входят в итоговую цену.</small></div>'
+}
+function licForm(stay,step,label,inputs=''){
+ return form('licenseAction',null,hidden('stay',stay)+hidden('step',step)+inputs,label,step!=='missing')
+}
+function licTrip(r){
+ const x=r.license;
+ if(!x)return '';
+ const fee=money(r.snapshot.settlement.feeMinor/100);
+ let msg=licenseNames[x.phase],buttons='';
+ if(x.phase==='due'){
+  msg+=' до '+date(x.due);
+  if(!+r.owner)buttons=licForm(r.id,'report','Сообщить о тестовом переводе '+fee)
+ }
+ if(x.phase==='reported')msg+='. Не повторяйте перевод.';
+ if(x.phase==='paid')msg+=+r.owner?'. Сумму хозяину гость платит отдельно.':'. Учебный чек на '+fee+' · TEST-L'+r.id;
+ if(['returned','return_due'].includes(x.phase))msg+=' · '+fee;
+ return '<section class="license"><small>Тест · без списания</small><strong>'+e(msg)+'</strong>'+buttons+'<small>Условия приняты '+date(x.accepted)+' · '+e(r.snapshot.settlement.version)+'</small></section>'
+}
+function finances(w){
+ if(!Array.isArray(w.finance)){box.textContent='Раздел доступен только финансовому оператору.';return}
+ const list=w.finance, sum=fn=>list.reduce((s,o)=>s+(fn(o)?Number(o.fee):0),0);
+ const income=sum(o=>o.received),refunds=sum(o=>o.returned),base=income-refunds;
+ const rows=list.map(o=>{
+  const id=+o.stay,review=['reported','check_cancel'].includes(o.phase);
+  return '<article class="panel"><small>№'+id+' · '+e(o.version)+' · '+date(o.accepted)+'</small><h2>'+e(o.title)+'</h2><strong>'+e(licenseNames[o.phase])+'</strong>'+
+  splitLicense(o.fee+o.arrival,Number(o.version.split('-').pop()),o.fee)+
+  (review?licForm(id,'verify','Сверить перевод',field('Номер из учебной выписки','entry','','text','placeholder="TEST-1234" required maxlength="21"')+field('Фактически поступило, ₽','amount','','text','required inputmode="decimal"'))+licForm(id,'missing','Перевод не найден'):'')+
+  (o.received?'<p>'+e(o.entry)+' · '+date(o.received)+'<br>Учебный чек TEST-L'+id+' · '+money(o.fee/100)+'</p>':'')+
+  (o.phase==='return_due'?licForm(id,'refund','Подтвердить учебный возврат'):'')+
+  (o.returned?'<p>Чек аннулирован · '+date(o.returned)+'</p>':'')+'</article>'
+ }).join('');
+ box.innerHTML='<p class="duty">Учебный режим. Банк и ФНС не подключены. Используйте только вымышленные номера операций.</p><div class="license sums">'+
+ [['Поступления',income],['Возвраты',refunds],['База НПД',base],['Оценка 4% до вычета',Math.round(base*4/100)]].map(([name,value])=>'<div>'+name+'<b>'+money(value/100)+'</b></div>').join('')+
+ '</div><div class="line"><h2>Операции за всё время</h2><button data-retry>Обновить</button></div><div class="grid-hub">'+(rows||'<p>Лицензионных платежей пока нет.</p>')+'</div>'
 }
 function paymentTerms(s,owner=false){
  const t=s?.settlement;
+ if(t?.licenseDemo)return splitLicense(t.baseMinor,t.feeBps,t.feeMinor)+'<details><summary>Условия лицензии · '+e(t.version)+'</summary><p>'+e(t.body)+'</p></details>';
  if(!t)return '<p>Расчёт напрямую с хозяином. Онлайн-оплата недоступна.</p>';
  return '<p>Предоплата на сайте — '+money(t.advanceMinor/100)+'<br>Хозяину при заселении — '+money(t.arrivalMinor/100)+'</p>'+
  (owner?'<small>Комиссия сервиса — '+money(t.feeMinor/100)+' · '+Number(t.feeBps)/100+'% от '+money(t.baseMinor/100)+' · '+e(t.version)+'</small>':'')
@@ -134,9 +173,9 @@ function confirmOffer(terms,fresh){
  savings(s.discountPercent,s.originalMinor/100,s.totalMinor/100)+
  '<strong>Итого за весь срок · '+money(s.totalMinor/100)+'</strong>'+
  paymentTerms(s)+(s.early?'<p>Запрос на заезд в '+e(s.early)+'. Требуется отдельное согласие хозяина.</p>':'')+
- '<p>Отправляя заявку, вы соглашаетесь с расчётом напрямую при заселении. Даты закрепит хозяин при подтверждении.</p>'+
+ (s.settlement?.licenseDemo?'<label class="lic-agree"><input type="checkbox" required name="acceptLicense"> Принимаю условия лицензии и обе суммы. Тестовый перевод в течение 15 минут после согласия хозяина.</label>':'<p>Отправляя заявку, вы соглашаетесь с расчётом напрямую при заселении. Даты закрепит хозяин при подтверждении.</p>')+
  '<small>Расчёт действует до '+date(fresh.expires)+' по вашему времени.</small>'+termsBlock(s.rules,s.policyVersion)+
- '<footer><button autofocus value="cancel">Назад</button><button value="send">'+(changed?'Принять новую цену и отправить':'Отправить заявку')+'</button></footer></form>';
+ '<footer><button autofocus formnovalidate value="cancel">Назад</button><button value="send">'+(changed?'Принять новую цену и отправить':'Отправить заявку')+'</button></footer></form>';
  document.body.append(dialog);
  return new Promise(resolve=>{
    const expires=fresh.expires*1000;
@@ -334,19 +373,20 @@ function reservations(w){
   const owner=+r.owner,pending=r.state==='pending';
   const stale=owner&&w.mine?.find(h=>+h.id===+r.home)?.channels?.some(c=>c.stale);
   const act=(state,label)=>form('decision',{id:r.home},hidden('stay',r.id)+hidden('bookedStart',r.start)+hidden('bookedFinish',r.finish)+hidden('state',state)+(stale&&state==='approved'?'<label><input required type="checkbox" name="checkedCalendar" value="yes"> Календарь устарел. Я вручную сверил свободные даты</label>':''),label,state==='approved');
-  return `<article class="panel trip" data-trip="${+r.id}"><small class="tag ${r.state==='approved'?'live':''}">${states[r.state]}</small> <small>${tripGroups[r.group]||''}</small>
+  return `<article class="panel trip" data-trip="${+r.id}" ${r.license?'data-license':''}><small class="tag ${r.state==='approved'?'live':''}">${r.license&&r.state==='approved'&&r.license.phase!=='paid'?'Резерв':states[r.state]}</small> <small>${tripGroups[r.group]||''}</small>
   <small>${owner?'Входящая':'Моя заявка'} №${+r.id}${owner&&r.unit?' · Единица №'+Number(r.unit):''}</small><h2>${e(r.title)}</h2>
   <p>${shortDate(r.start)} — ${shortDate(r.finish)} · гости — ${+r.people}</p>
   ${['declined','expired','changed','cancelled'].includes(r.state)?'<p>К оплате ничего нет.</p>'+(owner?'':'<a class="textlink" href="/search?'+new URLSearchParams({start:r.start,finish:r.finish,people:r.people})+'">Найти другое жильё на те же даты →</a>'):`<strong class="list-price">${money(r.totalMinor==null?r.total:r.totalMinor/100)}</strong>${breakdown(JSON.parse(r.quote))}`}
   ${owner&&r.hostMinor!=null?'<p><b>К получению от гостя · '+money(r.hostMinor/100)+'</b><br><small>Расчёт по условиям брони. Получение денег не подтверждено.</small></p>':''}
   ${earlyRequest(r)}
-  ${movePanel(r,stale)}
+  ${r.license?'':movePanel(r,stale)}
   ${pending||r.state==='approved'?paymentTerms(r.snapshot,owner):''}
+  ${licTrip(r)}
   ${r.snapshot?savings(r.snapshot.discountPercent,r.snapshot.originalMinor/100,r.snapshot.totalMinor/100):''}
   ${r.snapshot?'<details><summary>Условия при отправке</summary>'+publicDetails(r.snapshot.rules,r.snapshot.policyVersion)+'</details>':''}
   ${r.state==='approved'?`<p>Гость и хозяин · диалог №${+r.thread}</p>
   <div class="line trip-tools"><button data-print-trip>Печать памятки</button>
-  ${r.group!=='past'?'<button data-arrival>Как заселиться</button>':''}</div>
+  ${r.group!=='past'&&(!r.license||r.license.phase==='paid')?'<button data-arrival>Как заселиться</button>':''}</div>
   <p class="arrival-info" role="status" hidden></p>`:''}
   ${r.history?.length?'<details class="events"><summary>История заявки</summary>'+r.history.map(x=>'<p>'+date(x.created)+' · '+states[x.state]+'</p>').join('')+(r.state==='expired'?'<p>'+date(r.expires)+' · Срок истёк</p>':'')+'</details>':''}
   ${pending?'<p>Срок ответа до '+date(r.expires)+' по вашему времени</p>':''}
@@ -421,7 +461,7 @@ function termsBlock(d={},version){
  if(d.quiet)lines.push('Тихие часы — '+d.quiet);
  if(d.smoking)lines.push('Курение — '+({no:'запрещено',outside:'только на улице',yes:'разрешено'})[d.smoking]);
  if(d.deposit!=null)lines.push(!d.deposit?'Без залога':(!d.receiver||d.refundHours==null)?'Укажите получателя и срок возврата залога':'Возвратный залог — '+money(d.deposit)+'. Принимает '+(d.receiver==='agent'?'представитель':'хозяин')+' при заезде. Возврат '+(d.refundHours?'в течение '+Number(d.refundHours)+' ч после выезда':'при выезде')+'. В стоимость проживания не входит.');
- if(d.cancelPolicy==='free-v1')lines.push('Отмена · версия 1. До дня заезда по местному времени штраф 0 ₽. Сервис не принимает предоплату, возврат через сервис 0 ₽.');
+ if(d.cancelPolicy==='free-v1')lines.push('Отмена · версия 1. До дня заезда по местному времени штраф 0 ₽. Реальные переводы через сервис отключены.');
  return lines.map(line=>'<p>'+e(line)+'</p>').join('')+englishTerms(d,version)
 }
 const weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
@@ -843,6 +883,7 @@ async function render(message=''){
    const user=await call('me');
    if(key===epoch&&user.user){const state=await call('workspace');if(key===epoch){tabs(state);watchControls(state)}}
   }
+  if(page==='finance')finances(w);
   if(page==='manage')manage(w);
   if(page==='today')today(w);
   if(['stays','incoming'].includes(page)){
@@ -959,6 +1000,7 @@ box.onsubmit=async ev=>{
   }
   if(action==='filter'){homes=[];quotes.clear();$('#results').replaceChildren();const fresh=await call('catalog');if(key===epoch){homes=fresh.homes;results(data)}return}
   let op=action;
+  if(op==='licenseAction'&&!confirm(({report:'Это учебная отметка. Реальный перевод не нужен.',verify:'Вы сверили сумму и номер тестового поступления?',missing:'В тестовой выписке нет операции?',refund:'Подтвердить полный учебный возврат и аннулировать учебный чек?'})[data.step]))return;
   if(op==='moveQuote'){
    if(data.finish<=data.start)throw Error('Выезд должен быть позже заезда');
    tell('Проверяем даты и стоимость…');
@@ -993,15 +1035,16 @@ box.onsubmit=async ev=>{
    const s=fresh.snapshot;
    if(+version!==s.version)throw Error('Условия проживания изменились. Обновите страницу и проверьте правила.');
    if(!await confirmOffer(terms,fresh)||key!==epoch)return;
+   if(s.settlement?.licenseDemo)data.acceptLicense=s.settlement.version;
    Object.assign(data,terms,{offer:fresh.offer,total:String(s.totalMinor/100),
     quote:Object.fromEntries(Object.entries(s.dailyMinor).map(([d,n])=>[d,n/100]))})
   }
   if(op==='decision'&&data.state==='cancelled'){
    const trip=f.closest('.trip');
    const consequence=trip.querySelector('[data-print-trip]')?'Даты освободятся. Инструкции станут недоступны.':'Хозяин больше не сможет принять заявку.';
-   if(!confirm('Отменить №'+data.stay+' · '+trip.querySelector('h2').textContent+'?\n'+trip.querySelector('p').textContent+'\n'+consequence+'\nВозврат через сервис — 0 ₽. Прямые расчёты обсудите в чате.'))return
+   if(!confirm('Отменить №'+data.stay+' · '+trip.querySelector('h2').textContent+'?\n'+trip.querySelector('p').textContent+'\n'+consequence+(trip.hasAttribute('data-license')?'\nТестовые поступления проверит оператор.':'\nВозврат через сервис — 0 ₽. Прямые расчёты обсудите в чате.')))return
   }
-  if(op==='decision'&&data.state!=='cancelled'&&!confirm(({approved:'Подтвердить бронь с расчётом напрямую при заселении? При нехватке мест другие заявки будут отклонены.',declined:'Отклонить заявку?',cancelled:'Подтвердить отмену?'})[data.state]))return;
+  if(op==='decision'&&data.state!=='cancelled'&&!confirm(({approved:f.closest('[data-license]')?'Согласовать указанную сумму при заселении и открыть тестовый резерв на 15 минут?':'Подтвердить бронь с расчётом напрямую при заселении? При нехватке мест другие заявки будут отклонены.',declined:'Отклонить заявку?',cancelled:'Подтвердить отмену?'})[data.state]))return;
   if(op==='upload'){tell('Подготавливаем фото…');data.jpeg=await encodePhoto(data.file);delete data.file;if(key!==epoch)return}
   if(op==='erase'&&!confirm('Удалить фотографию и вернуть объявление в черновики?'))return;
   if(op==='resetRate'){op='rate';data.price=''}

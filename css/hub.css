@@ -213,3 +213,12 @@ button{border:none;background:none;padding:0}
 .translation{padding:10px 0;color:#364365}
 .trip-extra details{padding:10px 0;border-top:1px solid #e6e9ef}
 @media print{.trip-extra,.stay-report,.translation{display:none!important}}
+
+.hub .license,.offer-check .license{display:grid;gap:8px;margin:14px 0;padding:16px;border:1px solid #e6e3df;background:#faf9f7;color:#232220;border-radius:16px;overflow-wrap:anywhere;line-height:1.45}
+.license>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.license b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.license small:first-child{color:#a53614;font-weight:700}
+.offer-check .lic-agree{display:flex;gap:10px;align-items:flex-start;margin:14px 0;line-height:1.5}
+.lic-agree input[type=checkbox]{flex:0 0 20px;width:20px;height:20px;accent-color:#c43319}
+.hub .license.sums{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));padding:20px;gap:20px}
+.sums>div{display:grid;font-size:14px}.sums b{font-size:23px}
