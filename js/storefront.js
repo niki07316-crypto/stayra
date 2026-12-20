@@ -175,6 +175,11 @@
    comforts(append('p',h.city+' · '+h.kind+' · До '+h.capacity+' чел.'),h.amenities);
    const basis={owner:'Право собственности',representative:'Полномочия представителя',lease:'Разрешение на сдачу по договору'}[h.proof?.basis];
    if(basis)append('p','Проверено · '+basis);
+   if(h.discountPercent&&h.originalTotal>total){
+     const label=document.createElement('small');label.className='comfort-summary';
+     label.textContent='−'+h.discountPercent+'% за срок · экономия '+(h.originalTotal-total).toLocaleString('ru')+' ₽';
+     card.querySelector('p').append(label)
+   }
    append('strong',total.toLocaleString('ru')+(n?' ₽ за весь срок':' ₽ за ночь по базовой цене'));
    const url=new URL('hub.html',location.href);
    url.search=new URLSearchParams({...q,home:h.id});url.hash='catalog';

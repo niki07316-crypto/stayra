@@ -179,3 +179,7 @@ button{border:none;background:none;padding:0}
 .days :is(span,button):has(.boundary){position:relative}
 .days .boundary{position:absolute;right:3px;top:0;line-height:1;color:#bc1140;font-size:15px;pointer-events:none}
 .days .picked .boundary{color:white}
+.hub .stay-plan{min-width:0;margin:6px 0;padding:14px;border:1px solid #dfe4ec;border-radius:14px}
+.stay-plan legend{font-weight:700}
+.stay-plan p{font-size:14px;margin:4px 0 12px}
+.hub .stay-saving{color:#115a42;background:#e6f6ed;border-radius:12px;padding:10px 12px;font-weight:650;font-size:14px}

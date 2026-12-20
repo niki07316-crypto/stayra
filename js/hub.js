@@ -41,17 +41,27 @@ const quotes=new Map();
 function breakdown(q){
  return '<details class="bill"><summary>Стоимость по ночам</summary>'+Object.entries(q).map(([d,n])=>'<div class="rule line">'+shortDate(d)+'<strong>'+money(n)+'</strong></div>').join('')+'</details>'
 }
+function stayPercent(h,n){
+ const plan=h.details?.longStay;
+ return plan&&n>=plan.nights?plan.percent:0;
+}
+const stayPrice=(sum,pct)=>Math.max(1,Math.floor((sum*(100-pct)+50)/100));
+function savings(pct,original,total){
+ return pct&&original>total?'<p class="stay-saving">Длительное проживание · −'+Number(pct)+'%<br><del>'+money(original)+'</del> · экономия '+money(original-total)+'</p>':''
+}
 function offer(h,start,finish,people,n){
  if(!n)return '<p>Для заявки выберите даты и гостей в поиске.</p>';
  if(n>90)return '<p>Заявка доступна на срок до 90 ночей.</p>';
- const quote={};let total=0;
+ const quote={},pct=stayPercent(h,n);let total=0,gross=0;
  for(let i=0;i<n;i++){
   const d=new Date(Date.parse(start)+86400000*i).toISOString().slice(0,10);
-  total+=quote[d]=Number(h.rates?.[d]??h.price)
+  gross+=Number(h.rates?.[d]??h.price);
+  const next=stayPrice(gross,pct);
+  quote[d]=next-total;total=next
  }
  quotes.set(+h.id,{quote,total:String(total),start,finish,people:String(people)});
  return `<div class="offer"><strong>Итого за ${n} ноч. — ${money(total)}</strong><small>${shortDate(start)} — ${shortDate(finish)} · гостей — ${+people}</small>
- ${breakdown(quote)}<p>Без оплаты. Бронь появится после подтверждения хозяином. Ответ в течение 24 часов или до конца дня заезда по времени объекта, если он наступит раньше.</p>
+ ${savings(pct,gross,total)}${breakdown(quote)}<p>Без оплаты. Бронь появится после подтверждения хозяином. Ответ в течение 24 часов или до конца дня заезда по времени объекта, если он наступит раньше.</p>
  ${form('reserve',h,'','Проверить и отправить',true)}</div>`
 }
 function confirmOffer(terms,fresh){
@@ -64,6 +74,7 @@ function confirmOffer(terms,fresh){
  dialog.innerHTML='<form method="dialog"><h2 id="offer-title" tabindex="-1" autofocus>'+(changed?'Стоимость изменилась':'Проверьте заявку')+'</h2>'+
  '<p>'+shortDate(s.start)+' — '+shortDate(s.finish)+' · гостей — '+Number(s.people)+'</p>'+
  (changed?'<p>Было '+money(terms.total)+'</p>'+diff.map(([day,n])=>'<p>'+shortDate(day)+' · '+money(terms.quote[day])+' → '+money(n/100)+'</p>').join(''):'')+
+ savings(s.discountPercent,s.originalMinor/100,s.totalMinor/100)+
  '<strong>Итого за весь срок · '+money(s.totalMinor/100)+'</strong>'+
  '<p>Сейчас к оплате 0 ₽. Заявка не закрепляет даты до ответа хозяина.</p>'+
  '<small>Расчёт действует до '+date(fresh.expires)+' по вашему времени.</small>'+termsBlock(s.rules)+
@@ -150,6 +161,7 @@ function reservations(w){
   <small>${owner?'Входящая':'Моя заявка'} №${+r.id}</small><h2>${e(r.title)}</h2>
   <p>${shortDate(r.start)} — ${shortDate(r.finish)} · гости — ${+r.people}</p>
   ${['declined','expired','changed','cancelled'].includes(r.state)?'<p>К оплате ничего нет.</p>'+(owner?'':'<a class="textlink" href="/search?'+new URLSearchParams({start:r.start,finish:r.finish,people:r.people})+'">Найти другое жильё на те же даты →</a>'):`<strong class="list-price">${money(r.totalMinor==null?r.total:r.totalMinor/100)}</strong>${breakdown(JSON.parse(r.quote))}`}
+  ${r.snapshot?savings(r.snapshot.discountPercent,r.snapshot.originalMinor/100,r.snapshot.totalMinor/100):''}
   ${r.snapshot?'<details><summary>Условия при отправке</summary>'+publicDetails(r.snapshot.rules)+'</details>':''}
   ${r.state==='approved'?`<p>Гость и хозяин · диалог №${+r.thread}</p><p>Предоплата через Просторию — 0 ₽. Расчёт с хозяином напрямую.</p>
   <div class="line trip-tools"><button data-print-trip>Печать памятки</button>
@@ -258,6 +270,7 @@ function nextDates(h,a,b,n,guests){
  if(!start)return '<p>'+why+' В следующие 90 дней нет заезда на такой же срок. Измените длительность поездки.</p>';
  let total=0;
  for(let i=0;i<n;i++)total+=Number(h.rates?.[shift(start,i)]??h.price);
+ total=stayPrice(total,stayPercent(h,n));
  return '<div class="offer" role="status"><p>'+why+' Ближайший свободный период на тот же срок</p><strong>'+shortDate(start)+' — '+shortDate(finish)+'</strong><p>'+money(total)+' за весь срок · гостей — '+Number(guests)+'</p><button class="primary" data-next-stay="'+start+'" data-end="'+finish+'">Выбрать эти даты</button></div>';
 }
 function neighborhood(point){
@@ -288,6 +301,7 @@ async function similarHomes(h,q,section){
    card.className='panel';
    card.innerHTML=gallery(item)+'<h3><a href="/hub?'+e(url.toString())+'#catalog">'+e(item.title)+'</a></h3>'+
     '<p>'+e(item.kind)+' · до '+Number(item.capacity)+' гостей</p><strong>'+money(item.total)+(dated?' за весь срок':' за ночь')+'</strong>';
+   if(item.discountPercent)card.insertAdjacentHTML('beforeend',savings(item.discountPercent,item.originalTotal,item.total));
    card.append(Saved.button(item.id));section.querySelector('.similar-grid').append(card)
   }
  }catch(err){
@@ -342,6 +356,7 @@ const petLabels={unknown:'Нужно уточнить',yes:'Можно',no:'Не
 function publicDetails(d={}){
  const lines=[
  ...[['noArrival','Без заезда'],['noDeparture','Без выезда']].map(([key,title])=>d[key]?.length&&title+' — '+d[key].map(x=>weekdays[x-1]).join(', ')),
+ d.longStay&&'Скидка '+d.longStay.percent+'% от '+d.longStay.nights+' ночей',
  d.minNights&&'Минимум ночей — '+d.minNights,d.zone&&zones[d.zone],d.rooms&&'Комнат — '+d.rooms,d.beds&&'Спальных мест — '+d.beds,
  d.arrival&&'Заезд с '+d.arrival,d.departure&&'Выезд до '+d.departure,
  d.pets&&'С питомцами — '+petLabels[d.pets],
@@ -363,6 +378,9 @@ function editor(h={}){
  '<small>Район на карте · необязательно. Укажите ориентир рядом с жильём. Координаты будут округлены до сотых и видны всем.</small><div class="fields">'+field('Широта','mapLat',d.point?.[0],'text','inputmode="decimal"')+field('Долгота','mapLon',d.point?.[1],'text','inputmode="decimal"')+'</div>'+
  '<div class="fields">'+count('Комнат','rooms',d.rooms)+count('Спальных мест','beds',d.beds)+'</div>'+
  '<div class="fields">'+count('Максимум гостей','capacity',h.capacity||2)+field('Цена за ночь, ₽','price',h.price,'number','required min="1" max="9999999"')+'</div>'+
+ '<fieldset class="stay-plan"><legend>Длительное проживание</legend><p>Скидка применяется ко всей поездке, включая особые цены по датам. Для отключения очистите оба поля.</p><div class="fields">'+
+ field('От скольких ночей','longNights',d.longStay?.nights,'number','min="2" max="90" placeholder="Например, 7"')+
+ field('Скидка, %','longPercent',d.longStay?.percent,'number','min="1" max="99" placeholder="Например, 10"')+'</div></fieldset>'+
  area('Описание без контактов и точного адреса','description',1200,h.description)+
  '<fieldset class="comforts"><legend>Удобства</legend>'+Object.entries(comforts).map(([key,title])=>
  '<label><input type="checkbox" name="amenities" value="'+key+'" '+(d.amenities?.includes(key)?'checked':'')+'>'+title+'</label>').join('')+'</fieldset>'+
@@ -656,6 +674,10 @@ box.onsubmit=async ev=>{
  ev.preventDefault();if(busy)return;
  const f=ev.target,key=epoch,{action,home,version}=f.dataset;
  const data={home,version,...Object.fromEntries(new FormData(f))};
+ if(action==='edit'&&!!data.longNights!==!!data.longPercent){
+  tell('Заполните срок и процент скидки или очистите оба поля.',true);
+  f.elements[data.longNights?'longPercent':'longNights'].focus();return
+ }
  if(action==='edit')for(const name of ['amenities','noArrival','noDeparture'])data[name]=new FormData(f).getAll(name);
  busy=true;tell();const button=f.querySelector('button');button.disabled=true;
  try{
