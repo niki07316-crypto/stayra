@@ -21,7 +21,38 @@
    const n=(finish.valueAsNumber-start.valueAsNumber)/day;
    finish.setCustomValidity(start.value&&!finish.value?'Выберите дату выезда':n<=0?'Выезд должен быть позже заезда':n>90?'Выберите не более 90 ночей':'');
  }
- form.oninput=validate;
+ const errors=document.createElement('p');
+ errors.id='search-error';errors.setAttribute('role','alert');form.after(errors);
+ const controls=Array.from(form.elements).filter(x=>x.matches('input,select'));
+ let invalid;
+ function feedback(){
+   validate();
+   for(const field of controls){
+     field.removeAttribute('aria-invalid');
+     field.removeAttribute('aria-errormessage');
+   }
+   invalid=controls.find(field=>!field.validity.valid);
+   errors.textContent='';
+   if(!invalid)return true;
+   const field=invalid;
+   if(field.closest('#filters'))field.after(errors);else form.after(errors);
+   field.setAttribute('aria-invalid','true');
+   field.setAttribute('aria-errormessage',errors.id);
+   const label=field.getAttribute('aria-label')||field.labels?.[0]?.textContent||'Значение';
+   errors.textContent=field.validity.customError?field.validationMessage:
+     field.validity.rangeUnderflow&&field.type==='date'?'Выберите дату не раньше сегодняшней':
+     field.name==='people'?'Укажите от 1 до 50 гостей':label+' — проверьте значение';
+   return false;
+ }
+ for(const field of controls)field.addEventListener('input',()=>invalid?feedback():validate());
+ form.addEventListener('submit',event=>{
+   if(feedback())return;
+   event.preventDefault();
+   const panel=invalid.closest('#filters');
+   if(panel?.hidden)el('filter-toggle').click();
+   invalid.focus();invalid.scrollIntoView({block:'center'});
+ });
+ form.noValidate=true;
  validate();
  function state(title,detail='',retry=false){
    el('heading').textContent=title;
@@ -52,7 +83,7 @@
      link.onclick=event=>{
        if(event.ctrlKey||event.metaKey||event.shiftKey)return;
        event.preventDefault();city.value=name;validate();
-       if(form.reportValidity()){url.search=new URLSearchParams(new FormData(form));location.assign(url)}
+       if(!feedback()){form.requestSubmit();return}if(form.reportValidity()){url.search=new URLSearchParams(new FormData(form));location.assign(url)}
      };
      links.append(link);
    }
@@ -84,7 +115,7 @@
        if(q.start)add(body,'p',q.start+' — '+q.finish+' · '+q.people+' гост.');
        add(body,'p',h.amen.map(k=>demo.AMEN[k]).filter(Boolean).join(' · '));
        for(const path of photos)pic(body,path);
-       el('sample').showModal();el('sample').scrollTop=0;
+       el('sample').onclose=()=>open.focus({preventScroll:true});el('sample').showModal();el('sample').scrollTop=0;
      };
      card.dataset.sample=h.id;grid.append(card);
    }

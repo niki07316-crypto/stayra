@@ -51,3 +51,11 @@ article a{display:block;text-align:center}
 #sample img{width:100%;border-radius:14px}
 #sample small{color:#a0133b;font-weight:700}
 @media(max-width:600px){#towns a{padding:8px 10px;font-size:13px}.mast a.let{display:flex;font-size:12px;padding:6px;white-space:nowrap}.mast a:last-child{font-size:12px}.mast .wordmark{font-size:16px}}
+.skip-results{position:fixed;top:8px;left:8px;z-index:1000;transform:translateY(-150%);padding:12px;background:white;border-radius:12px}
+.skip-results:focus{transform:none}
+#search-error:not(:empty){margin:12px auto;padding:10px 14px;background:#fff0eb;color:#861932;border-radius:12px;font-weight:650;text-align:left}
+[aria-invalid=true]{outline:2px solid #bc1537;outline-offset:-2px}
+#heading,input,button,select,a{scroll-margin-block:86px 24px}
+@media(max-height:500px){.mast{position:static}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+#filters #search-error:not(:empty){grid-column:1/-1;max-width:100%;margin:0;font-size:14px;overflow-wrap:anywhere}
