@@ -195,3 +195,10 @@ button{border:none;background:none;padding:0}
 .inventory-calendar details{margin:14px 0}
 .unit-config p{font-size:14px}
 .hub .trip [name=checkedCalendar]{width:20px;min-height:20px}
+.trip .move-box{background:#f5f6f9;padding:14px;border-radius:16px;margin:14px 0}
+.move-box summary{font-weight:700}
+.move-box h3,.move-box p{margin:4px 0 12px}
+.move-box form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:12px 0 0}
+.move-box input[type=date]{min-width:0;width:100%}
+.move-box :focus-visible{outline:3px solid #264ca8;outline-offset:3px}
+@media print{.trip .move-box{display:none}}

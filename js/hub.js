@@ -71,6 +71,44 @@ function paymentTerms(s,owner=false){
  return '<p>Предоплата на сайте — '+money(t.advanceMinor/100)+'<br>Хозяину при заселении — '+money(t.arrivalMinor/100)+'</p>'+
  (owner?'<small>Комиссия сервиса — '+money(t.feeMinor/100)+' · '+Number(t.feeBps)/100+'% от '+money(t.baseMinor/100)+' · '+e(t.version)+'</small>':'')
 }
+function moveCompare(before,next){
+ const delta=(next.totalMinor-before.totalMinor)/100;
+ const period=s=>shortDate(s.start)+' — '+shortDate(s.finish);
+ return '<small>Сейчас</small><p>'+period(before)+' · '+money(before.totalMinor/100)+'</p>'+
+ '<small>После переноса</small><p><strong>'+period(next)+' · '+money(next.totalMinor/100)+'</strong></p>'+
+ '<b>'+(delta===0?'Цена не меняется':(delta>0?'Дороже на ':'Дешевле на ')+money(Math.abs(delta)))+'</b>'+
+ paymentTerms(next)+'<p>До согласования действуют прежние даты. Ранний заезд на новые даты согласуйте отдельно.</p>'
+}
+function confirmMove(q){
+ const dialog=document.createElement('dialog');
+ dialog.className='ics-preview offer-check';
+ dialog.setAttribute('aria-labelledby','move-title');
+ dialog.innerHTML='<form method="dialog"><h2 id="move-title" tabindex="-1" autofocus>Перенести поездку?</h2>'+
+ moveCompare(q.before,q.snapshot)+termsBlock(q.snapshot.rules)+
+ '<footer><button value="cancel">Назад</button><button value="send">Запросить перенос</button></footer></form>';
+ document.body.append(dialog);
+ return new Promise(resolve=>{
+  dialog.onclose=()=>{dialog.remove();resolve(dialog.returnValue==='send')};
+  dialog.showModal();
+ });
+}
+function movePanel(r,stale){
+ if(r.state!=='approved')return '';
+ const m=r.move,owner=+r.owner,h={id:r.home},key=hidden('stay',r.id);
+ const history=m?'<p class="move-note">'+({accepted:'Даты изменены',rejected:'Хозяин отклонил перенос',withdrawn:'Запрос отозван',pending:'Запрос на перенос'}[m.status]||'Перенос')+' · '+shortDate(m.next.start)+' — '+shortDate(m.next.finish)+'</p>':'';
+ if(r.group!=='upcoming')return m?.status==='pending'?'<p>Срок переноса истёк. Даты сохранены.</p>':history;
+ if(m?.status==='pending'){
+  const decide=(choice,title)=>form('moveDecision',h,key+hidden('move',m.id)+hidden('choice',choice)+
+   (choice==='accepted'&&stale?'<label><input type="checkbox" name="checkedCalendar" value="yes" required> Я сверил устаревшие календари</label>':''),title,choice==='accepted');
+  return '<section class="move-box"><h3>'+(owner?'Гость просит перенести поездку':'Ждём ответа хозяина')+'</h3>'+
+   moveCompare(m.before,m.next)+'<details><summary>Новые условия</summary>'+publicDetails(m.next.rules)+'</details>'+
+   (owner?decide('accepted','Согласовать перенос')+decide('rejected','Отклонить перенос'):decide('withdrawn','Отозвать запрос'))+'</section>'
+ }
+ if(owner)return history;
+ const opts='required min="'+e(r.today)+'"';
+ return history+'<details class="move-box"><summary>Изменить даты</summary><p>Сначала сравните цены. Бронь изменится только после ответа хозяина.</p>'+
+ form('moveQuote',h,key+field('Новый заезд','start',r.start,'date',opts)+field('Новый выезд','finish',r.finish,'date',opts),'Сравнить стоимость')+'</details>'
+}
 function earlyRequest(r){
  const s=r.snapshot;
  if(!s?.early||!['pending','approved'].includes(r.state))return '';
@@ -175,12 +213,13 @@ function reservations(w){
  box.innerHTML='<div class="grid-hub">'+(stays.map(r=>{
   const owner=+r.owner,pending=r.state==='pending';
   const stale=owner&&w.mine?.find(h=>+h.id===+r.home)?.channels?.some(c=>c.stale);
-  const act=(state,label)=>form('decision',{id:r.home},hidden('stay',r.id)+hidden('state',state)+(stale&&state==='approved'?'<label><input required type="checkbox" name="checkedCalendar" value="yes"> Календарь устарел. Я вручную сверил свободные даты</label>':''),label,state==='approved');
+  const act=(state,label)=>form('decision',{id:r.home},hidden('stay',r.id)+hidden('bookedStart',r.start)+hidden('bookedFinish',r.finish)+hidden('state',state)+(stale&&state==='approved'?'<label><input required type="checkbox" name="checkedCalendar" value="yes"> Календарь устарел. Я вручную сверил свободные даты</label>':''),label,state==='approved');
   return `<article class="panel trip" data-trip="${+r.id}"><small class="tag ${r.state==='approved'?'live':''}">${states[r.state]}</small> <small>${tripGroups[r.group]||''}</small>
   <small>${owner?'Входящая':'Моя заявка'} №${+r.id}${owner&&r.unit?' · Единица №'+Number(r.unit):''}</small><h2>${e(r.title)}</h2>
   <p>${shortDate(r.start)} — ${shortDate(r.finish)} · гости — ${+r.people}</p>
   ${['declined','expired','changed','cancelled'].includes(r.state)?'<p>К оплате ничего нет.</p>'+(owner?'':'<a class="textlink" href="/search?'+new URLSearchParams({start:r.start,finish:r.finish,people:r.people})+'">Найти другое жильё на те же даты →</a>'):`<strong class="list-price">${money(r.totalMinor==null?r.total:r.totalMinor/100)}</strong>${breakdown(JSON.parse(r.quote))}`}
   ${earlyRequest(r)}
+  ${movePanel(r,stale)}
   ${pending||r.state==='approved'?paymentTerms(r.snapshot,owner):''}
   ${r.snapshot?savings(r.snapshot.discountPercent,r.snapshot.originalMinor/100,r.snapshot.totalMinor/100):''}
   ${r.snapshot?'<details><summary>Условия при отправке</summary>'+publicDetails(r.snapshot.rules)+'</details>':''}
@@ -757,6 +796,17 @@ box.onsubmit=async ev=>{
   }
   if(action==='filter'){homes=[];quotes.clear();$('#results').replaceChildren();const fresh=await call('catalog');if(key===epoch){homes=fresh.homes;results(data)}return}
   let op=action;
+  if(op==='moveQuote'){
+   if(data.finish<=data.start)throw Error('Выезд должен быть позже заезда');
+   tell('Проверяем даты и стоимость…');
+   const offer=await call(op,data);
+   if(key!==epoch)return;
+   tell();
+   if(!await confirmMove(offer)||key!==epoch)return;
+   op='moveRequest';data.revision=offer.revision;
+  }
+  if(op==='moveDecision'&&!confirm(({accepted:'Заменить даты и стоимость брони? Прежние даты освободятся.',rejected:'Отклонить перенос и сохранить бронь?',withdrawn:'Отозвать запрос и сохранить бронь?'})[data.choice]))return;
+
   if(op==='archiveDemo'){
    data.legacy=oldDemo();
    if(!confirm('Сохранить просмотренные данные в вашем личном архиве на сервере?'))return
@@ -838,7 +888,7 @@ box.onsubmit=async ev=>{
   }
   if(op==='review'){await render(({approve:'Объявление опубликовано',pause:'Приём заявок приостановлен',recheck:'Назначена повторная проверка'})[action]||'Замечание отправлено хозяину');return}
   if(op==='claim'){location.hash='review';return}
-  await render(res.conflict?'Спорные даты закрыты. Сверьте их с другой площадкой.':({edit:'Черновик сохранён',submit:'Отправлено на проверку',review:'Решение сохранено',revoke:'Ссылка отозвана'})[op]||'Изменения сохранены');
+  await render(res.conflict?'Спорные даты закрыты. Сверьте их с другой площадкой.':({moveRequest:'Запрос отправлен. Прежняя бронь действует.',moveDecision:data.choice==='accepted'?'Поездка перенесена':'Прежние даты сохранены',edit:'Черновик сохранён',submit:'Отправлено на проверку',review:'Решение сохранено',revoke:'Ссылка отозвана'})[op]||'Изменения сохранены');
   const card=$('#home-'+Number(home||res.home));
   if(card&&['cover','upload','erase','rate'].includes(op))card.querySelector(op==='rate'?'.pricing':'.uploads').open=true;
   if(card&&['block','unblock','import','revoke','subscribe','refreshChannel'].includes(op))card.querySelector('.inventory-calendar').open=true;
