@@ -255,6 +255,38 @@ function neighborhood(point){
  const [lat,lon]=point.map(v=>v.toFixed(2));
  return '<p><a class="textlink" target="_blank" rel="noopener noreferrer" href="https://yandex.ru/maps/?ll='+lon+'%2C'+lat+'&amp;z=14">Открыть район в Яндекс Картах ↗</a><br><small>Показан ориентир, точный адрес скрыт.</small></p>';
 }
+async function similarHomes(h,q,section){
+ const key=epoch;
+ const fields={similar:String(h.id),people:q.get('people')||'1'};
+ for(const k of ['start','finish','kind','low','high','pets','rooms','bbox',...Object.keys(comforts)])
+  if(q.get(k))fields[k]=q.get(k);
+ const dated=!!fields.start;
+ if(dated!==!!fields.finish)return;
+ section.hidden=false;section.textContent='Подбираем похожее жильё…';
+ try{
+  const result=await call('search',fields);
+  if(key!==epoch||!section.isConnected)return;
+  const items=result.homes.filter(x=>+x.id!==+h.id&&+x.capacity>=+fields.people);
+  if(!items.length){section.remove();return}
+  section.innerHTML='<h2>Похожее жильё · '+e(h.city)+'</h2><p>'+
+   (dated?shortDate(fields.start)+' — '+shortDate(fields.finish):'Базовая цена без выбора дат')+' · гостей — '+Number(fields.people)+'</p><div class="similar-grid"></div>';
+  for(const item of items){
+   const url=new URLSearchParams(q);
+   url.set('home',item.id);
+   url.delete('favs');url.delete('recent');
+   const card=document.createElement('article');
+   card.className='panel';
+   card.innerHTML=gallery(item)+'<h3><a href="/hub?'+e(url.toString())+'#catalog">'+e(item.title)+'</a></h3>'+
+    '<p>'+e(item.kind)+' · до '+Number(item.capacity)+' гостей</p><strong>'+money(item.total)+(dated?' за весь срок':' за ночь')+'</strong>';
+   card.append(Saved.button(item.id));section.querySelector('.similar-grid').append(card)
+  }
+ }catch(err){
+  if(key!==epoch||!section.isConnected)return;
+  if([400,404].includes(err.status)){section.remove();return}
+  section.innerHTML='<p>Не удалось загрузить похожее жильё.</p><button type="button">Повторить подбор</button>';
+  section.querySelector('button').onclick=()=>similarHomes(h,q,section)
+ }
+}
 function listing(h,q){
  if(!h){
   box.innerHTML='<section class="panel"><h2>Предложение недоступно</h2><a href="/search">К поиску жилья</a></section>';
@@ -278,7 +310,10 @@ function listing(h,q){
  '<div id="summary">'+next+'</div></aside></div>';
  Saved.recent(h.id);box.querySelector('#results').prepend(Saved.button(h.id));
  const edit=box.querySelector('[data-action=reprice]');
- edit.oninput=()=>{quotes.delete(+h.id);$('#summary').textContent='Проверьте даты, чтобы обновить стоимость.'};
+ const suggestions=document.createElement('section');
+ suggestions.className='similar';suggestions.setAttribute('aria-live','polite');box.append(suggestions);
+ similarHomes(h,q,suggestions);
+ edit.oninput=()=>{suggestions.remove();quotes.delete(+h.id);$('#summary').textContent='Проверьте даты, чтобы обновить стоимость.'};
 }
 function catalog(){
  box.innerHTML='<section class="panel">'+form('filter',null,'<div class="fields">'+field('Город','city','','text','placeholder="Вся Россия"')+field('Гости','capacity',1,'number','required min="1" max="50"')+'</div>'+range(''),'Найти жильё',true)+'</section><p>Выберите даты для расчёта стоимости и отправки заявки. Не переводите предоплату напрямую.</p><div class="grid-hub" id="results"></div>';
