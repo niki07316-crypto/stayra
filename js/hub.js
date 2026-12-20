@@ -1,6 +1,6 @@
 (()=>{
 const $=s=>document.querySelector(s), e=Stayra.esc, box=$('#space'), note=$('#feedback'), api='https://api.stayra.ru/';
-const names={catalog:'Жильё хозяев',stays:'Заявки',messages:'Сообщения',notices:'Уведомления',help:'Помощь',manage:'Мои объекты',review:'Модерация',claim:'Доступ модератора'};
+const names={catalog:'Жильё',today:'Сегодня',stays:'Мои поездки',incoming:'Заявки гостей',messages:'Сообщения',notices:'Уведомления',help:'Помощь',manage:'Моё жильё',review:'Модерация',claim:'Доступ модератора'};
 const statuses={paused:'Заявки приостановлены',draft:'Черновик',pending:'На проверке',returned:'На доработке',live:'Опубликовано',archived:'В архиве'};
 let page,thread,epoch=0,busy=false,homes=[],last=0;
 function tell(msg='',error=false){note.className=error?'error':'';note.textContent=msg;if(error)note.scrollIntoView({block:'nearest'})}
@@ -13,14 +13,17 @@ async function call(action,data={}){
 }
 function failure(err){
  if(err.status===409&&page==='review'){box.innerHTML='<button data-retry>Обновить очередь</button>'}
- if(err.status===401){box.innerHTML='<section class="panel"><h2>Войдите в профиль</h2><p>Здесь доступны личные диалоги, уведомления и управление жильём.</p><a class="primary" href="account.html">Войти или зарегистрироваться</a></section>';tabs({});tell();return}
+ if(err.status===401){box.innerHTML='<section class="panel"><h2>Войдите в профиль</h2><p>Здесь доступны личные диалоги, уведомления и управление жильём.</p><a class="primary" href="/account?next='+page+'">Войти или зарегистрироваться</a></section>';tabs({});tell();return}
  tell(err.status||/[а-я]/i.test(err.message)?err.message:'Нет связи с сервером. Повторите попытку.',true);
  if(!box.childElementCount)box.innerHTML='<section class="panel"><h2>Сервис временно недоступен</h2><p>Не удалось обновить данные. Попробуйте ещё раз.</p><div class="line"><button data-retry>Повторить</button></div></section>'
 }
 const badge=n=>+n?'<span class="counter">'+Number(n)+'</span>':'';
 function tabs(w){
- const counts={stays:w.stays?.filter(r=>+r.owner&&r.state==='pending').length,messages:w.threads?.reduce((s,t)=>s+Number(t.unread),0),notices:w.unread,review:w.queue?.filter(h=>h.status==='pending').length};
- $('#sections').innerHTML=Object.keys(names).filter(k=>k!=='claim'&&(k!=='review'||w.moderator)).map(k=>`<a href="#${k}" ${k===page?'aria-current="page"':''}>${names[k]} ${badge(counts[k])}</a>`).join('')
+ const host=w.mode==='host'||w.mine?.length||w.stays?.some(r=>+r.owner);
+ if(w.mode)journeyMode(!!host);
+ if(page==='catalog'){$('#sections').innerHTML='';return}
+ const counts={incoming:w.stays?.filter(r=>+r.owner&&r.state==='pending').length,messages:w.threads?.reduce((s,t)=>s+Number(t.unread),0),notices:w.unread,review:w.queue?.filter(h=>h.status==='pending').length};
+ $('#sections').innerHTML=Object.keys(names).filter(k=>!['claim','catalog'].includes(k)&&(host||k===page||!['today','incoming','manage'].includes(k))&&(k!=='review'||w.moderator)).map(k=>`<a href="#${k}" ${k===page?'aria-current="page"':''}>${names[k]} ${badge(counts[k])}</a>`).join('')
 }
 const date=t=>new Date(t*1000).toLocaleString('ru',{dateStyle:'short',timeStyle:'short'});
 const money=n=>Number(n).toLocaleString('ru')+'\u00a0₽';
@@ -135,7 +138,8 @@ function helpDesk(cases){
 }
 
 function reservations(w){
- const stays=w.stays||[];
+ const incoming=page==='incoming';
+ const stays=(w.stays||[]).filter(r=>!!+r.owner===incoming);
  box.innerHTML='<div class="grid-hub">'+(stays.map(r=>{
   const owner=+r.owner,pending=r.state==='pending';
   const act=(state,label)=>form('decision',{id:r.home},hidden('stay',r.id)+hidden('state',state),label,state==='approved');
@@ -152,7 +156,7 @@ function reservations(w){
   ${pending?'<p>Срок ответа до '+date(r.expires)+' по вашему времени</p>':''}
   <div class="line">${pending&&owner?act('approved','Подтвердить')+act('declined','Отклонить'):pending||r.state==='approved'&&r.group==='upcoming'?act('cancelled','Отменить'):''}
   <a class="textlink" href="#messages/${+r.thread}">Переписка →</a></div>${r.state==='approved'?helpForm(r.id):''}${guestFeedback(r)}</article>`
- }).join('')||'<section class="panel"><h2>Пока нет заявок</h2><p>Здесь появятся ваши поездки и запросы гостей.</p><a class="textlink" href="#catalog">Подобрать жильё →</a></section>')+'</div>'+(w.archiveEnabled?demoArchive():'')
+ }).join('')||(incoming?'<section class="panel"><h2>Пока нет заявок гостей</h2><a href="#manage">Моё жильё →</a></section>':'<section class="panel"><h2>Куда отправимся?</h2><p>Здесь появятся ваши поездки.</p><a class="textlink" href="/">Подобрать жильё →</a></section>'))+'</div>'+(w.archiveEnabled?demoArchive():'')
 }
 function pricing(h){
  const rates=Object.entries(h.rates||{}),groups=[];
@@ -432,8 +436,23 @@ function card(h,review){
  ${review?decisionForm(h):h.status==='paused'?'<p>Новые заявки недоступны до повторной проверки. Подтверждённые поездки сохранены.</p>'+calendar(h):
  `<div class="line">${h.version&&!live&&!pending?form('submit',h,'','На проверку',true):''}${h.version&&h.status!=='archived'?form('archive',h,'','В архив'):''}</div><details><summary>Редактировать</summary><p>Сохранение снимает объект с публикации или проверки.</p>${editor(h)}</details>${h.version?uploads(h)+pricing(h):""}${calendar(h)}`}</article>`
 }
+function today(w){
+ const active=w.stays.filter(r=>r.state==='pending'||r.state==='approved'&&['upcoming','current'].includes(r.group));
+ const rank=r=>+r.owner&&r.state==='pending'?0:r.group==='current'?1:2;
+ active.sort((a,b)=>rank(a)-rank(b)||(rank(a)===0?a.expires-b.expires:a.start.localeCompare(b.start))||a.id-b.id);
+ const cards=active.map(r=>{
+  const host=!!+r.owner,pending=r.state==='pending';
+  return `<article class="panel"><small class="tag ${host?'live':''}">${host?'Принимаю':'Еду'}</small>
+   <h2>${e(r.title)}</h2><p>${shortDate(r.start)} — ${shortDate(r.finish)}</p>
+   <p>${pending?(host?'Ответить до ':'Ожидаем ответ до ')+date(r.expires)+' по вашему времени':tripGroups[r.group]}</p>
+   <a class="textlink" href="#${host?'incoming':'stays'}/${+r.id}">${pending&&host?'Рассмотреть заявку':host?'Открыть бронь':'Открыть поездку'} →</a></article>`
+ }).join('');
+ const draft=w.mine.some(h=>h.status==='draft');
+ box.innerHTML='<div class="grid-hub">'+(cards||'<article class="panel"><h2>Нет активных поездок и заявок</h2><a class="textlink" href="/">Найти жильё →</a></article>')+
+ (w.mode==='host'||w.mine.length?'<article class="panel"><h2>Моё жильё</h2><a class="textlink" href="#manage">'+(draft?'Продолжить объявление':w.mine.length?'Цены и календари':'Добавить жильё')+' →</a></article>':'')+'</div>'
+}
 function manage(w){
- box.innerHTML=(w.mode==='host'?'<details class="panel" '+(!w.mine.length?'open':'')+'><summary>＋ Добавить жильё</summary>'+editor()+'</details>':'<section class="panel">Выберите роль хозяина и сохраните <a class="textlink" href="account.html">профиль →</a></section>')+'<div class="grid-hub">'+w.mine.map(h=>card(h,false)).join('')+'</div>'
+ box.innerHTML=(w.mode==='host'?'<details class="panel" '+(!w.mine.length?'open':'')+'><summary>＋ Добавить жильё</summary>'+editor()+'</details>':'<section class="panel"> <h2>Принимайте гостей</h2><p>В этом же аккаунте можно путешествовать и сдавать жильё. Объявление появится в поиске только после проверки.</p><button class="primary" data-enable-host>Подключить сдачу жилья</button></section>')+'<div class="grid-hub">'+w.mine.map(h=>card(h,false)).join('')+'</div>'
 }
 function previewChanges(diff){
  return new Promise(resolve=>{
@@ -474,7 +493,7 @@ function parseICS(raw){
  return slots
 }
 function inbox(w){
- return w.threads.map(t=>`<a class="thread" href="#messages/${+t.id}" ${thread==t.id?'aria-current="page"':''}><small>${e(t.partner)} · №${+t.id} ${badge(t.unread)}</small>${e(t.title)}</a>`).join('')||'<p>Диалогов пока нет. <a class="textlink" href="#catalog">Найти жильё →</a></p>'
+ return w.threads.map(t=>`<a class="thread" href="#messages/${+t.id}" ${thread==t.id?'aria-current="page"':''}><small>${t.partner==='Гость'?'Принимаю':'Еду'} · ${e(t.partner)} · №${+t.id} ${badge(t.unread)}</small>${e(t.title)}</a>`).join('')||'<p>Диалогов пока нет. <a class="textlink" href="#catalog">Найти жильё →</a></p>'
 }
 function notices(w){
  return (w.unread?form('ack',null,'<input type="hidden" name="upto" value="'+Number(w.alerts[0].id)+'">','Отметить все прочитанными'):'')+w.alerts.map(a=>`<article class="panel"><small>${date(a.created)} ${+a.seen?'':' · Новое'}</small><h3>${e(a.body)}</h3></article>`).join('')||'<p>Новых событий пока нет</p>'
@@ -494,7 +513,7 @@ async function render(message=''){
  if(!page)page=({cabinet:'manage',trips:'stays','booking-status':'stays'})[location.pathname.slice(1).replace('.html','')];
  if(!Object.hasOwn(names,page))page='catalog';
  thread=page==='messages'&&/^\d+$/.test(thread)?thread:'';
- $('.intro h1').textContent=names[page];$('.intro .primary').hidden=page==='manage';tabs({});box.innerHTML='';tell('Загрузка…');
+ $('.intro h1').textContent=names[page];$('.intro .primary').hidden=page==='catalog';tabs({});box.innerHTML='';tell('Загрузка…');
  try{
   const requested=new URLSearchParams(location.search).get('home');
   if(page==='catalog'&&requested!==null&&!/^[1-9][0-9]{0,8}$/.test(requested)){tell();listing(null);return}
@@ -506,14 +525,23 @@ async function render(message=''){
    const user=await call('me');
    if(key===epoch&&user.user){const state=await call('workspace');if(key===epoch)tabs(state)}
   }
-  if(page==='manage')manage(w);if(page==='stays')reservations(w);
+  if(page==='manage')manage(w);
+  if(page==='today')today(w);
+  if(['stays','incoming'].includes(page)){
+   reservations(w);
+   const id=location.hash.split('/')[1];
+   if(/^\d+$/.test(id)){
+    const card=box.querySelector('[data-trip="'+id+'"]');
+    if(card){card.tabIndex=-1;card.focus();card.scrollIntoView({block:'center'})}
+   }
+  }
   if(page==='claim')box.innerHTML=w.moderator?'<a href="#review">Перейти к модерации</a>':'<section class="panel">'+form('claim',null,field('Одноразовый код владельца','code','','password','required autocomplete="off"'),'Активировать')+'</section>';
   if(page==='review')reviewQueue(w);
   if(page==='help'){const result=await call('tickets');if(key===epoch)helpDesk(result.cases)}
   if(page==='notices')box.innerHTML='<div class="stack">'+notices(w)+'</div>';
   if(page==='messages'){
    const t=w.threads.find(t=>t.id==thread);
-   box.innerHTML='<div class="split"><aside class="panel inbox">'+inbox(w)+'</aside><section class="panel">'+(t?`<h2>${e(t.title)}</h2><small>${e(t.partner)} · №${+t.id}</small><p>Не переводите предоплату по ссылке из чата или на личную карту.</p>${helpForm(null,t.id)}<button id="older" hidden>Ранее</button><div id="messages" role="log"></div>`+form('send',null,area('Ваш ответ','text',1000),'Отправить',true):'Выберите диалог')+'</section></div>';
+   box.innerHTML='<div class="split"><aside class="panel inbox">'+inbox(w)+'</aside><section class="panel">'+(t?`<h2>${e(t.title)}</h2><small>${t.partner==='Гость'?'Принимаю':'Еду'} · ${e(t.partner)} · №${+t.id}</small><p>Не переводите предоплату по ссылке из чата или на личную карту.</p>${helpForm(null,t.id)}<button id="older" hidden>Ранее</button><div id="messages" role="log"></div>`+form('send',null,area('Ваш ответ','text',1000),'Отправить',true):'Выберите диалог')+'</section></div>';
    if(t){const data=await call('chat',{thread});if(key===epoch){showChat(data);$('#messages').scrollTop=$('#messages').scrollHeight;t.unread=0;tabs(w);$('.inbox').innerHTML=inbox(w)}}
   }
  }catch(err){if(key===epoch)failure(err)}
@@ -521,6 +549,16 @@ async function render(message=''){
 box.onclick=async ev=>{
  const b=ev.target,key=epoch;
  try{
+  if(b.matches('[data-enable-host]')){
+   b.disabled=true;
+   try{
+    const {user}=await call('me');
+    if(!user||key!==epoch)return render();
+    await call('save',{nickname:user.nickname,mode:'host'});
+    if(key===epoch)await render()
+   }finally{b.disabled=false}
+   return
+  }
   if(b.dataset.nextStay){
    const edit=box.querySelector('[data-action=reprice]');
    edit.elements.start.value=b.dataset.nextStay;
@@ -674,10 +712,11 @@ setInterval(async()=>{
   const w=await call('workspace');
   if(key!==epoch||busy)return;
   tabs(w);
-  if(page==='stays')for(const el of box.querySelectorAll('.arrival-info:not([hidden])')){
+  if(['incoming','stays'].includes(page))for(const el of box.querySelectorAll('.arrival-info:not([hidden])')){
    if(!w.stays.some(r=>r.id==el.closest('.trip').dataset.trip&&r.state==='approved'))clearArrival()
   }
-  if(page==='stays'&&!box.contains(document.activeElement)&&!box.querySelector('details[open]'))reservations(w);
+  if(page==='today'&&!box.contains(document.activeElement))today(w);
+  if(['incoming','stays'].includes(page)&&!box.contains(document.activeElement)&&!box.querySelector('details[open]'))reservations(w);
   if(page==='notices'&&!box.contains(document.activeElement))box.innerHTML='<div class="stack">'+notices(w)+'</div>';
   if(page==='messages'&&$('.inbox')){
    $('.inbox').innerHTML=inbox(w);

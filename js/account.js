@@ -1,7 +1,7 @@
 (() => {
   const panel = document.querySelector('#panel');
   const status = document.querySelector('#status');
-  const mode = '<label>Режим кабинета<select name="mode"><option value="guest">Путешественник</option><option value="host">Хозяин жилья</option></select></label>';
+  const mode = '<input type="hidden" name="mode" value="guest">';
   const password = '<label>Новый пароль<input required name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password"><small>От 12 до 128 символов</small></label>';
   const form = (action,fields,title) => `<form method="post" data-action="${action}">${fields}<button class="primary">${title}</button></form>`;
   let busy = false, waiting = false, retryTimer;
@@ -27,21 +27,21 @@
       ${signup||recover?password:'<label>Пароль<input required name="password" type="password" autocomplete="current-password"></label>'}
       ${signup?mode+'<small>Телефон и почта не нужны. Сохраните резервный код после регистрации, чтобы вернуть доступ, если забудете пароль.</small>':''}`,title)}
       ${view==='signin'?'<button class="link" data-view="recover">Забыли пароль?</button>':''}`;
-    if(signup && location.hash==='#host') panel.querySelector('select').value='host';
+    journeyMode(false);
   }
   function profile(user){
     panel.innerHTML=`<h1>Мой профиль</h1><p id="login"></p>
       ${form('save','<label>Псевдоним<input name="nickname" required maxlength="40"></label>'+mode,'Сохранить профиль')}
-      <h2>Личный кабинет</h2>
-      <p><a href="hub.html#stays">Заявки на бронирование →</a></p><p><a href="hub.html#messages">Сообщения</a> · <a href="hub.html#notices">Уведомления</a></p>
-      <p><a href="hub.html#manage">Мои объекты и календари →</a></p><p><a href="hub.html">Жильё хозяев →</a></p>
-      <a href="trips.html">Демо-поездки</a>
+      <h2>Моя Простория</h2>
+      <p>${user.mode==='host'?'<a href="/hub#today">Сегодня →</a> · ':''}<a href="/hub#stays">Мои поездки</a></p>
+      <p><a href="/hub#messages">Сообщения</a> · <a href="/hub#notices">Уведомления</a></p>
+      <p><a href="/hub#manage">${user.mode==='host'?'Моё жильё и календари':'Сдать жильё'} →</a></p>
       <details><summary>Изменить пароль</summary>
       ${form('change','<label>Текущий пароль<input name="old" required type="password" autocomplete="current-password"></label>'+password+'<small>Обновится резервный код. На других устройствах потребуется войти заново.</small>','Изменить пароль')}</details>
       <button data-view="logout" class="link">Выйти из аккаунта</button>`;
     panel.querySelector('#login').textContent='@'+user.login;
     panel.querySelector('input').value=user.nickname;
-    panel.querySelector('select').value=user.mode;
+    panel.querySelector('[name=mode]').value=user.mode;journeyMode(user.mode==='host');
 
   }
   async function send(action,fields={}){
@@ -73,6 +73,10 @@
           const back=new URLSearchParams();
           for(const k of ['home','start','finish','people'])if(q.has(k))back.set(k,q.get(k));
           location.replace('/hub?'+back+'#catalog');return
+        }
+        const next=q.get('next');
+        if(['me','signin'].includes(action)&&['stays','today','messages','manage','notices','help','incoming'].includes(next)){
+          location.replace('/hub#'+next);return
         }
         profile(data.user);
       }

@@ -64,6 +64,6 @@
   queueMicrotask(refresh);return b
  }
  const list=()=>mode==='recent'?clean(read(historyKey)):ids;
- window.Saved={favorites:()=>ids.slice(),mode,button,ready,sync,recent,list,refresh};
+ window.Saved={account:()=>account,favorites:()=>ids.slice(),mode,button,ready,sync,recent,list,refresh};
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 })();
