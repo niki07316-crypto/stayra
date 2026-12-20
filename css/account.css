@@ -28,3 +28,19 @@ code{display:block;user-select:all;overflow-wrap:anywhere;padding:16px;font-size
 #status.error{color:#ac1337}
 :focus-visible{outline:3px solid #4176df;outline-offset:2px}
 @media(max-width:720px){main{display:block;margin-top:16px;border-radius:20px}aside{min-height:116px;padding:18px;background-position:50% 45%}aside strong{margin:0}aside span{display:none}section{padding:24px 18px}}
+.options{display:flex;gap:6px 16px;flex-wrap:wrap;justify-content:space-between;font-size:14px}
+.options .link{min-height:36px;margin-top:8px}
+.reveal{justify-self:end;font-size:14px;color:#a71039;min-height:32px;font-weight:600;margin-top:-10px}
+.explore{display:block;margin-top:22px;border-top:1px solid #e3e7ed;padding-top:16px;font-size:14px;color:#314356}
+#panel h1+p{margin:0 0 20px}
+#panel form{min-width:0;grid-template-columns:minmax(0,1fr)}
+#panel input[type=tel]{font-variant-numeric:tabular-nums}
+@media(max-width:720px){
+ main>aside{display:none}
+ main{margin-top:12px}
+ section{padding:20px 16px}
+ .switch{margin-bottom:18px}
+ #panel h1+p{margin-bottom:14px}
+ #panel form{gap:10px}
+ #panel .options{gap:0 12px}
+}

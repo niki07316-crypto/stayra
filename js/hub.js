@@ -13,6 +13,7 @@ async function call(action,data={}){
 }
 function failure(err){
  if(err.status===409&&page==='review'){box.innerHTML='<button data-retry>Обновить очередь</button>'}
+ if(err.status===401&&page==='manage'){location.replace('/account?next=manage');return}
  if(err.status===401){box.innerHTML='<section class="panel"><h2>Войдите в профиль</h2><p>Здесь доступны личные диалоги, уведомления и управление жильём.</p><a class="primary" href="/account?next='+page+'">Войти или зарегистрироваться</a></section>';tabs({});tell();return}
  tell(err.status||/[а-я]/i.test(err.message)?err.message:'Нет связи с сервером. Повторите попытку.',true);
  if(!box.childElementCount)box.innerHTML='<section class="panel"><h2>Сервис временно недоступен</h2><p>Не удалось обновить данные. Попробуйте ещё раз.</p><div class="line"><button data-retry>Повторить</button></div></section>'

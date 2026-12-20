@@ -2,7 +2,7 @@
   const panel = document.querySelector('#panel');
   const status = document.querySelector('#status');
   const mode = '<input type="hidden" name="mode" value="guest">';
-  const password = '<label>Новый пароль<input required name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password"><small>От 12 до 128 символов</small></label>';
+  const password = '<label>Новый пароль<input required name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password"><small>От 8 символов. Можно использовать фразу без цифр и спецзнаков.</small></label>';
   const form = (action,fields,title) => `<form method="post" data-action="${action}">${fields}<button class="primary">${title}</button></form>`;
   let busy = false, waiting = false, retryTimer;
   function reconnect(){
@@ -15,18 +15,44 @@
     status.textContent=message;
     if(message) status.scrollIntoView({block:'nearest'});
   }
+  let legacy=false;
+  const query=new URLSearchParams(location.search);
+  const booking=/^[1-9]\d{0,8}$/.test(query.get('home'));
+  const hosting=query.get('next')==='manage'||location.hash==='#host';
+  const mobile='<label>Мобильный телефон<input required type="tel" inputmode="tel" name="phone" autocomplete="tel" maxlength="24" placeholder="+7 9XX XXX-XX-XX"><small>Номер России · можно начать с +7, 8 или 9</small></label>';
   function auth(view){
     notify();
+    const previous=panel.querySelector('[name=phone]')?.value||'';
     const signup=view==='signup', recover=view==='recover';
+    if(signup)legacy=false;
     const title=signup?'Создать аккаунт':recover?'Восстановить доступ':'Войти';
-    panel.innerHTML=`<h1>${recover?title:'Личный кабинет'}</h1>
+    const intro=booking?'После входа вернём вас к выбранным датам. Заявку вы подтвердите отдельно.':hosting?'Для размещения жилья нужен аккаунт. В нём же можно бронировать поездки.':'Один аккаунт для поездок и сдачи жилья.';
+    const identity=legacy?'<label>Прежний логин<input required name="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30"></label>':mobile;
+    panel.innerHTML=`<h1>${recover?title:hosting?'Сдать жильё':booking?'Продолжить бронь':'Моя Простория'}</h1>
+      <p>${recover?'Введите резервный код, который вы сохранили при регистрации или смене пароля.':intro}</p>
       <div class="switch"><button data-view="signin" aria-pressed="${view==='signin'}">Вход</button>
       <button data-view="signup" aria-pressed="${signup}">Регистрация</button></div>
-      ${form(view,`<label>Логин<input required name="login" autocomplete="username" autocapitalize="none" spellcheck="false" pattern="[a-zA-Z0-9_]{4,30}" maxlength="30">${signup?'<small>4–30 знаков (A–Z, a–z, 0–9, _)</small>':''}</label>
-      ${recover?'<label>Резервный код<input required name="code" autocomplete="off" spellcheck="false" maxlength="40"></label>':''}
-      ${signup||recover?password:'<label>Пароль<input required name="password" type="password" autocomplete="current-password"></label>'}
-      ${signup?mode+'<small>Телефон и почта не нужны. Сохраните резервный код после регистрации, чтобы вернуть доступ, если забудете пароль.</small>':''}`,title)}
-      ${view==='signin'?'<button class="link" data-view="recover">Забыли пароль?</button>':''}`;
+      ${form(view,identity+
+      (recover?'<label>Резервный код<input required name="code" autocomplete="off" spellcheck="false" maxlength="40"></label>':'')+
+      (signup||recover?password:'<label>Пароль<input required name="password" type="password" autocomplete="current-password"></label>')+
+      (signup?'<small>Без СМС. Используйте свой номер. Для восстановления доступа сохраните резервный код на следующем шаге.</small>':''),title)}
+      <div class="options">${view==='signin'?'<button class="link" data-view="recover">Забыли пароль?</button>':''}
+      ${!signup?'<button class="link" data-legacy>'+ (legacy?'Вход по телефону':'У меня старый логин')+'</button>':''}</div>
+      <a class="explore" href="/">Смотреть жильё без входа →</a>`;
+    const phone=panel.querySelector('[name=phone]');
+    if(phone){
+      phone.value=previous;
+      phone.oninput=()=>phone.setCustomValidity('');
+      phone.onblur=()=>{
+        const digits=phone.value.replace(/[ ()\u00a0\u202f-]/g,'').match(/^(?:\+7|7|8)?(9\d{9})$/)?.[1];
+        if(digits)phone.value='+7 '+digits.slice(0,3)+' '+digits.slice(3,6)+'-'+digits.slice(6,8)+'-'+digits.slice(8);
+      }
+    }
+    const input=panel.querySelector('[name=password]');
+    const show=document.createElement('button');
+    show.type='button';show.className='reveal';show.textContent='Показать пароль';
+    show.onclick=()=>{input.type=input.type==='password'?'text':'password';show.textContent=input.type==='text'?'Скрыть пароль':'Показать пароль'};
+    input.closest('label').after(show);
     journeyMode(false);
   }
   function profile(user){
@@ -39,7 +65,7 @@
       <details><summary>Изменить пароль</summary>
       ${form('change','<label>Текущий пароль<input name="old" required type="password" autocomplete="current-password"></label>'+password+'<small>Обновится резервный код. На других устройствах потребуется войти заново.</small>','Изменить пароль')}</details>
       <button data-view="logout" class="link">Выйти из аккаунта</button>`;
-    panel.querySelector('#login').textContent='@'+user.login;
+    panel.querySelector('#login').textContent=user.phoneVerified===false?user.login+' · номер не подтверждён':'@'+user.login;
     panel.querySelector('input').value=user.nickname;
     panel.querySelector('[name=mode]').value=user.mode;journeyMode(user.mode==='host');
 
@@ -64,7 +90,7 @@
       }
       if(data.user&&['signin','signup','recover'].includes(action))await Saved.sync().catch(()=>{});
       if(data.code){
-        panel.innerHTML='<h1>Сохраните резервный код</h1><p>Он понадобится для восстановления доступа. Запишите его вместе с логином в менеджер паролей. Повторно код не показывается.</p><b></b><code></code><button class="primary" data-view="me">Код сохранён, перейти в профиль</button>';
+        panel.innerHTML='<h1>Сохраните резервный код</h1><p>Он понадобится для восстановления доступа. Запишите его вместе с данными для входа в менеджер паролей. Повторно код не показывается.</p><b></b><code></code><button class="primary" data-view="me">Код сохранён, продолжить</button>';
         panel.querySelector('b').textContent=data.user.login;
         panel.querySelector('code').textContent=data.code;
       } else if(data.user){
@@ -74,7 +100,7 @@
           for(const k of ['home','start','finish','people'])if(q.has(k))back.set(k,q.get(k));
           location.replace('/hub?'+back+'#catalog');return
         }
-        const next=q.get('next');
+        const next=q.get('next')||(hosting?'manage':'');
         if(['me','signin'].includes(action)&&['stays','today','messages','manage','notices','help','incoming'].includes(next)){
           location.replace('/hub#'+next);return
         }
@@ -96,9 +122,16 @@
   }
   panel.addEventListener('submit',event=>{
     event.preventDefault();
+    const phone=event.target.elements.phone;
+    if(phone&&!/^(?:\+7|7|8)?9\d{9}$/.test(phone.value.replace(/[ ()\u00a0\u202f-]/g,''))){
+      phone.setCustomValidity('Введите российский мобильный номер, начиная с +7 9');phone.reportValidity();return
+    }
     send(event.target.dataset.action,Object.fromEntries(new FormData(event.target)));
   });
   panel.addEventListener('click',event=>{
+    if(!busy&&event.target.closest('[data-legacy]')){
+      legacy=!legacy;auth(panel.querySelector('form').dataset.action);return
+    }
     const button=event.target.closest('[data-view]');
     if(!button||busy)return;
     const view=button.dataset.view;
