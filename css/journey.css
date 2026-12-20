@@ -14,3 +14,9 @@
  .mast .journey a[aria-current],#site-nav .journey a[aria-current]{color:#b60d40;background:none}
  .journey svg,#site-nav .journey svg{width:21px;height:21px}
 }
+#site-nav .wordmark svg.prostoria-mark{width:29px;height:32px}
+#sections:empty{display:none}
+@media(max-width:720px){
+ #sections:not(:empty){display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:0 0 8px;margin:12px 0;scrollbar-width:thin}
+ #sections a{padding:9px 13px;min-height:44px}
+}

@@ -34,6 +34,7 @@
    b.setAttribute('aria-pressed',String(on));b.textContent=on?'♥ В избранном':'♡ Сохранить';
   }
   const note=document.getElementById('saved-note');
+  if(note)note.hidden=!mode;
   if(note)note.textContent=mode==='recent'?'Последние просмотры в этом браузере':account?'Избранное в аккаунте · демо только в этом браузере':'Избранное в этом браузере · после входа реальные объекты добавятся в аккаунт';
  }
  const ready=sync().then(()=>true,()=>false);

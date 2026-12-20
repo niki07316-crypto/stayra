@@ -23,7 +23,10 @@ function tabs(w){
  if(w.mode)journeyMode(!!host);
  if(page==='catalog'){$('#sections').innerHTML='';return}
  const counts={incoming:w.stays?.filter(r=>+r.owner&&r.state==='pending').length,messages:w.threads?.reduce((s,t)=>s+Number(t.unread),0),notices:w.unread,review:w.queue?.filter(h=>h.status==='pending').length};
+ const previous=$('#sections').querySelector('[aria-current]')?.hash;
  $('#sections').innerHTML=Object.keys(names).filter(k=>!['claim','catalog'].includes(k)&&(host||k===page||!['today','incoming','manage'].includes(k))&&(k!=='review'||w.moderator)).map(k=>`<a href="#${k}" ${k===page?'aria-current="page"':''}>${names[k]} ${badge(counts[k])}</a>`).join('')
+ const selected=$('#sections').querySelector('[aria-current]');
+ if(selected&&previous!==selected.hash)$('#sections').scrollLeft=Math.max(0,selected.offsetLeft-$('#sections').offsetLeft-12)
 }
 const date=t=>new Date(t*1000).toLocaleString('ru',{dateStyle:'short',timeStyle:'short'});
 const money=n=>Number(n).toLocaleString('ru')+'\u00a0₽';
