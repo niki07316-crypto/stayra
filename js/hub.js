@@ -177,6 +177,10 @@ function mutualRating(r){
 }
 function guestFeedback(r){
  if(r.group!=='past'||r.state!=='approved')return '';
+ if(r.stayCheck==='disputed')return '<p>Оценки доступны после разбора обращения по поездке.</p>';
+ if(r.stayCheck==='invalid')return '<p>Проживание не подтверждено. Оценки недоступны.</p>';
+ if(r.stayCheck==='confirm')return +r.owner?'<p>Ждём подтверждения выезда от гостя.</p>':
+  form('confirmCheckout',null,hidden('stay',r.id)+'<p>Если вы жили здесь и уже выехали, подтвердите поездку, чтобы оставить отзыв.</p>','Подтвердить выезд');
  if(+r.owner){
   if(!r.review)return '';
   const history=r.review.history||[],pending=history[0]?.state==='pending';
@@ -971,6 +975,7 @@ box.onsubmit=async ev=>{
    if(!confirm('Сохранить просмотренные данные в вашем личном архиве на сервере?'))return
   }
   if(op==='earlyAnswer'&&!confirm(data.answer==='yes'?'Свободно к этому часу? Разрешить ранний заезд без доплаты?':'Отказать в раннем заезде и оставить обычное время?'))return;
+  if(op==='confirmCheckout'&&!confirm('Вы проживали в этом жилье и уже выехали?'))return;
   if(op==='feedback'&&!confirm('Отправить отзыв на проверку? После отправки изменить его нельзя.'))return;
   if(op==='reserve'){
    const terms=quotes.get(+home);
@@ -1047,7 +1052,7 @@ box.onsubmit=async ev=>{
   }
   if(op==='review'){await render(({approve:'Объявление опубликовано',pause:'Приём заявок приостановлен',recheck:'Назначена повторная проверка'})[action]||'Замечание отправлено хозяину');return}
   if(op==='claim'){location.hash='review';return}
-  await render(res.conflict?'Спорные даты закрыты. Сверьте их с другой площадкой.':({transportInterest:data.answer==='remove'?'Ответ удалён':'Ответ сохранён. Трансфер не заказан.',rateGuest:'Оценка сохранена',watchDates:'Подписка добавлена в уведомления',dropWatch:'Подписка отключена',feedback:'Отзыв отправлен на проверку',judgeReview:'Решение сохранено',replyReview:'Ответ отправлен на проверку',flagReview:'Жалоба отправлена модератору',moveRequest:'Запрос отправлен. Прежняя бронь действует.',moveDecision:data.choice==='accepted'?'Поездка перенесена':'Прежние даты сохранены',edit:'Черновик сохранён',submit:'Отправлено на проверку',review:'Решение сохранено',revoke:'Ссылка отозвана'})[op]||'Изменения сохранены');
+  await render(res.conflict?'Спорные даты закрыты. Сверьте их с другой площадкой.':({confirmCheckout:'Выезд подтверждён. Теперь можно оставить отзыв.',transportInterest:data.answer==='remove'?'Ответ удалён':'Ответ сохранён. Трансфер не заказан.',rateGuest:'Оценка сохранена',watchDates:'Подписка добавлена в уведомления',dropWatch:'Подписка отключена',feedback:'Отзыв отправлен на проверку',judgeReview:'Решение сохранено',replyReview:'Ответ отправлен на проверку',flagReview:'Жалоба отправлена модератору',moveRequest:'Запрос отправлен. Прежняя бронь действует.',moveDecision:data.choice==='accepted'?'Поездка перенесена':'Прежние даты сохранены',edit:'Черновик сохранён',submit:'Отправлено на проверку',review:'Решение сохранено',revoke:'Ссылка отозвана'})[op]||'Изменения сохранены');
   const card=$('#home-'+Number(home||res.home));
   if(card&&['cover','upload','erase','rate'].includes(op))card.querySelector(op==='rate'?'.pricing':'.uploads').open=true;
   if(card&&['block','unblock','import','revoke','subscribe','refreshChannel'].includes(op))card.querySelector('.inventory-calendar').open=true;
