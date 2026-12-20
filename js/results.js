@@ -24,6 +24,15 @@
   if(!window.L){status.textContent='Карта недоступна. Выберите жильё в списке.';return}
   if(!map){
    map=L.map('map',{scrollWheelZoom:false,attributionControl:false}).setView([56,47],4);
+   const link=document.createElement('a');
+   link.target='_blank';link.rel='noopener noreferrer';link.textContent='Открыть район в Яндекс Картах ↗';
+   link.style.cssText='display:block;padding:0 12px 12px;font-weight:600;font-size:14px;text-decoration:underline';
+   geo.append(link);
+   function updateLink(){
+    const c=map.getCenter().wrap();
+    link.href='https://yandex.ru/maps/?ll='+c.lng.toFixed(4)+'%2C'+c.lat.toFixed(4)+'&z='+Math.min(18,map.getZoom());
+   }
+   map.on('moveend',updateLink);updateLink();
    $('find-area').disabled=false;
    L.control.attribution({prefix:false}).addTo(map);
    const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});

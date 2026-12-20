@@ -224,6 +224,30 @@ function termsBlock(d={}){
  if(d.cancelPolicy==='free-v1')lines.push('Отмена · версия 1. До дня заезда по местному времени штраф 0 ₽. Сервис не принимает предоплату, возврат через сервис 0 ₽.');
  return lines.map(line=>'<p>'+e(line)+'</p>').join('')
 }
+function nextDates(h,a,b,n,guests){
+ const fallback='<p>Выберите доступные даты и число гостей.</p>';
+ if(!Number.isInteger(n)||n<(h.minNights||1)||n>90||a<h.today||!/^\d{4}-\d{2}-\d{2}$/.test(a)||!/^\d{4}-\d{2}-\d{2}$/.test(b)||!Number.isInteger(+guests)||+guests<1||+guests>h.capacity)return fallback;
+ const shift=(day,by)=>new Date(Date.parse(day)+86400000*by).toISOString().slice(0,10);
+ if(shift(a,0)!==a||shift(b,0)!==b)return fallback;
+ let start=a,finish=b;
+ for(const period of [...h.periods].sort((x,y)=>x.start.localeCompare(y.start))){
+  if(period.start>=finish)break;
+  if(period.finish>start){
+   start=period.finish;
+   if(start>shift(a,90))return '<p>Даты заняты. В следующие 90 дней нет заезда на такой же срок.</p>';
+   finish=shift(start,n);
+  }
+ }
+ if(start===a||finish>shift(h.today,1100))return fallback;
+ let total=0;
+ for(let i=0;i<n;i++)total+=Number(h.rates?.[shift(start,i)]??h.price);
+ return '<div class="offer" role="status"><p>Эти даты заняты. Ближайший свободный период на тот же срок</p><strong>'+shortDate(start)+' — '+shortDate(finish)+'</strong><p>'+money(total)+' за весь срок · гостей — '+Number(guests)+'</p><button class="primary" data-next-stay="'+start+'" data-end="'+finish+'">Выбрать эти даты</button></div>';
+}
+function neighborhood(point){
+ if(!Array.isArray(point)||point.length!==2||!point.every(Number.isFinite))return '';
+ const [lat,lon]=point.map(v=>v.toFixed(2));
+ return '<p><a class="textlink" target="_blank" rel="noopener noreferrer" href="https://yandex.ru/maps/?ll='+lon+'%2C'+lat+'&amp;z=14">Открыть район в Яндекс Картах ↗</a><br><small>Показан ориентир, точный адрес скрыт.</small></p>';
+}
 function listing(h,q){
  if(!h){
   box.innerHTML='<section class="panel"><h2>Предложение недоступно</h2><a href="/search">К поиску жилья</a></section>';
@@ -238,9 +262,9 @@ function listing(h,q){
  const controls=field('Заезд','start',a,'date','required min="'+e(h.today||Stayra.TODAY)+'"')+
  field('Выезд','finish',b,'date','required min="'+e(h.today||Stayra.TODAY)+'"')+
  field('Всего гостей','people',guests,'number','required min="1" max="'+Number(h.capacity)+'"');
- const next=invalid?'<p>Выберите доступные даты и число гостей.</p>':offer(h,a,b,guests,n);
+ const next=invalid?nextDates(h,a,b,n,guests):offer(h,a,b,guests,n);
  box.innerHTML='<a class="textlink" href="/search?'+e(back.toString())+'">← Вернуться к поиску</a>'+
- '<div class="detail-grid"><article class="panel" id="results">'+info(h)+comments(h)+
+ '<div class="detail-grid"><article class="panel" id="results">'+info(h)+neighborhood(h.details?.point)+comments(h)+
  '<details><summary>Посмотреть календарь</summary>'+monthWidget(h)+'</details>'+
  '<details><summary>Написать хозяину</summary>'+form('send',h,area('Сообщение','text',1000),'Отправить',true)+'</details></article>'+
  '<aside class="panel"><h2>Ваша поездка</h2>'+form('reprice',h,controls,'Проверить даты')+
@@ -496,6 +520,12 @@ async function render(message=''){
 box.onclick=async ev=>{
  const b=ev.target,key=epoch;
  try{
+  if(b.dataset.nextStay){
+   const edit=box.querySelector('[data-action=reprice]');
+   edit.elements.start.value=b.dataset.nextStay;
+   edit.elements.finish.value=b.dataset.end;
+   edit.requestSubmit();return
+  }
   if(b.matches('[data-print-trip]')){
    const trip=b.closest('.trip'),terms=trip.querySelector('details:not(.events)'),was=terms?.open;
    trip.classList.add('printing');if(terms)terms.open=true;
@@ -542,7 +572,7 @@ box.onsubmit=async ev=>{
    const url=new URL(location.href);
    for(const name of ['start','finish','people'])url.searchParams.set(name,data[name]);
    history.replaceState(null,'',url);
-   quotes.clear();await render();return
+   quotes.clear();await render();box.querySelector("#summary button")?.focus();return
   }
   if(action==='filter'){homes=[];quotes.clear();$('#results').replaceChildren();const fresh=await call('catalog');if(key===epoch){homes=fresh.homes;results(data)}return}
   let op=action;
