@@ -187,3 +187,11 @@ button{border:none;background:none;padding:0}
 .neighborhood h3{margin:0 0 12px}
 .neighborhood p{margin:12px 0 3px}
 .neighborhood small{color:#495668;line-height:1.55}
+.sync-row{border:1px solid #dfe5ec;padding:14px;border-radius:16px;margin:12px 0;background:#f7f9fc}
+.sync-row p{margin:6px 0;font-size:14px}
+.sync-row form{margin-top:8px}
+.inventory-calendar form,.inventory-calendar label,.unit-config{min-width:0}
+.inventory-calendar input,.inventory-calendar select{min-width:0;max-width:100%}
+.inventory-calendar details{margin:14px 0}
+.unit-config p{font-size:14px}
+.hub .trip [name=checkedCalendar]{width:20px;min-height:20px}

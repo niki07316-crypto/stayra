@@ -157,9 +157,10 @@ function reservations(w){
  const stays=(w.stays||[]).filter(r=>!!+r.owner===incoming);
  box.innerHTML='<div class="grid-hub">'+(stays.map(r=>{
   const owner=+r.owner,pending=r.state==='pending';
-  const act=(state,label)=>form('decision',{id:r.home},hidden('stay',r.id)+hidden('state',state),label,state==='approved');
+  const stale=owner&&w.mine?.find(h=>+h.id===+r.home)?.channels?.some(c=>c.stale);
+  const act=(state,label)=>form('decision',{id:r.home},hidden('stay',r.id)+hidden('state',state)+(stale&&state==='approved'?'<label><input required type="checkbox" name="checkedCalendar" value="yes"> Календарь устарел. Я вручную сверил свободные даты</label>':''),label,state==='approved');
   return `<article class="panel trip" data-trip="${+r.id}"><small class="tag ${r.state==='approved'?'live':''}">${states[r.state]}</small> <small>${tripGroups[r.group]||''}</small>
-  <small>${owner?'Входящая':'Моя заявка'} №${+r.id}</small><h2>${e(r.title)}</h2>
+  <small>${owner?'Входящая':'Моя заявка'} №${+r.id}${owner&&r.unit?' · Единица №'+Number(r.unit):''}</small><h2>${e(r.title)}</h2>
   <p>${shortDate(r.start)} — ${shortDate(r.finish)} · гости — ${+r.people}</p>
   ${['declined','expired','changed','cancelled'].includes(r.state)?'<p>К оплате ничего нет.</p>'+(owner?'':'<a class="textlink" href="/search?'+new URLSearchParams({start:r.start,finish:r.finish,people:r.people})+'">Найти другое жильё на те же даты →</a>'):`<strong class="list-price">${money(r.totalMinor==null?r.total:r.totalMinor/100)}</strong>${breakdown(JSON.parse(r.quote))}`}
   ${r.snapshot?savings(r.snapshot.discountPercent,r.snapshot.originalMinor/100,r.snapshot.totalMinor/100):''}
@@ -232,7 +233,7 @@ const normalizeCity=value=>value.trim().toLowerCase().replaceAll('ё','е').repl
 function results({city='',capacity=1,start,finish,home}={}){
  if((start||finish)&&(!start||!finish||start>=finish))throw Error('Выберите заезд и более поздний выезд');
  const nights=(Date.parse(finish)-Date.parse(start))/86400000;
- $('#results').innerHTML=homes.filter(h=>(!home||String(h.id)===home)&&normalizeCity(h.city).includes(normalizeCity(city))&&h.capacity>=+capacity&&(!start||(start>=(h.today||Stayra.TODAY)&&!boundaryIssue(h,start,finish)&&nights>=(h.minNights||1)&&!h.periods.some(p=>start<p.finish&&finish>p.start)))).map(h=>`<article class="panel">${info(h)}${comments(h)}${offer(h,start,finish,capacity,nights)}<details><summary>Посмотреть календарь</summary>${monthWidget(h)}</details><details><summary>Написать хозяину</summary>${form('send',h,area('Сообщение','text',1000,start?`Здравствуйте! Можно остановиться с ${start} по ${finish}? Гостей — ${capacity}.`:''),'Отправить',true)}</details></article>`).join('')||
+ $('#results').innerHTML=homes.filter(h=>(!home||String(h.id)===home)&&normalizeCity(h.city).includes(normalizeCity(city))&&h.capacity>=+capacity&&(!start||(start>=(h.today||Stayra.TODAY)&&!boundaryIssue(h,start,finish)&&nights>=(h.minNights||1)&&!full(h,start,finish,capacity)))).map(h=>`<article class="panel">${info(h)}${comments(h)}${offer(h,start,finish,capacity,nights)}<details><summary>Посмотреть календарь</summary>${monthWidget(h)}</details><details><summary>Написать хозяину</summary>${form('send',h,area('Сообщение','text',1000,start?`Здравствуйте! Можно остановиться с ${start} по ${finish}? Гостей — ${capacity}.`:''),'Отправить',true)}</details></article>`).join('')||
  '<article class="panel"><h2>'+(homes.length?'Нет подходящих вариантов':'Пока нет опубликованных объектов')+'</h2><p>Здесь появится жильё после модерации.</p></article>'
 }
 function termsBlock(d={}){
@@ -246,6 +247,12 @@ function termsBlock(d={}){
 }
 const weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 const forbidden=(d,key,day)=>d?.[key]?.includes(String(new Date(day+'T00:00:00Z').getUTCDay()||7));
+function full(h,a,b,people=1){
+ const periods=h.periods.filter(p=>a<p.finish&&b>p.start);
+ if(!h.details?.units)return periods.length>0;
+ if(periods.some(p=>!+p.unit))return true;
+ return !h.details.units.some((cap,i)=>cap>=+people&&!periods.some(p=>+p.unit===i+1))
+}
 function boundaryIssue(h,a,b){
  if(forbidden(h.details,'noArrival',a))return 'В этот день недели нет заезда.';
  if(forbidden(h.details,'noDeparture',b))return 'В этот день недели нет выезда.';
@@ -265,7 +272,7 @@ function nextDates(h,a,b,n,guests){
  for(let offset=1;offset<=90;offset++){
   const x=shift(a,offset),y=shift(x,n);
   if(y>shift(h.today,1100))break;
-  if(boundaryIssue(h,x,y)||h.periods.some(p=>x<p.finish&&y>p.start))continue;
+  if(boundaryIssue(h,x,y)||full(h,x,y,guests))continue;
   start=x;finish=y;break
  }
  if(!start)return '<p>'+why+' В следующие 90 дней нет заезда на такой же срок. Измените длительность поездки.</p>';
@@ -336,7 +343,7 @@ function listing(h,q){
  const a=q.get('start')||'',b=q.get('finish')||'',guests=q.get('people')||'1';
  const n=(Date.parse(b)-Date.parse(a))/86400000;
  const invalid=!a||!b||!Number.isInteger(n)||n<(h.minNights||1)||n>90||a<h.today||
-   !/^[1-9]\d?$/.test(guests)||+guests>h.capacity||boundaryIssue(h,a,b)||h.periods.some(p=>a<p.finish&&b>p.start);
+   !/^[1-9]\d?$/.test(guests)||+guests>h.capacity||boundaryIssue(h,a,b)||full(h,a,b,guests);
  const back=new URLSearchParams(q);back.delete('home');
  const controls=field('Заезд','start',a,'date','required min="'+e(h.today||Stayra.TODAY)+'"')+
  field('Выезд','finish',b,'date','required min="'+e(h.today||Stayra.TODAY)+'"')+
@@ -372,6 +379,7 @@ const petLabels={unknown:'Нужно уточнить',yes:'Можно',no:'Не
 function publicDetails(d={}){
  const lines=[
  ...[['noArrival','Без заезда'],['noDeparture','Без выезда']].map(([key,title])=>d[key]?.length&&title+' — '+d[key].map(x=>weekdays[x-1]).join(', ')),
+ d.units?.length&&'Номеров — '+d.units.length+' · цена за один номер',
  d.longStay&&'Скидка '+d.longStay.percent+'% от '+d.longStay.nights+' ночей',
  d.minNights&&'Минимум ночей — '+d.minNights,d.zone&&zones[d.zone],d.rooms&&'Комнат — '+d.rooms,d.beds&&'Спальных мест — '+d.beds,
  d.arrival&&'Заезд с '+d.arrival,d.departure&&'Выезд до '+d.departure,
@@ -394,6 +402,8 @@ function editor(h={}){
  '<small>Район на карте · необязательно. Укажите ориентир рядом с жильём. Координаты будут округлены до сотых и видны всем.</small><div class="fields">'+field('Широта','mapLat',d.point?.[0],'text','inputmode="decimal"')+field('Долгота','mapLon',d.point?.[1],'text','inputmode="decimal"')+'</div>'+
  '<div class="fields">'+count('Комнат','rooms',d.rooms)+count('Спальных мест','beds',d.beds)+'</div>'+
  '<div class="fields">'+count('Максимум гостей','capacity',h.capacity||2)+field('Цена за ночь, ₽','price',h.price,'number','required min="1" max="9999999"')+'</div>'+
+ '<details class="unit-config" '+(d.units?'open':'')+'><summary>Несколько номеров в отеле</summary><p>Одна строка на отель. Укажите вместимость каждого номера по порядку через запятую, до 30 номеров. Общая цена за один номер. В поле «Максимум гостей» укажите наибольшую вместимость.</p>'+
+ field('Вместимость номеров','unitList',(d.units||[]).join(', '),'text','placeholder="2, 2, 4" maxlength="120"')+'</details>'+
  '<fieldset class="stay-plan"><legend>Длительное проживание</legend><p>Скидка применяется ко всей поездке, включая особые цены по датам. Для отключения очистите оба поля.</p><div class="fields">'+
  field('От скольких ночей','longNights',d.longStay?.nights,'number','min="2" max="90" placeholder="Например, 7"')+
  field('Скидка, %','longPercent',d.longStay?.percent,'number','min="1" max="99" placeholder="Например, 10"')+'</div></fieldset>'+
@@ -437,7 +447,7 @@ function drawMonth(el,move=0){
  const key=first.getUTCMonth();
  while(first.getUTCMonth()===key){
   const day=first.toISOString().slice(0,10),num=first.getUTCDate();
-  const taken=periods.some(p=>p.start<=day&&p.finish>day);
+  const taken=full(item,day,new Date(Date.parse(day)+86400000).toISOString().slice(0,10));
   const picked=start&&day>=start&&(finish?day<finish:day===start);
   const cls=taken?'taken':picked?'picked':'';
   const price=Number(item.rates?.[day]??item.price);
@@ -470,13 +480,29 @@ function selectDay(el,b){
  }else{a.value=d;z.value=''}
  tell();drawMonth(el);el.querySelector('[data-day="'+d+'"]')?.focus({preventScroll:true})
 }
+function channelPanel(h){
+ const channels=[...(h.channels||[])];
+ if(h.periods.some(p=>['ics','conflict'].includes(p.source))&&!channels.some(x=>x.channel==='ics'))channels.push({channel:'ics',stale:true});
+ const number=x=>x.split(':')[1]||'1';
+ const select='<label>Канал<select name="channel">'+Array.from({length:9},(_,i)=>'<option value="'+(i?'ics:'+(i+1):'ics')+'">Канал '+(i+1)+'</option>').join('')+'</select></label>';
+ const rows=channels.map(c=>{
+  const id=hidden('channel',c.channel);
+  return '<div class="sync-row"><b>Канал '+number(c.channel)+' · '+(+c.remote?'по ссылке':'файл')+'</b><p>Последняя сверка · '+(+c.success?date(c.success):'ещё не было')+'</p>'+
+   (c.stale?'<p class="error">'+(+c.failed?'Ошибка или конфликт. ':'Нет свежих данных. ')+'Сверьте даты перед подтверждением.</p>':'')+
+   (+c.remote?form('refreshChannel',h,id,+c.due?'Повторить сверку':'В очереди · повторить'):'')+form('clear',h,id,'Отключить канал '+number(c.channel))+'</div>'
+ }).join('');
+ return '<h3 class="rule">Синхронизация iCal</h3><p>Каждый источник занимает отдельный канал. Сверка устаревает через 24 часа. Подтверждение заявок вручную.</p>'+
+ (h.details?.units?'<p>Импорт и ручные блокировки закрывают все номера. Экспорт включает все занятые периоды.</p>':'')+
+ rows+'<details><summary>Загрузить файл</summary><p>Только события на целые дни без повторов. Для обновления выберите прежний канал.</p>'+
+ form('import',h,select+'<input aria-label="Календарь ICS" type="file" name="file" accept=".ics" required>','Проверить файл')+'</details>'+
+ '<details><summary>Добавить ссылку</summary><p>Прямая HTTPS-ссылка на ICS без перенаправлений. Поддерживаемые адреса — calendar.google.com, www.airbnb.com, sutochno.ru и www.booking.com. До первого успешного чтения проверьте даты вручную.</p>'+
+ form('subscribe',h,select+'<label>Секретная ссылка iCal<input type="url" required autocomplete="off" name="url" maxlength="1800" placeholder="https://…"></label>','Поставить в очередь')+'</details>';
+}
 function calendar(h){
  const periods=h.periods||[];
- return `<details><summary>Календарь · ${periods.length}</summary>${monthWidget(h,true)}<p>Цены в рублях за ночь. Выезд не входит в занятые даты. Минимум ночей — ${Number(h.minNights)||1}. Пояс — ${e(zones[h.zone]||'Москва')}.</p>${periods.map(p=>`<div class="rule line">${e(p.start)} → ${e(p.finish)} ${p.source==='conflict'?'<strong>Конфликт · сверьте бронь и загрузите исправленный файл</strong>':p.source==='ics'?'iCal':p.source.startsWith('stay')?'Бронь №'+Number(p.source.slice(4)):form('unblock',h,`<input type="hidden" name="start" value="${e(p.start)}"><input type="hidden" name="finish" value="${e(p.finish)}">`,'Открыть')}</div>`).join('')}
+ return `<details class="inventory-calendar"><summary>Календарь · ${periods.length}</summary>${monthWidget(h,true)}<p>Цены в рублях за ночь. Выезд не входит в занятые даты. Минимум ночей — ${Number(h.minNights)||1}. Пояс — ${e(zones[h.zone]||'Москва')}.</p>${periods.map(p=>`<div class="rule line">${e(p.start)} → ${e(p.finish)} ${p.source.startsWith('conflict')?'<strong>Конфликт · сверьте бронь и загрузите исправленный файл</strong>':p.source.startsWith('ics')?'iCal · канал '+(p.source.split(':')[1]||'1'):p.source.startsWith('stay')?'Бронь №'+Number(p.source.slice(4))+(h.details?.units?' · номер '+Number(p.unit):''):form('unblock',h,`<input type="hidden" name="start" value="${e(p.start)}"><input type="hidden" name="finish" value="${e(p.finish)}">`,'Открыть')}</div>`).join('')}
  ${form('block',h,range(),'Закрыть даты')}
- <h3 class="rule">Синхронизация iCal</h3><p>Загрузите файл заново при изменениях. Только события на целые дни, без повторов. Ручные блокировки сохранятся.</p>
- ${form('import',h,'<input aria-label="Календарь ICS" type="file" name="file" accept=".ics" required>','Обновить из файла')}
- ${periods.some(p=>['ics','conflict'].includes(p.source))?form('clear',h,'','Очистить импорт'):''}
+ ${channelPanel(h)}
  <p>Для подписки во внешнем календаре создайте ссылку. Все, у кого она есть, видят занятые даты.</p>
  <div class="line">${form('feed',h,'','Создать ссылку')}${form('revoke',h,'','Отозвать')}</div><div class="secret"></div></details>`
 }
@@ -559,7 +585,7 @@ function previewChanges(diff){
  })
 }
 function parseICS(raw){
- const s=raw.replace(/\r?\n[ \t]/g,'').trim().toUpperCase();
+ const s=raw.replace(/\r?\n[ \t]/g,'').trim().split(/\r?\n/).map(x=>/^UID:/i.test(x)?'UID:'+x.slice(4):x.toUpperCase()).join('\n');
  const invalid=()=>{throw Error('Нужен корректный ICS с датами заезда и выезда, без времени и повторов')};
  if(!s.startsWith('BEGIN:VCALENDAR')||!s.endsWith('END:VCALENDAR'))invalid();
  const events=s.match(/^BEGIN:VEVENT\r?$[\s\S]*?^END:VEVENT\r?$/gm)||[];
@@ -574,7 +600,9 @@ function parseICS(raw){
    if(!m||lines.length!==1)invalid();
    return m.slice(1).join('-')
   };
-  slots.push({start:day('DTSTART'),finish:day('DTEND')})
+  const u=event.split(/\r?\n/).filter(x=>/^UID:/i.test(x)),v=event.split(/\r?\n/).filter(x=>/^SEQUENCE:/i.test(x));
+  if(u.length>1||v.length>1||v.length&&!/^SEQUENCE:\d+$/i.test(v[0]))invalid();
+  slots.push({start:day('DTSTART'),finish:day('DTEND'),uid:u[0]?.slice(4),revision:v.length?Number(v[0].slice(9)):0})
  }
  if(!slots.length||slots.length>500)throw Error('В файле должно быть от 1 до 500 занятых периодов');
  return slots
@@ -690,6 +718,10 @@ box.onsubmit=async ev=>{
  ev.preventDefault();if(busy)return;
  const f=ev.target,key=epoch,{action,home,version}=f.dataset;
  const data={home,version,...Object.fromEntries(new FormData(f))};
+ if(action==='edit'){
+  data.units=data.unitList.trim()?data.unitList.split(',').map(x=>x.trim()):[];
+  delete data.unitList
+ }
  if(action==='edit'&&!!data.longNights!==!!data.longPercent){
   tell('Заполните срок и процент скидки или очистите оба поля.',true);
   f.elements[data.longNights?'longPercent':'longNights'].focus();return
@@ -745,13 +777,14 @@ box.onsubmit=async ev=>{
    if(sending.get(f)?.text!==data.text)sending.set(f,{text:data.text,id:crypto.randomUUID()});
    data.requestId=sending.get(f).id;
   }
+  if(action==='subscribe'&&!confirm('Разрешить серверу регулярно читать занятые даты по указанной ссылке?'))return;
   if(action==='pause'&&!confirm('Остановить новые заявки и скрыть жильё из поиска?'))return;
   if(['approve','return','pause','recheck'].includes(action)){op='review';data.decision=action}
   if(action==='import'||action==='clear'){
    op='import';
    if(data.file?.size>2000000)throw Error('Файл больше 2 МБ');
    data.slots=data.file?parseICS(await data.file.text()):[];delete data.file;
-   if(action==='clear')data.clear='yes';
+   if(action==='clear'){if(!confirm('Отключить выбранный канал и снять только его блокировки?'))return;data.clear='yes'}
    const diff=await call('previewImport',data);
    if(key!==epoch||!await previewChanges(diff)||key!==epoch)return;
    data.token=diff.token;
@@ -788,7 +821,7 @@ box.onsubmit=async ev=>{
   await render(res.conflict?'Спорные даты закрыты. Сверьте их с другой площадкой.':({edit:'Черновик сохранён',submit:'Отправлено на проверку',review:'Решение сохранено',revoke:'Ссылка отозвана'})[op]||'Изменения сохранены');
   const card=$('#home-'+Number(home||res.home));
   if(card&&['cover','upload','erase','rate'].includes(op))card.querySelector(op==='rate'?'.pricing':'.uploads').open=true;
-  if(card&&['block','unblock','import','revoke'].includes(op))card.querySelector('details:last-of-type').open=true;
+  if(card&&['block','unblock','import','revoke','subscribe','refreshChannel'].includes(op))card.querySelector('.inventory-calendar').open=true;
   (card||note).scrollIntoView({block:'nearest'})
  }catch(err){if(key===epoch)failure(err)}
  finally{busy=false;button.disabled=false}
