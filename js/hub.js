@@ -166,6 +166,14 @@ function demoArchive(){
 const criteria={clean:'Чистота',accuracy:'Соответствие описанию',comfort:'Комфорт'};
 const flagReasons={abuse:'Оскорбление',contacts:'Личные данные',false:'Недостоверная информация'};
 const score=n=>Number(n).toFixed(1).replace('.',',');
+function mutualRating(r){
+ if(r.group!=='past'||r.state!=='approved')return '';
+ if(!+r.owner)return r.receivedScore?'<p>Оценка от хозяина · '+Number(r.receivedScore)+' из 5</p>':'';
+ if(r.givenScore)return '<p>Вы оценили гостя · '+Number(r.givenScore)+' из 5</p>';
+ if(!r.rateUntil)return '';
+ return '<details><summary>Оценить гостя</summary><p>До '+date(r.rateUntil)+'. Оценку увидит только гость после встречного отзыва или через 14 дней после выезда.</p>'+
+ form('rateGuest',null,hidden('stay',r.id)+'<label>Как прошло проживание?<select name="score" required><option value="">Выберите оценку</option>'+[5,4,3,2,1].map(n=>'<option value="'+n+'">'+n+' из 5</option>').join('')+'</select></label>','Сохранить оценку')+'</details>'
+}
 function guestFeedback(r){
  if(r.group!=='past'||r.state!=='approved')return '';
  if(+r.owner){
@@ -176,9 +184,9 @@ function guestFeedback(r){
    (history.length?'<details><summary>История ответов</summary>'+history.map(x=>'<p>'+date(x.created)+' · '+({pending:'На проверке',published:'Опубликован',replaced:'Заменён',hidden:'Скрыт'})[x.state]+'</p><p class="copy">'+e(x.body)+'</p>').join('')+'</details>':'')+'</details>'
  }
  if(r.reviewed===undefined)return '';
- if(r.reviewed)return '<p>'+({pending:'Отзыв на проверке',published:'Отзыв опубликован',hidden:'Отзыв скрыт модератором'})[r.reviewed]+'</p>';
+ if(r.reviewed)return '<p>'+({waiting:'Проверено. Отзыв откроется после встречной оценки или через 14 дней после выезда.',pending:'Отзыв на проверке',published:'Отзыв опубликован',hidden:'Отзыв скрыт модератором'})[r.reviewed]+'</p>';
  const fields=Object.entries(criteria).map(([key,title])=>'<label>'+title+'<select name="'+key+'" required><option value="">Оцените от 1 до 5</option>'+[5,4,3,2,1].map(n=>'<option value="'+n+'">'+n+' из 5</option>').join('')+'</select></label>').join('');
- return '<details><summary>Оставить отзыв</summary><p>Один отзыв за поездку. После проверки опубликуем текст и оценки без имени.</p>'+
+ return '<details><summary>Оставить отзыв</summary><p>Один отзыв за поездку. После проверки опубликуем отзыв без имени, когда хозяин оценит вас или пройдут 14 дней после выезда.</p>'+
  form('feedback',null,hidden('stay',r.id)+fields+area('Ваши впечатления без контактов, ссылок и цифр','text',800),'Отправить на проверку',true)+'</details>'
 }
 function comments(h){
@@ -254,7 +262,7 @@ function helpDesk(cases){
 function reservations(w){
  const incoming=page==='incoming';
  const stays=(w.stays||[]).filter(r=>!!+r.owner===incoming);
- box.innerHTML=(incoming?duty:'')+'<div class="grid-hub">'+(stays.map(r=>{
+ box.innerHTML=(incoming?duty:(w.completedTrips?'<p>Завершённых поездок без открытых споров · '+Number(w.completedTrips)+'</p>':''))+'<div class="grid-hub">'+(stays.map(r=>{
   const owner=+r.owner,pending=r.state==='pending';
   const stale=owner&&w.mine?.find(h=>+h.id===+r.home)?.channels?.some(c=>c.stale);
   const act=(state,label)=>form('decision',{id:r.home},hidden('stay',r.id)+hidden('bookedStart',r.start)+hidden('bookedFinish',r.finish)+hidden('state',state)+(stale&&state==='approved'?'<label><input required type="checkbox" name="checkedCalendar" value="yes"> Календарь устарел. Я вручную сверил свободные даты</label>':''),label,state==='approved');
@@ -275,7 +283,7 @@ function reservations(w){
   ${r.history?.length?'<details class="events"><summary>История заявки</summary>'+r.history.map(x=>'<p>'+date(x.created)+' · '+states[x.state]+'</p>').join('')+(r.state==='expired'?'<p>'+date(r.expires)+' · Срок истёк</p>':'')+'</details>':''}
   ${pending?'<p>Срок ответа до '+date(r.expires)+' по вашему времени</p>':''}
   <div class="line">${pending&&owner?act('approved','Подтвердить')+act('declined','Отклонить'):pending||r.state==='approved'&&r.group==='upcoming'?act('cancelled','Отменить'):''}
-  <a class="textlink" href="#messages/${+r.thread}">Переписка →</a></div>${tripLinks(r)}${r.state==='approved'?helpForm(r.id):''}${guestFeedback(r)}</article>`
+  <a class="textlink" href="#messages/${+r.thread}">Переписка →</a></div>${tripLinks(r)}${r.state==='approved'?helpForm(r.id):''}${mutualRating(r)}${guestFeedback(r)}</article>`
  }).join('')||(incoming?'<section class="panel"><h2>Пока нет заявок гостей</h2><a href="#manage">Моё жильё →</a></section>':'<section class="panel"><h2>Куда отправимся?</h2><p>Здесь появятся ваши поездки.</p><a class="textlink" href="/">Подобрать жильё →</a></section>'))+'</div>'+(w.archiveEnabled?demoArchive():'')
 }
 function pricing(h){
@@ -371,6 +379,7 @@ function nextDates(h,a,b,n,guests){
  const shift=(day,by)=>new Date(Date.parse(day)+86400000*by).toISOString().slice(0,10);
  if(shift(a,0)!==a||shift(b,0)!==b)return fallback;
  const why=boundaryIssue(h,a,b)||'Эти даты заняты.';
+ const watch=boundaryIssue(h,a,b)?'':'<section data-watch-slot></section>';
  let start,finish;
  for(let offset=1;offset<=90;offset++){
   const x=shift(a,offset),y=shift(x,n);
@@ -378,11 +387,11 @@ function nextDates(h,a,b,n,guests){
   if(boundaryIssue(h,x,y)||full(h,x,y,guests))continue;
   start=x;finish=y;break
  }
- if(!start)return '<p>'+why+' В следующие 90 дней нет заезда на такой же срок. Измените длительность поездки.</p>';
+ if(!start)return '<p>'+why+' В следующие 90 дней нет заезда на такой же срок. Измените длительность поездки.</p>'+watch;
  let total=0;
  for(let i=0;i<n;i++)total+=Number(h.rates?.[shift(start,i)]??h.price);
  total=stayPrice(total,stayPercent(h,n));
- return '<div class="offer" role="status"><p>'+why+' Ближайший свободный период на тот же срок</p><strong>'+shortDate(start)+' — '+shortDate(finish)+'</strong><p>'+money(total)+' за весь срок · гостей — '+Number(guests)+'</p><button class="primary" data-next-stay="'+start+'" data-end="'+finish+'">Выбрать эти даты</button></div>';
+ return '<div class="offer" role="status"><p>'+why+' Ближайший свободный период на тот же срок</p><strong>'+shortDate(start)+' — '+shortDate(finish)+'</strong><p>'+money(total)+' за весь срок · гостей — '+Number(guests)+'</p><button class="primary" data-next-stay="'+start+'" data-end="'+finish+'">Выбрать эти даты</button></div>'+watch;
 }
 function neighborhood(h){
  const point=h.details?.point;
@@ -722,8 +731,22 @@ function alertRows(alerts){
  return alerts.map(a=>`<article class="panel" data-notice="${+a.id}"><small>${date(a.created)} ${+a.seen?'':' · Новое'}</small><h3>${e(a.body)}</h3></article>`).join('')+
  (alerts.length===100?'<button data-alerts-before="'+Number(alerts.at(-1).id)+'">Показать более ранние</button>':'')
 }
+function watchControls(w){
+ const slot=box.querySelector('[data-watch-slot]');
+ if(!slot)return;
+ const q=new URLSearchParams(location.search);
+ const home=q.get('home'),start=q.get('start'),finish=q.get('finish'),people=q.get('people')||'1';
+ if(!home||w.mine?.some(h=>String(h.id)===home))return;
+ const watch=w.watches?.find(x=>String(x.home)===home&&x.start===start&&x.finish===finish&&String(x.people)===people);
+ slot.innerHTML=watch?'<p>Следим за датами · '+shortDate(start)+' — '+shortDate(finish)+'</p>'+form('dropWatch',null,hidden('watch',watch.id),'Отписаться'):
+ form('watchDates',{id:home},hidden('start',start)+hidden('finish',finish)+hidden('people',people)+'<label class="attest"><input type="checkbox" required name="consent" value="yes">Получить одно уведомление в кабинете, если весь период освободится. Бронь автоматически не создаётся.</label>','Следить за датами')
+}
+function watchList(w){
+ if(!w.watches?.length)return '';
+ return '<section class="panel"><h2>Следим за датами</h2>'+w.watches.map(x=>'<div class="rule"><a class="textlink" href="/hub?'+e(new URLSearchParams({home:x.home,start:x.start,finish:x.finish,people:x.people}).toString())+'#catalog">'+e(x.title)+'</a><p>'+shortDate(x.start)+' — '+shortDate(x.finish)+' · гостей '+Number(x.people)+'</p>'+form('dropWatch',null,hidden('watch',x.id),'Отписаться')+'</div>').join('')+'</section>'
+}
 function notices(w){
- return (w.unread?form('ack',null,hidden('upto',w.alerts[0].id),'Отметить все прочитанными'):'')+alertRows(w.alerts)||'<p>Новых событий пока нет</p>'
+ return watchList(w)+(w.unread?form('ack',null,hidden('upto',w.alerts[0].id),'Отметить все прочитанными'):'')+alertRows(w.alerts)||'<p>Новых событий пока нет</p>'
 }
 function showChat(data,older=false){
  const el=$('#messages'), rows=data.messages;
@@ -750,7 +773,7 @@ async function render(message=''){
   if(page==='catalog'){
    homes=w.homes;catalog();
    const user=await call('me');
-   if(key===epoch&&user.user){const state=await call('workspace');if(key===epoch)tabs(state)}
+   if(key===epoch&&user.user){const state=await call('workspace');if(key===epoch){tabs(state);watchControls(state)}}
   }
   if(page==='manage')manage(w);
   if(page==='today')today(w);
@@ -953,7 +976,7 @@ box.onsubmit=async ev=>{
   }
   if(op==='review'){await render(({approve:'Объявление опубликовано',pause:'Приём заявок приостановлен',recheck:'Назначена повторная проверка'})[action]||'Замечание отправлено хозяину');return}
   if(op==='claim'){location.hash='review';return}
-  await render(res.conflict?'Спорные даты закрыты. Сверьте их с другой площадкой.':({feedback:'Отзыв отправлен на проверку',judgeReview:'Решение сохранено',replyReview:'Ответ отправлен на проверку',flagReview:'Жалоба отправлена модератору',moveRequest:'Запрос отправлен. Прежняя бронь действует.',moveDecision:data.choice==='accepted'?'Поездка перенесена':'Прежние даты сохранены',edit:'Черновик сохранён',submit:'Отправлено на проверку',review:'Решение сохранено',revoke:'Ссылка отозвана'})[op]||'Изменения сохранены');
+  await render(res.conflict?'Спорные даты закрыты. Сверьте их с другой площадкой.':({rateGuest:'Оценка сохранена',watchDates:'Подписка добавлена в уведомления',dropWatch:'Подписка отключена',feedback:'Отзыв отправлен на проверку',judgeReview:'Решение сохранено',replyReview:'Ответ отправлен на проверку',flagReview:'Жалоба отправлена модератору',moveRequest:'Запрос отправлен. Прежняя бронь действует.',moveDecision:data.choice==='accepted'?'Поездка перенесена':'Прежние даты сохранены',edit:'Черновик сохранён',submit:'Отправлено на проверку',review:'Решение сохранено',revoke:'Ссылка отозвана'})[op]||'Изменения сохранены');
   const card=$('#home-'+Number(home||res.home));
   if(card&&['cover','upload','erase','rate'].includes(op))card.querySelector(op==='rate'?'.pricing':'.uploads').open=true;
   if(card&&['block','unblock','import','revoke','subscribe','refreshChannel'].includes(op))card.querySelector('.inventory-calendar').open=true;

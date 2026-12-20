@@ -243,6 +243,9 @@
      more.hidden=!next;
      const count=el('cards').childElementCount;
      el('message').textContent=(q.start?'По стоимости за весь срок':'По базовой цене за ночь')+' · Показано '+count+' из '+result.count;
+     const pressure=result.pressure;
+     if(pressure?.sample>=30&&pressure.booked*5>=pressure.sample*4&&pressure.booked<=pressure.sample)
+      el('message').textContent+=' · На часть этих дат или весь срок есть брони у '+Number(pressure.booked)+' из '+Number(pressure.sample)+' отдельных домов и квартир города в Простории.';
      if(append)el('cards').children[previous]?.querySelector('a')?.focus();
    }catch(error){
      if(key!==generation)return;
