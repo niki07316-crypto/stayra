@@ -207,3 +207,9 @@ button{border:none;background:none;padding:0}
 .support-card:focus,.trip-links a:focus-visible{outline:3px solid #264ca8;outline-offset:3px}
 .support-card .textlink{display:block;margin:10px 0}
 @media print{.trip-links{display:none}}
+.stay-report{margin:12px 0 20px}
+.stay-report summary,.translation summary,.trip-extra summary{font-weight:650}
+.stay-report [data-report-output] button{display:block;margin-top:12px}
+.translation{padding:10px 0;color:#364365}
+.trip-extra details{padding:10px 0;border-top:1px solid #e6e9ef}
+@media print{.trip-extra,.stay-report,.translation{display:none!important}}

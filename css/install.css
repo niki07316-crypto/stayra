@@ -1,0 +1,8 @@
+.journey-footer{flex-wrap:wrap;align-items:center}
+.journey-footer .install-action{background:none;color:inherit;font:inherit;border:0;padding:0;text-decoration:underline;cursor:pointer}
+dialog.install-guide{max-width:min(400px,90vw);border:0;border-radius:22px;padding:24px;color:#181921;line-height:1.5;box-sizing:border-box}
+.install-guide h2{line-height:1.15;margin:0}
+.install-guide::backdrop{background:#12162388}
+.install-guide button{font:inherit;background:#cd1042;border:0;border-radius:12px;padding:11px 20px;color:white;cursor:pointer}
+.network-state:not([hidden]){position:sticky;top:0;z-index:5000;padding:10px 16px;font:600 14px/1.4 system-ui;text-align:center;background:#ffedc5;color:#623705}
+body:has(.network-state:not([hidden])) .hub form[data-action] button{opacity:.55;cursor:not-allowed}
