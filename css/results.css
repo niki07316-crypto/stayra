@@ -57,3 +57,12 @@
  .results #list article h3{margin-top:4px}
  .results #list article :is(a,button){margin:0}
 }
+.area-tools{display:flex;flex-wrap:wrap;gap:6px;padding:10px}
+.area-tools button{border-radius:12px;padding:10px 12px;font-size:14px;font-weight:650;background:#eee9df;flex:auto}
+#find-area{background:#103e40;color:white}
+#find-area:disabled{opacity:.55}
+#geo #map{height:clamp(300px,calc(100dvh - 260px),690px)}
+@media(max-width:950px){#geo #map{height:43dvh}}
+.toolbar{flex-wrap:wrap}
+.toolbar #clear-area{background:#fffdf8;color:#103e40;border:1px solid #d5dce7}
+.toolbar #clear-area[hidden]{display:none}

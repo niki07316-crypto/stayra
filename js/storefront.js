@@ -62,10 +62,19 @@
  }
  async function api(action,fields){
    const response=await fetch('https://api.stayra.ru/',{
-     method:'POST',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000),
+     method:'POST',credentials:'omit',redirect:'error',signal:action==='search'&&AbortSignal.any?AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]):AbortSignal.timeout(15000),
      headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...fields})});
    if(!response.ok)throw Object.assign(Error('network'),{status:response.status});
    return response.json();
+ }
+ const points={l1:[55.77,37.596],l2:[55.763,37.592],l3:[55.91,36.86],l6:[59.965,30.31],l7:[59.933,30.35],l11:[43.43,39.92],l12:[43.68,40.2],l14:[43.58,39.72],l16:[55.79,49.116],l19:[55.77,49.13],l20:[54.706,20.512],l21:[54.73,20.49],l23:[56.32,44]};
+ window.samplePoints=points;
+ function inside(h,box){
+   if(!box)return true;
+   const [s,w,n,e]=box.split(',').map(Number),point=points[h.id];
+   if(!point)return false;
+   const [y,x]=point;
+   return y>=s&&y<=n&&(w<e?x>=w&&x<=e:x>=w||x<=e);
  }
  const demo=window.StayraData;
  const examples=demo?.LISTINGS.filter(h=>['flat','house'].includes(h.type))||[];
@@ -91,7 +100,7 @@
  function showExamples(q){
    const nights=q.start?(Date.parse(q.finish)-Date.parse(q.start))/day:1;
    const rooms={l1:1,l2:1,l3:4,l6:1,l7:2,l11:2,l12:4,l14:1,l16:2,l19:3,l20:1,l21:3,l23:1};
-   const rows=examples.filter(h=>(!q.rooms||rooms[h.id]===+q.rooms)&&convenience.every(k=>!q[k]||h.amen.includes(k))&&(!q.city||norm(h.city).includes(norm(q.city)))&&
+   const rows=examples.filter(h=>inside(h,q.bbox)&&(!q.rooms||rooms[h.id]===+q.rooms)&&convenience.every(k=>!q[k]||h.amen.includes(k))&&(!q.city||norm(h.city).includes(norm(q.city)))&&
      (!q.kind||demo.TYPES[h.type]===q.kind)&&(!q.pets||h.pets)&&h.guests>=+q.people&&
      (!q.low||h.price*nights>=+q.low)&&(!q.high||h.price*nights<=+q.high))
      .sort((a,b)=>a.price-b.price);
@@ -142,6 +151,7 @@
    append('a','Посмотреть жильё').href=url;
    card.dataset.home=h.id;if(h.point)card.dataset.point=h.point.join(',');el('cards').append(card);
  }
+ let bbox,controller;
  let generation=0,next=null,active;
  const more=el('more');
  function filters(result,q){
@@ -154,8 +164,10 @@
    kind.parentElement.hidden=!options.size;
  }
  async function load(append=false){
+   controller?.abort();controller=new AbortController();
    const key=++generation;
    const q=append?active:Object.fromEntries(new FormData(form));
+   if(!append&&bbox)q.bbox=bbox;
    const previous=el('cards').childElementCount;
    more.hidden=true;
    if(!append){
@@ -178,6 +190,7 @@
        filters({cities,kinds:[...new Set([...result.kinds,...examples.map(h=>demo.TYPES[h.type])])]},q);
        if(!homes.length)showExamples(q);
      }
+     if(q.bbox&&!homes.length&&el('examples').hidden){state('В этой области ничего не найдено','Расширьте карту или снимите ограничение.');return}
      if(!result.cities.length){state('Пока нет опубликованных объектов',el('examples').hidden?'Попробуйте другой город или измените фильтры.':'Ниже можно посмотреть примеры без регистрации.');return}
      if(!homes.length){state('Нет подходящих вариантов','Попробуйте изменить даты, бюджет или число гостей.');return}
      el('heading').textContent='Найдено вариантов — '+result.count;
@@ -195,6 +208,9 @@
      state(error instanceof SyntaxError?'Сервер вернул нечитаемый ответ':'Нет связи с каталогом','Ваш выбор сохранён. Повторите проверку.',true);
    }
  }
+ document.addEventListener('map-search',event=>{
+   bbox=event.detail;load();
+ });
  more.onclick=()=>load(true);
  el('retry').onclick=()=>load();
  load();
