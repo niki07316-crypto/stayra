@@ -10,11 +10,11 @@
 <link rel="stylesheet" href="css/home.css">
 <link rel="stylesheet" href="css/storefront.css?v=11">
 <script defer src="js/data.js"></script>
-<script defer src="js/storefront.js?v=12"></script>
+<script defer src="js/storefront.js?v=13"></script>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/results.css?v=3">
+<link rel="stylesheet" href="css/results.css?v=4">
 <script defer src="vendor/leaflet.js"></script>
-<script defer src="js/results.js?v=3"></script>
+<script defer src="js/results.js?v=4"></script>
 </head>
 <body class="results">
 <a class="skip-results" href="#heading">К результатам поиска</a>
@@ -27,7 +27,7 @@
 <section class="travel"><div class="frame">
 
 <form id="search-form" method="get" action="search.html">
-<div class="place"><label for="city">Куда едем?</label><input id="city" name="city" placeholder="Все города" list="cities" maxlength="60"><datalist id="cities"></datalist></div>
+<div class="place"><label for="city">Город или жильё</label><input id="city" name="city" placeholder="Город или название" list="cities" maxlength="100"><datalist id="cities"></datalist></div>
 <div><label for="start">Заезд</label><input id="start" type="date" name="start"></div>
 <div><label for="finish">Выезд</label><input id="finish" type="date" name="finish"></div>
 <div class="party"><label for="people">Всего гостей</label><input id="people" type="number" min="1" max="50" name="people" value="2" required></div>

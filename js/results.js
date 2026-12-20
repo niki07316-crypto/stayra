@@ -1,7 +1,7 @@
 (()=>{
  const $=id=>document.getElementById(id),form=$('search-form'),geo=$('geo'),status=$('map-status');
  const small=matchMedia('(max-width:950px)');
- $('destination').textContent=form.elements.city.value||'Жильё по всей России';
+ $('destination').textContent=form.elements.city.value.trim().replace(/\s+/gu,' ')||'Жильё по всей России';
  $('reset').onclick=()=>{for(const k of ['low','high','kind','rooms'])form.elements[k].value='';for(const el of $('filters').querySelectorAll('[type=checkbox]'))el.checked=false;form.dispatchEvent(new Event('input'));form.requestSubmit()};
  let map,layer,failed=false,summary='';
  let area=null;

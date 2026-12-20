@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="css/home.css">
 <link rel="stylesheet" href="css/storefront.css?v=11">
 <script defer src="js/data.js"></script>
-<script defer src="js/storefront.js?v=11"></script>
+<script defer src="js/storefront.js?v=13"></script>
 </head>
 <body>
 <a class="skip-results" href="#heading">К результатам поиска</a>
@@ -28,7 +28,7 @@
 <section class="travel"><div class="frame">
 <h1>Жильё посуточно в России</h1>
 <form id="search-form" method="get" action="search.html">
-<div class="place"><label for="city">Куда едем?</label><input id="city" name="city" placeholder="Все города" list="cities" maxlength="60"><datalist id="cities"></datalist></div>
+<div class="place"><label for="city">Город или жильё</label><input id="city" name="city" placeholder="Город или название" list="cities" maxlength="100"><datalist id="cities"></datalist></div>
 <div><label for="start">Заезд</label><input id="start" type="date" name="start"></div>
 <div><label for="finish">Выезд</label><input id="finish" type="date" name="finish"></div>
 <div class="party"><label for="people">Всего гостей</label><input id="people" type="number" min="1" max="50" name="people" value="2" required></div>

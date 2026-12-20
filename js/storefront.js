@@ -79,7 +79,7 @@
  const demo=window.StayraData;
  const examples=demo?.LISTINGS.filter(h=>['flat','house'].includes(h.type))||[];
  const samplePhotos={l1:['l1-0','l21-1'],l14:['l19-0','l21-0'],l19:['l1-1','l19-1'],l21:['l14-0','l14-1']};
- const norm=v=>v.trim().toLowerCase().replaceAll('ё','е');
+ const norm=v=>v.trim().replace(/\s+/gu,' ').toLowerCase().replaceAll('ё','е');
  function cityLinks(cities,q){
    const links=el('towns');links.replaceChildren();
    for(const name of ['',...cities]){
@@ -100,7 +100,11 @@
  function showExamples(q){
    const nights=q.start?(Date.parse(q.finish)-Date.parse(q.start))/day:1;
    const rooms={l1:1,l2:1,l3:4,l6:1,l7:2,l11:2,l12:4,l14:1,l16:2,l19:3,l20:1,l21:3,l23:1};
-   const rows=examples.filter(h=>inside(h,q.bbox)&&(!q.rooms||rooms[h.id]===+q.rooms)&&convenience.every(k=>!q[k]||h.amen.includes(k))&&(!q.city||norm(h.city).includes(norm(q.city)))&&
+   const query=norm(q.city||'');
+   const exactCity=Array.from(el('cities').options).some(o=>norm(o.value)===query);
+   const terms=query.split(' ');
+   const matches=h=>exactCity?norm(h.city)===query:terms.every(word=>norm(h.city+' '+h.title).includes(word));
+   const rows=examples.filter(h=>inside(h,q.bbox)&&(!q.rooms||rooms[h.id]===+q.rooms)&&convenience.every(k=>!q[k]||h.amen.includes(k))&&matches(h)&&
      (!q.kind||demo.TYPES[h.type]===q.kind)&&(!q.pets||h.pets)&&h.guests>=+q.people&&
      (!q.low||h.price*nights>=+q.low)&&(!q.high||h.price*nights<=+q.high))
      .sort((a,b)=>a.price-b.price);

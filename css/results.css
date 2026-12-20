@@ -66,3 +66,4 @@
 .toolbar{flex-wrap:wrap}
 .toolbar #clear-area{background:#fffdf8;color:#103e40;border:1px solid #d5dce7}
 .toolbar #clear-area[hidden]{display:none}
+#destination{overflow-wrap:anywhere}
