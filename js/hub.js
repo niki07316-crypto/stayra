@@ -62,8 +62,24 @@ function offer(h,start,finish,people,n){
  }
  quotes.set(+h.id,{quote,total:String(total),start,finish,people:String(people)});
  return `<div class="offer"><strong>Итого за ${n} ноч. — ${money(total)}</strong><small>${shortDate(start)} — ${shortDate(finish)} · гостей — ${+people}</small>
- ${savings(pct,gross,total)}${breakdown(quote)}<p>Без оплаты. Бронь появится после подтверждения хозяином. Ответ в течение 24 часов или до конца дня заезда по времени объекта, если он наступит раньше.</p>
- ${form('reserve',h,'','Проверить и отправить',true)}</div>`
+ ${savings(pct,gross,total)}${breakdown(quote)}<p>Сейчас 0 ₽. При заселении хозяину — ${money(total)}. Бронь появится после подтверждения хозяином. Ответ в течение 24 часов или до конца дня заезда по времени объекта, если он наступит раньше.</p>
+ ${form('reserve',h,field('Ранний заезд · по желанию','early',new URLSearchParams(location.search).get('early')||'','time','')+'<small>По местному времени. Дождитесь отдельного ответа хозяина.</small>','Проверить и отправить',true)}</div>`
+}
+function paymentTerms(s,owner=false){
+ const t=s?.settlement;
+ if(!t)return '<p>Расчёт напрямую с хозяином. Онлайн-оплата недоступна.</p>';
+ return '<p>Предоплата на сайте — '+money(t.advanceMinor/100)+'<br>Хозяину при заселении — '+money(t.arrivalMinor/100)+'</p>'+
+ (owner?'<small>Комиссия сервиса — '+money(t.feeMinor/100)+' · '+Number(t.feeBps)/100+'% от '+money(t.baseMinor/100)+' · '+e(t.version)+'</small>':'')
+}
+function earlyRequest(r){
+ const s=r.snapshot;
+ if(!s?.early||!['pending','approved'].includes(r.state))return '';
+ const time=e(s.early),regular=e(s.rules.arrival||'14:00');
+ if(r.earlyAnswer==='yes')return '<p><b>Согласован ранний заезд в '+time+'</b> · местное время</p>';
+ if(r.earlyAnswer==='no')return '<p>Ранний заезд отклонён. Заезд с '+regular+'.</p>';
+ const reply=(answer,label)=>form('earlyAnswer',{id:r.home},hidden('stay',r.id)+hidden('answer',answer),label);
+ return '<p>Запрос на заезд в '+time+' · без согласования заезд с '+regular+'</p>'+
+ (+r.owner&&r.state==='approved'&&r.group==='upcoming'?'<div class="line">'+reply('yes','Разрешить в '+time)+reply('no','Оставить '+regular)+'</div>':'')
 }
 function confirmOffer(terms,fresh){
  const s=fresh.snapshot;
@@ -77,7 +93,8 @@ function confirmOffer(terms,fresh){
  (changed?'<p>Было '+money(terms.total)+'</p>'+diff.map(([day,n])=>'<p>'+shortDate(day)+' · '+money(terms.quote[day])+' → '+money(n/100)+'</p>').join(''):'')+
  savings(s.discountPercent,s.originalMinor/100,s.totalMinor/100)+
  '<strong>Итого за весь срок · '+money(s.totalMinor/100)+'</strong>'+
- '<p>Сейчас к оплате 0 ₽. Заявка не закрепляет даты до ответа хозяина.</p>'+
+ paymentTerms(s)+(s.early?'<p>Запрос на заезд в '+e(s.early)+'. Требуется отдельное согласие хозяина.</p>':'')+
+ '<p>Отправляя заявку, вы соглашаетесь с расчётом напрямую при заселении. Даты закрепит хозяин при подтверждении.</p>'+
  '<small>Расчёт действует до '+date(fresh.expires)+' по вашему времени.</small>'+termsBlock(s.rules)+
  '<footer><button autofocus value="cancel">Назад</button><button value="send">'+(changed?'Принять новую цену и отправить':'Отправить заявку')+'</button></footer></form>';
  document.body.append(dialog);
@@ -163,9 +180,11 @@ function reservations(w){
   <small>${owner?'Входящая':'Моя заявка'} №${+r.id}${owner&&r.unit?' · Единица №'+Number(r.unit):''}</small><h2>${e(r.title)}</h2>
   <p>${shortDate(r.start)} — ${shortDate(r.finish)} · гости — ${+r.people}</p>
   ${['declined','expired','changed','cancelled'].includes(r.state)?'<p>К оплате ничего нет.</p>'+(owner?'':'<a class="textlink" href="/search?'+new URLSearchParams({start:r.start,finish:r.finish,people:r.people})+'">Найти другое жильё на те же даты →</a>'):`<strong class="list-price">${money(r.totalMinor==null?r.total:r.totalMinor/100)}</strong>${breakdown(JSON.parse(r.quote))}`}
+  ${earlyRequest(r)}
+  ${pending||r.state==='approved'?paymentTerms(r.snapshot,owner):''}
   ${r.snapshot?savings(r.snapshot.discountPercent,r.snapshot.originalMinor/100,r.snapshot.totalMinor/100):''}
   ${r.snapshot?'<details><summary>Условия при отправке</summary>'+publicDetails(r.snapshot.rules)+'</details>':''}
-  ${r.state==='approved'?`<p>Гость и хозяин · диалог №${+r.thread}</p><p>Предоплата через Просторию — 0 ₽. Расчёт с хозяином напрямую.</p>
+  ${r.state==='approved'?`<p>Гость и хозяин · диалог №${+r.thread}</p>
   <div class="line trip-tools"><button data-print-trip>Печать памятки</button>
   ${r.group!=='past'?'<button data-arrival>Как заселиться</button>':''}</div>
   <p class="arrival-info" role="status" hidden></p>`:''}
@@ -742,16 +761,17 @@ box.onsubmit=async ev=>{
    data.legacy=oldDemo();
    if(!confirm('Сохранить просмотренные данные в вашем личном архиве на сервере?'))return
   }
+  if(op==='earlyAnswer'&&!confirm(data.answer==='yes'?'Свободно к этому часу? Разрешить ранний заезд без доплаты?':'Отказать в раннем заезде и оставить обычное время?'))return;
   if(op==='feedback'&&!confirm('Опубликовать отзыв о проживании?'))return;
   if(op==='reserve'){
    const terms=quotes.get(+home);
    if(!terms)return;
    tell('Проверяем свободные ночи и стоимость…');
    let fresh;
-   try{fresh=await call('quote',{home,start:terms.start,finish:terms.finish,people:terms.people})}
+   try{fresh=await call('quote',{home,early:data.early,start:terms.start,finish:terms.finish,people:terms.people})}
    catch(err){
     if(err.status!==401||key!==epoch)throw err;
-    const back=new URLSearchParams({home,start:terms.start,finish:terms.finish,people:terms.people});
+    const back=new URLSearchParams({home,early:data.early,start:terms.start,finish:terms.finish,people:terms.people});
     location.assign('/account?'+back);return
    }
    if(key!==epoch)return;
@@ -767,7 +787,7 @@ box.onsubmit=async ev=>{
    const consequence=trip.querySelector('[data-print-trip]')?'Даты освободятся. Инструкции станут недоступны.':'Хозяин больше не сможет принять заявку.';
    if(!confirm('Отменить №'+data.stay+' · '+trip.querySelector('h2').textContent+'?\n'+trip.querySelector('p').textContent+'\n'+consequence+'\nВозврат через сервис — 0 ₽. Прямые расчёты обсудите в чате.'))return
   }
-  if(op==='decision'&&data.state!=='cancelled'&&!confirm(({approved:'Подтвердить бронь и отклонить другие запросы на пересекающиеся даты?',declined:'Отклонить заявку?',cancelled:'Подтвердить отмену?'})[data.state]))return;
+  if(op==='decision'&&data.state!=='cancelled'&&!confirm(({approved:'Подтвердить бронь с расчётом напрямую при заселении? При нехватке мест другие заявки будут отклонены.',declined:'Отклонить заявку?',cancelled:'Подтвердить отмену?'})[data.state]))return;
   if(op==='upload'){tell('Подготавливаем фото…');data.jpeg=await encodePhoto(data.file);delete data.file;if(key!==epoch)return}
   if(op==='erase'&&!confirm('Удалить фотографию и вернуть объявление в черновики?'))return;
   if(op==='resetRate'){op='rate';data.price=''}

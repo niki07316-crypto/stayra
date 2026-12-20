@@ -41,7 +41,7 @@
   var LISTINGS=ROWS.map(function(r){
     var city=r[3], town='img/'+CITY_IMG[city]+'.jpg';
     var photos=photographed.includes(r[0])?['img/rooms/'+r[0]+'-0.jpg','img/rooms/'+r[0]+'-1.jpg',town]:[town];
-    return {id:r[0],pets:petFriendly.includes(r[0]),type:r[1],title:r[2],city:city,area:r[4],price:r[5],rating:r[6],reviews:r[7],guests:r[8],beds:r[9],amen:r[10].split(','),instant:!!r[11],verified:!!r[12],host:r[13],quality:r[14],resp:r[15],cancel:r[16],x:r[17],y:r[18],photos:photos,img:photos[0],rooms:rooms(r[1],r[5])};
+    return {id:r[0],pets:petFriendly.includes(r[0]),type:r[1],title:r[2],city:city,area:r[4],price:r[5],rating:r[6],reviews:r[7],guests:r[8],beds:r[9],amen:r[10].split(','),instant:false,verified:!!r[12],host:r[13],quality:r[14],resp:r[15],cancel:r[16],x:r[17],y:r[18],photos:photos,img:photos[0],rooms:rooms(r[1],r[5])};
   });
   /* Порядок выдачи (каркас): качество карточки, рейтинг, скорость ответа, доля отмен, мгновенное бронирование. Платных мест нет.
      Веса демонстрационные, итоговые решаются отдельно. */

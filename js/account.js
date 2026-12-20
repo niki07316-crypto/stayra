@@ -97,7 +97,7 @@
         const q=new URLSearchParams(location.search);
         if(['me','signin'].includes(action)&&/^[1-9][0-9]{0,8}$/.test(q.get('home'))){
           const back=new URLSearchParams();
-          for(const k of ['home','start','finish','people'])if(q.has(k))back.set(k,q.get(k));
+          for(const k of ['home','start','finish','people','early'])if(q.has(k))back.set(k,q.get(k));
           location.replace('/hub?'+back+'#catalog');return
         }
         const next=q.get('next')||(hosting?'manage':'');
