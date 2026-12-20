@@ -188,6 +188,13 @@ function helpForm(stay,tid){
  '<p>Обращение увидит поддержка. Не указывайте данные карт, пароли и коды доступа.</p>'+
  form('report',null,topic+area('Опишите ситуацию','text',800),'Отправить обращение',true)+'</details>';
 }
+function tripLinks(r){
+ const repeat=!+r.owner&&r.state==='approved'&&r.group==='past'?
+  '<a class="primary repeat-trip" href="/hub?home='+Number(r.home)+'#catalog/repeat">Выбрать новые даты</a>':'';
+ const cases=(r.myCases||[]).map(c=>'<a class="textlink" href="#help/'+Number(c.id)+'">'+
+  e(topics[c.topic])+' · №'+Number(c.id)+' · '+({closed:'закрыто',active:'в работе',new:'зарегистрировано'})[c.status]+' →</a>').join('');
+ return cases||repeat?'<div class="trip-links">'+repeat+cases+'</div>':''
+}
 function helpDesk(cases){
  box.innerHTML='<section class="stack"><div class="line"><a class="textlink" href="#stays">К поездкам</a><button data-refresh-help>Обновить</button></div>'+
  '<p>Для обращения откройте подтверждённую поездку или переписку. Ответ появится здесь и в уведомлениях.</p>'+
@@ -196,15 +203,23 @@ function helpDesk(cases){
   const state=c.closed?'Закрыто':c.taken?'В работе':'Зарегистрировано';
   const actions=own||c.closed?'':!c.taken?form('takeCase',null,fields,'Взять в работу',true):+c.assigned?
    form('closeCase',null,fields+'<label>Итог<select name="outcome" required><option value="">Выберите итог</option>'+optionsFor(outcomes)+'</select></label>'+area('Ответ автору','answer',800),'Ответить и закрыть',true):'<p>У другого оператора</p>';
-  return `<article class="panel support-card">
+  return `<article class="panel support-card" data-ticket="${+c.id}">
   <small class="tag">${state}</small> <small>${own?'Моё обращение':'Входящее'} №${+c.id}</small>
   <h2>${topics[c.topic]}</h2><p>${e(c.title)} · объект №${+c.home}</p>
   <small>${c.stay?'Поездка №'+Number(c.stay):'Диалог №'+Number(c.thread)+(c.message?' · сообщение №'+Number(c.message):'')}</small>
+  ${own&&c.stay?'<a class="textlink" href="#'+(c.tripPage==='incoming'?'incoming':'stays')+'/'+Number(c.stay)+'">Открыть бронь →</a>':''}
+  ${!own&&c.payoutReason?'<p>'+({held:'Выплата заблокирована до решения всех обращений по брони.',review:'Нужна отдельная сверка. Выплата не разрешена.',disabled:'Выплаты отключены.'})[c.payoutReason]+'</p>':''}
   <p class="copy">${e(c.body)}</p>
   <small>Создано ${date(c.created)}${c.taken?' · В работе с '+date(c.taken):''}</small>
   ${c.closed?'<h3>'+outcomes[c.outcome]+'</h3><p class="copy">'+e(c.answer)+'</p><small>Закрыто '+date(c.closed)+'</small>':''}
   ${actions}${own?'':'<p><a class="textlink" href="#review">К модерации жилья</a></p>'}</article>`
  }).join('')||'<article class="panel">Обращений пока нет</article>')+'</section>';
+ const ticket=location.hash.split('/')[1];
+ if(/^[1-9][0-9]*$/.test(ticket)){
+  const card=box.querySelector('[data-ticket="'+ticket+'"]');
+  if(card){card.tabIndex=-1;card.focus();card.scrollIntoView({block:'center'})}
+  else tell('Обращение недоступно',true);
+ }
 }
 
 function reservations(w){
@@ -230,7 +245,7 @@ function reservations(w){
   ${r.history?.length?'<details class="events"><summary>История заявки</summary>'+r.history.map(x=>'<p>'+date(x.created)+' · '+states[x.state]+'</p>').join('')+(r.state==='expired'?'<p>'+date(r.expires)+' · Срок истёк</p>':'')+'</details>':''}
   ${pending?'<p>Срок ответа до '+date(r.expires)+' по вашему времени</p>':''}
   <div class="line">${pending&&owner?act('approved','Подтвердить')+act('declined','Отклонить'):pending||r.state==='approved'&&r.group==='upcoming'?act('cancelled','Отменить'):''}
-  <a class="textlink" href="#messages/${+r.thread}">Переписка →</a></div>${r.state==='approved'?helpForm(r.id):''}${guestFeedback(r)}</article>`
+  <a class="textlink" href="#messages/${+r.thread}">Переписка →</a></div>${tripLinks(r)}${r.state==='approved'?helpForm(r.id):''}${guestFeedback(r)}</article>`
  }).join('')||(incoming?'<section class="panel"><h2>Пока нет заявок гостей</h2><a href="#manage">Моё жильё →</a></section>':'<section class="panel"><h2>Куда отправимся?</h2><p>Здесь появятся ваши поездки.</p><a class="textlink" href="/">Подобрать жильё →</a></section>'))+'</div>'+(w.archiveEnabled?demoArchive():'')
 }
 function pricing(h){
@@ -415,6 +430,11 @@ function listing(h,q){
  '<div id="summary">'+next+'</div></aside></div>';
  Saved.recent(h.id);box.querySelector('#results').prepend(Saved.button(h.id));
  const edit=box.querySelector('[data-action=reprice]');
+ if(location.hash==='#catalog/repeat'&&!a&&!b){
+  edit.insertAdjacentHTML('beforebegin','<p>Новая поездка · выберите даты и число гостей. Стоимость рассчитаем по текущим ценам.</p>');
+  edit.elements.start.focus({preventScroll:true});
+  edit.closest('aside').scrollIntoView({block:'center'});
+ }
  const suggestions=document.createElement('section');
  suggestions.className='similar';suggestions.setAttribute('aria-live','polite');box.append(suggestions);
  similarHomes(h,q,suggestions);
@@ -734,6 +754,11 @@ box.onclick=async ev=>{
   }
   if(b.dataset.nextStay){
    const edit=box.querySelector('[data-action=reprice]');
+ if(location.hash==='#catalog/repeat'&&!a&&!b){
+  edit.insertAdjacentHTML('beforebegin','<p>Новая поездка · выберите даты и число гостей. Стоимость рассчитаем по текущим ценам.</p>');
+  edit.elements.start.focus({preventScroll:true});
+  edit.closest('aside').scrollIntoView({block:'center'});
+ }
    edit.elements.start.value=b.dataset.nextStay;
    edit.elements.finish.value=b.dataset.end;
    edit.requestSubmit();return
@@ -871,7 +896,7 @@ box.onsubmit=async ev=>{
    catch(retry){if(retry.status)throw retry;if(op==='send')throw Error('Нет ответа. Повторите отправку без изменения текста.');throw Error('Ответ не получен. Проверьте раздел «Заявки» перед повторной отправкой.')}
   }
   if(key!==epoch)return;
-  if(op==='report'){location.hash='help';return}
+  if(op==='report'){location.hash='help/'+Number(res.ticket);return}
   if(op==='archiveList'){
    $('.archives').innerHTML=res.archives.map(a=>'<pre class="archive-text">'+e(JSON.stringify(typeof a.payload==='string'?JSON.parse(a.payload):a.payload,null,2))+'</pre>').join('')||'<p>Архив пуст</p>';return
   }
