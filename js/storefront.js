@@ -4,6 +4,12 @@
  const form=el('search-form'), params=new URLSearchParams(location.search);
  const {city,start,finish,people}=form.elements;
  const {low,high,kind}=form.elements;
+ const collection=Saved.mode;
+ if(collection){
+  const hidden=document.createElement('input');hidden.type='hidden';hidden.name=collection;hidden.value='1';form.append(hidden);
+  const link=document.createElement('a');link.href='/search';link.textContent='Весь каталог';el('saved-note').before(link);
+ }
+ Saved.refresh();
  const selected=params.get('kind');
  if(selected)kind.add(new Option(selected,selected,true,true));
  const day=86400000;
@@ -104,7 +110,7 @@
    const exactCity=Array.from(el('cities').options).some(o=>norm(o.value)===query);
    const terms=query.split(' ');
    const matches=h=>exactCity?norm(h.city)===query:terms.every(word=>norm(h.city+' '+h.title).includes(word));
-   const rows=examples.filter(h=>inside(h,q.bbox)&&(!q.rooms||rooms[h.id]===+q.rooms)&&convenience.every(k=>!q[k]||h.amen.includes(k))&&matches(h)&&
+   const rows=examples.filter(h=>(!collection||Saved.list().includes(h.id))&&inside(h,q.bbox)&&(!q.rooms||rooms[h.id]===+q.rooms)&&convenience.every(k=>!q[k]||h.amen.includes(k))&&matches(h)&&
      (!q.kind||demo.TYPES[h.type]===q.kind)&&(!q.pets||h.pets)&&h.guests>=+q.people&&
      (!q.low||h.price*nights>=+q.low)&&(!q.high||h.price*nights<=+q.high))
      .sort((a,b)=>a.price-b.price);
@@ -121,6 +127,7 @@
      add(card,'p',area);add(card,'strong',amount);
      const open=add(card,'button','Посмотреть пример');
      open.onclick=()=>{
+       Saved.recent(h.id);
        const body=el('sample-body');body.replaceChildren();
        add(body,'small','Демо · бронирование недоступно');
        add(body,'h2',h.title).id='sample-name';add(body,'p',area);
@@ -130,7 +137,7 @@
        for(const path of photos)pic(body,path);
        el('sample').onclose=()=>open.focus({preventScroll:true});el('sample').showModal();el('sample').scrollTop=0;
      };
-     card.dataset.sample=h.id;grid.append(card);
+     card.dataset.sample=h.id;grid.append(card);card.append(Saved.button(h.id));
    }
  }
  const price=n=>Number.isSafeInteger(+n)&&+n>0;
@@ -153,7 +160,7 @@
    const url=new URL('hub.html',location.href);
    url.search=new URLSearchParams({...q,home:h.id});url.hash='catalog';
    append('a','Посмотреть жильё').href=url;
-   card.dataset.home=h.id;if(h.point)card.dataset.point=h.point.join(',');el('cards').append(card);
+   card.dataset.home=h.id;if(h.point)card.dataset.point=h.point.join(',');el('cards').append(card);card.append(Saved.button(h.id));
  }
  let bbox,controller;
  let generation=0,next=null,active;
@@ -182,7 +189,13 @@
      state('Проверяем предложения…');
    }else el('message').textContent='Загружаем следующие варианты…';
    try{
-     const result=await api('search',append?{...q,cursor:next}:q);
+     const payload={...q};delete payload.favs;delete payload.recent;
+     if(collection){
+       if(!await Saved.ready&&collection==='favs')await Saved.sync();
+       if(key!==generation)return;
+       payload.ids=Saved.list().filter(x=>!x.startsWith('l')).join(',');
+     }
+     const result=await api('search',append?{...payload,cursor:next}:payload);
      if(key!==generation)return;
      const homes=result?.homes;
      if(!Array.isArray(homes)||!Array.isArray(result.kinds)||!Array.isArray(result.cities)||
@@ -192,7 +205,10 @@
        const cities=[...new Set([...result.cities,...examples.map(h=>h.city)])];
        cityLinks(cities,q);
        filters({cities,kinds:[...new Set([...result.kinds,...examples.map(h=>demo.TYPES[h.type])])]},q);
-       if(!homes.length)showExamples(q);
+       if(!homes.length||collection)showExamples(q);
+     }
+     if(collection&&!homes.length){
+       state(collection==='favs'?'Избранное':'Недавно смотрели',el('examples').hidden?'Здесь пока нет доступных вариантов. Проверьте фильтры или откройте каталог.':'Доступны демонстрационные варианты.');return
      }
      if(q.bbox&&!homes.length&&el('examples').hidden){state('В этой области ничего не найдено','Расширьте карту или снимите ограничение.');return}
      if(!result.cities.length){state('Пока нет опубликованных объектов',el('examples').hidden?'Попробуйте другой город или измените фильтры.':'Ниже можно посмотреть примеры без регистрации.');return}

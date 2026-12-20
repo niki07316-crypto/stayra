@@ -269,6 +269,7 @@ function listing(h,q){
  '<details><summary>Написать хозяину</summary>'+form('send',h,area('Сообщение','text',1000),'Отправить',true)+'</details></article>'+
  '<aside class="panel"><h2>Ваша поездка</h2>'+form('reprice',h,controls,'Проверить даты')+
  '<div id="summary">'+next+'</div></aside></div>';
+ Saved.recent(h.id);box.querySelector('#results').prepend(Saved.button(h.id));
  const edit=box.querySelector('[data-action=reprice]');
  edit.oninput=()=>{quotes.delete(+h.id);$('#summary').textContent='Проверьте даты, чтобы обновить стоимость.'};
 }

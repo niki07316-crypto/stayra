@@ -10,11 +10,13 @@
 <link rel="stylesheet" href="css/home.css">
 <link rel="stylesheet" href="css/storefront.css?v=11">
 <script defer src="js/data.js"></script>
-<script defer src="js/storefront.js?v=13"></script>
+<script defer src="js/storefront.js?v=14"></script>
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="css/results.css?v=4">
 <script defer src="vendor/leaflet.js"></script>
 <script defer src="js/results.js?v=4"></script>
+<link rel="stylesheet" href="css/saved.css">
+<script src="js/saved.js"></script>
 </head>
 <body class="results">
 <a class="skip-results" href="#heading">К результатам поиска</a>
@@ -35,7 +37,8 @@
 </form>
 </div></section>
 <section class="frame content">
-<h1 id="destination">Жильё по всей России</h1><nav id="towns" aria-label="Выберите город"></nav>
+<h1 id="destination">Жильё по всей России</h1><div class="saved-nav"><a href="/search?favs=1&amp;people=1">♡ Избранное</a><a href="/search?recent=1&amp;people=1">Недавно смотрели</a><span id="saved-note"></span></div>
+<nav id="towns" aria-label="Выберите город"></nav>
 <div class="toolbar"><button id="clear-area" hidden>Снять ограничение</button><button id="filter-toggle" aria-controls="filters">Фильтры</button><button id="map-toggle" aria-controls="geo">Скрыть карту</button></div>
 <div class="layout"><aside id="filters"><h2>Фильтры</h2><div class="refine">
 <label>Тип жилья<select name="kind" form="search-form"><option value="">Любой</option></select></label>
