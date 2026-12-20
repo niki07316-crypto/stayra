@@ -8,9 +8,9 @@
 <meta name="description" content="Выберите город, даты и количество гостей для поиска жилья посуточно в России.">
 <link rel="stylesheet" href="vendor/fonts/style.css">
 <link rel="stylesheet" href="css/home.css">
-<link rel="stylesheet" href="css/storefront.css?v=11">
+<link rel="stylesheet" href="css/storefront.css?v=12">
 <script defer src="js/data.js"></script>
-<script defer src="js/storefront.js?v=14"></script>
+<script defer src="js/storefront.js?v=15"></script>
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="css/results.css?v=4">
 <script defer src="vendor/leaflet.js"></script>
@@ -45,9 +45,9 @@
 <input name="low" form="search-form" type="number" min="0" max="999999999" aria-label="Минимальная цена" placeholder="От">
 <input name="high" form="search-form" type="number" min="0" max="999999999" aria-label="Максимальная цена" placeholder="До"></fieldset>
 <label>Комнаты<select name="rooms" form="search-form"><option value="">Любое число</option><option>1</option><option>2</option><option>3</option><option value="4">4 и больше</option></select></label>
-<fieldset class="comfort"><legend>Удобства</legend><label class="pet-filter"><input type="checkbox" name="wifi" value="yes" form="search-form"> Wi-Fi</label><label class="pet-filter"><input type="checkbox" name="kitchen" value="yes" form="search-form"> Кухня</label><label class="pet-filter"><input type="checkbox" name="parking" value="yes" form="search-form"> Парковка</label><label class="pet-filter"><input type="checkbox" name="ac" value="yes" form="search-form"> Кондиционер</label><label class="pet-filter"><input type="checkbox" name="washer" value="yes" form="search-form"> Стиральная машина</label></fieldset><label class="pet-filter"><input type="checkbox" name="pets" value="yes" form="search-form"> С питомцами</label></div>
+<fieldset class="comfort"><legend>Удобства</legend><label class="pet-filter"><input type="checkbox" name="wifi" value="yes" form="search-form"> Wi-Fi</label><label class="pet-filter"><input type="checkbox" name="kitchen" value="yes" form="search-form"> Кухня</label><label class="pet-filter"><input type="checkbox" name="parking" value="yes" form="search-form"> Парковка</label><label class="pet-filter"><input type="checkbox" name="ac" value="yes" form="search-form"> Кондиционер</label><label class="pet-filter"><input type="checkbox" name="washer" value="yes" form="search-form"> Стиральная машина</label><label class="pet-filter"><input type="checkbox" name="lift" value="yes" form="search-form"> Лифт</label></fieldset><label class="pet-filter"><input type="checkbox" name="pets" value="yes" form="search-form"> С питомцами</label></div>
 <button class="apply" form="search-form">Применить</button><button id="reset">Сбросить фильтры</button></aside>
-<div id="list"><h2 id="heading" tabindex="-1"  role="status">Проверяем предложения…</h2>
+<div id="list"><div id="active-comforts" aria-label="Выбранные удобства"></div><h2 id="heading" tabindex="-1"  role="status">Проверяем предложения…</h2>
 <p id="message"></p>
 <button id="retry" hidden>Повторить</button>
 <div id="cards"></div>

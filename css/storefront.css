@@ -59,3 +59,7 @@ article a{display:block;text-align:center}
 @media(max-height:500px){.mast{position:static}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 #filters #search-error:not(:empty){grid-column:1/-1;max-width:100%;margin:0;font-size:14px;overflow-wrap:anywhere}
+.comfort-summary{display:block;margin-top:6px;color:#365853;font-size:13px;line-height:1.55;font-weight:600}
+#active-comforts:not(:empty){display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+#active-comforts button{background:#e2f1e9;color:#123c38;border:1px solid #aaccc1;border-radius:20px;min-height:40px;padding:7px 13px;font-size:14px;cursor:pointer}
+#active-comforts button:focus-visible{outline:3px solid #155657;outline-offset:2px}

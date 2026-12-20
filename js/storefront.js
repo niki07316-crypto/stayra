@@ -16,10 +16,29 @@
  const today=new Date(Date.now()+2*3600000).toISOString().slice(0,10);
  start.min=finish.min=today;
  for(const field of [city,start,finish,people,low,high])if(params.has(field.name))field.value=params.get(field.name);
- const convenience=['wifi','kitchen','parking','ac','washer'];
+ const labels={wifi:'Wi-Fi',kitchen:'Кухня',parking:'Парковка',ac:'Кондиционер',washer:'Стиральная машина',lift:'Лифт'};
+ const convenience=Object.keys(labels);
+ function comforts(node,keys){
+   const names=convenience.filter(k=>Array.isArray(keys)&&keys.includes(k)).map(k=>labels[k]);
+   if(!names.length)return;
+   const line=document.createElement('small');line.className='comfort-summary';
+   line.textContent=names.join(' · ');node.append(line);
+ }
  for(const key of convenience)if(form.elements[key])form.elements[key].checked=params.get(key)==='yes';
  if(form.elements.rooms)form.elements.rooms.value=params.get('rooms')||'';
  form.elements.pets.checked=params.get('pets')==='yes';
+ const chips=el('active-comforts');
+ if(chips)for(const key of convenience){
+   const field=form.elements[key];
+   if(!field?.checked)continue;
+   const remove=document.createElement('button');
+   remove.type='button';remove.textContent=labels[key]+' ×';
+   remove.setAttribute('aria-label','Убрать фильтр «'+labels[key]+'»');
+   remove.onclick=()=>{
+    const url=new URL(location.href);url.searchParams.delete(key);location.assign(url);
+   };
+   chips.append(remove);
+ }
  function validate(){
    el('budget').textContent=start.value&&finish.value?'Бюджет за весь срок, ₽':'Бюджет за ночь, ₽';
    high.setCustomValidity(low.value&&high.value&&+low.value>+high.value?'Максимальная цена ниже минимальной':'');
@@ -124,7 +143,7 @@
      const area=h.city+' · '+h.area+' · до '+h.guests+' гостей';
      const photos=samplePhotos[h.id]?.map(name=>'img/rooms/'+name+'.jpg')||h.photos;
      pic(card,photos[0]);add(card,'span','Демо');add(card,'h3',h.title);
-     add(card,'p',area);add(card,'strong',amount);
+     comforts(add(card,'p',area),h.amen);add(card,'strong',amount);
      const open=add(card,'button','Посмотреть пример');
      open.onclick=()=>{
        Saved.recent(h.id);
@@ -153,7 +172,7 @@
      }).catch(()=>{});
    }
    append('h3',h.title);
-   append('p',h.city+' · '+h.kind+' · До '+h.capacity+' чел.');
+   comforts(append('p',h.city+' · '+h.kind+' · До '+h.capacity+' чел.'),h.amenities);
    const basis={owner:'Право собственности',representative:'Полномочия представителя',lease:'Разрешение на сдачу по договору'}[h.proof?.basis];
    if(basis)append('p','Проверено · '+basis);
    append('strong',total.toLocaleString('ru')+(n?' ₽ за весь срок':' ₽ за ночь по базовой цене'));
