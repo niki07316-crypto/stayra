@@ -86,7 +86,7 @@ function licTrip(r){
  if(x.phase==='reported')msg+='. Не повторяйте перевод.';
  if(x.phase==='paid')msg+=+r.owner?'. Сумму хозяину гость платит отдельно.':'. Учебный чек на '+fee+' · TEST-L'+r.id;
  if(['returned','return_due'].includes(x.phase))msg+=' · '+fee;
- return '<section class="license"><small>Тест · без списания</small><strong>'+e(msg)+'</strong>'+buttons+'<small>Условия приняты '+date(x.accepted)+' · '+e(r.snapshot.settlement.version)+'</small></section>'
+ return '<section class="license"><small>Тест · без списания</small><strong>'+e(msg)+'</strong>'+buttons+'<small>Условия приняты '+date(x.accepted)+' · '+e(r.snapshot.settlement.version)+'</small><button data-retry>Обновить статус</button></section>'
 }
 function finances(w){
  if(!Array.isArray(w.finance)){box.textContent='Раздел доступен только финансовому оператору.';return}
@@ -99,11 +99,17 @@ function finances(w){
   (review?licForm(id,'verify','Сверить перевод',field('Номер из учебной выписки','entry','','text','placeholder="TEST-1234" required maxlength="21"')+field('Фактически поступило, ₽','amount','','text','required inputmode="decimal"'))+licForm(id,'missing','Перевод не найден'):'')+
   (o.received?'<p>'+e(o.entry)+' · '+date(o.received)+'<br>Учебный чек TEST-L'+id+' · '+money(o.fee/100)+'</p>':'')+
   (o.phase==='return_due'?licForm(id,'refund','Подтвердить учебный возврат'):'')+
-  (o.returned?'<p>Чек аннулирован · '+date(o.returned)+'</p>':'')+'</article>'
+  (o.returned?'<p>Чек аннулирован · '+date(o.returned)+'</p>':'')+
+  '<details><summary>История операции</summary>'+(o.history||[]).map(x=>'<p>'+date(x.created)+' · '+e(licenseNames[x.phase])+'</p>').join('')+'</details></article>'
  }).join('');
  box.innerHTML='<p class="duty">Учебный режим. Банк и ФНС не подключены. Используйте только вымышленные номера операций.</p><div class="license sums">'+
  [['Поступления',income],['Возвраты',refunds],['База НПД',base],['Оценка 4% до вычета',Math.round(base*4/100)]].map(([name,value])=>'<div>'+name+'<b>'+money(value/100)+'</b></div>').join('')+
- '</div><div class="line"><h2>Операции за всё время</h2><button data-retry>Обновить</button></div><div class="grid-hub">'+(rows||'<p>Лицензионных платежей пока нет.</p>')+'</div>'
+ '</div><div class="line"><h2>Операции за всё время</h2><button data-retry>Обновить</button><button id="finance-export">Скачать CSV</button></div><div class="grid-hub">'+(rows||'<p>Лицензионных платежей пока нет.</p>')+'</div>'
+ $('#finance-export').onclick=()=>{
+  const header='Бронь;Тариф;Операция;Сумма в копейках;Время UTC;Тестовый чек';
+  const lines=list.flatMap(o=>[['Поступление',o.received,o.fee],['Возврат',o.returned,-o.fee]].filter(x=>x[1]).map(([kind,t,amount])=>[o.stay,o.version,kind,amount,new Date(t*1000).toISOString(),'TEST-L'+o.stay].join(';')));
+  downloadText('prostoria-demo.csv',[header,...lines].join('\r\n'),'text/csv')
+ }
 }
 function paymentTerms(s,owner=false){
  const t=s?.settlement;
@@ -339,14 +345,14 @@ function showReport(f,rows,data){
  const out=f.nextElementSibling;
  out.replaceChildren();
  if(data.finish<data.start)throw Error('Конец периода раньше начала');
- const list=rows.filter(r=>+r.owner&&r.state==='approved'&&r.start>=data.start&&r.start<=data.finish);
+ const list=rows.filter(r=>+r.owner&&r.state==='approved'&&(!r.license||r.license.phase==='paid')&&r.start>=data.start&&r.start<=data.finish);
  if(!list.length){out.textContent='В этот период нет подтверждённых заездов.';return}
  const known=list.filter(r=>r.hostMinor!=null&&r.snapshot?.settlement);
  const sum=known.reduce((n,r)=>n+Number(r.hostMinor),0);
  const total=list.reduce((n,r)=>n+Number(r.totalMinor),0);
- const csv=[['Бронь','Заезд','Выезд','Сумма, коп.','Комиссия, коп.','К получению, коп.','Возвраты','Выплаты'],
+ const csv=[['Бронь','Заезд','Выезд','Всего, коп.','Плата сервису, коп.','К получению, коп.','Возвраты','Выплаты'],
  ...list.map(r=>[Number(r.id),r.start,r.finish,Number(r.totalMinor),r.snapshot?.settlement?.feeMinor??'',r.hostMinor??'','Нет данных','Нет данных'])];
- out.innerHTML='<p>Заездов · '+list.length+'<br>Проживание · '+money(total/100)+'</p><strong>К получению по расчёту · '+(known.length?money(sum/100):'нет данных')+'</strong>'+
+ out.innerHTML='<p>Заездов · '+list.length+'<br>Общая стоимость · '+money(total/100)+'</p><strong>К получению по расчёту · '+(known.length?money(sum/100):'нет данных')+'</strong>'+
  (known.length!==list.length?'<p>Без расчёта комиссии · '+(list.length-known.length)+'. Эти брони исключены из суммы к получению.</p>':'')+
  '<p>Возвраты · нет данных<br>Выплаты · нет данных</p><small>Площадка не подтверждает прямые платежи. Выгрузка отражает расчёт на момент запроса.</small><button type="button">Скачать расчёт · CSV</button>';
  out.querySelector('button').onclick=()=>downloadText('stays-'+data.start+'-'+data.finish+'.csv',csv.map(row=>row.join(';')).join('\r\n'),'text/csv');
