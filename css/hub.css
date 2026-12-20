@@ -160,3 +160,9 @@ button{border:none;background:none;padding:0}
  body:has(.printing) .printing:before{content:"Простория · Памятка о поездке";display:block;font-weight:700;margin-bottom:16px}
 }
 @media print{.arrival-info{display:none!important}}
+.help-form{margin:16px 0;padding:14px;background:#f3f6fa;border-radius:14px;overflow-wrap:anywhere}
+.help-form summary{font-weight:650;cursor:pointer}
+.help-form form,.support-card form{margin-top:14px}
+.support-card{min-width:0;overflow-wrap:anywhere}
+.support-card .copy{white-space:pre-wrap}
+@media print{.help-form{display:none!important}}
