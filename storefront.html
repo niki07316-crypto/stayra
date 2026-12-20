@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Простория — поиск жилья посуточно</title>
+<title>Квартиры и дома посуточно по России — Простория</title>
+<link rel="canonical" href="https://stayra.ru/">
+<meta property="og:url" content="https://stayra.ru/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Простория — квартиры и дома посуточно">
+<meta property="og:description" content="Сравните цены на весь срок и посмотрите жильё на карте без регистрации.">
+<meta property="og:image" content="https://stayra.ru/img/peak.jpg">
 <meta name="description" content="Выберите город, даты и количество гостей для поиска жилья посуточно в России.">
 <link rel="stylesheet" href="vendor/fonts/style.css">
 <link rel="stylesheet" href="css/home.css">
@@ -41,12 +47,12 @@
 <p id="message"></p>
 <button id="retry" hidden>Повторить</button>
 <div id="cards"></div>
-<section id="examples" hidden aria-labelledby="example-title">
+<section data-nosnippet id="examples" hidden aria-labelledby="example-title">
 <h2 id="example-title">Демонстрационные объекты</h2>
 <p>Примеры жилья и цен. Бронирование недоступно.</p>
 <div id="samples"></div>
 </section>
-<dialog id="sample" aria-labelledby="sample-name"><form method="dialog"><button autofocus>Закрыть ×</button></form><div id="sample-body"></div></dialog>
+<dialog id="sample" aria-labelledby="sample-name"><form method="dialog"><button autofocus>Закрыть ×</button></form><div data-nosnippet id="sample-body"></div></dialog>
 <button id="more" hidden>Показать ещё</button>
 <noscript>Для проверки доступности включите JavaScript.</noscript>
 </section>
