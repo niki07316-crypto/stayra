@@ -754,11 +754,6 @@ box.onclick=async ev=>{
   }
   if(b.dataset.nextStay){
    const edit=box.querySelector('[data-action=reprice]');
- if(location.hash==='#catalog/repeat'&&!a&&!b){
-  edit.insertAdjacentHTML('beforebegin','<p>Новая поездка · выберите даты и число гостей. Стоимость рассчитаем по текущим ценам.</p>');
-  edit.elements.start.focus({preventScroll:true});
-  edit.closest('aside').scrollIntoView({block:'center'});
- }
    edit.elements.start.value=b.dataset.nextStay;
    edit.elements.finish.value=b.dataset.end;
    edit.requestSubmit();return
