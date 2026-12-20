@@ -273,11 +273,26 @@ function nextDates(h,a,b,n,guests){
  total=stayPrice(total,stayPercent(h,n));
  return '<div class="offer" role="status"><p>'+why+' Ближайший свободный период на тот же срок</p><strong>'+shortDate(start)+' — '+shortDate(finish)+'</strong><p>'+money(total)+' за весь срок · гостей — '+Number(guests)+'</p><button class="primary" data-next-stay="'+start+'" data-end="'+finish+'">Выбрать эти даты</button></div>';
 }
-function neighborhood(point){
- if(!Array.isArray(point)||point.length!==2||!point.every(Number.isFinite))return '';
- const [lat,lon]=point.map(v=>v.toFixed(2));
- return '<p><a class="textlink" target="_blank" rel="noopener noreferrer" href="https://yandex.ru/maps/?ll='+lon+'%2C'+lat+'&amp;z=14">Открыть район в Яндекс Картах ↗</a><br><small>Показан ориентир, точный адрес скрыт.</small></p>';
+function neighborhood(h){
+ const point=h.details?.point;
+ const valid=Array.isArray(point)&&point.length===2&&point.every(Number.isFinite)&&Math.abs(point[0])<=85&&Math.abs(point[1])<=180;
+ const city=h.city.trim();
+ const cities=new Map([['Москва','moscow'],['Казань','kazan'],['Сочи','sochi'],['Санкт-Петербург','saint-petersburg'],['Нижний Новгород','nizhny-novgorod'],['Калининград','kaliningrad']]);
+ const slug=cities.get(city);
+ const link=(url,label,notice)=>'<a class="textlink" data-outside="'+e(notice)+'" target="_blank" rel="noopener noreferrer" href="'+e(url)+'">'+label+' ↗</a>';
+ let region='<p>Хозяин пока не указал ориентир. Панорама недоступна.</p>';
+ if(valid){
+  const [lat,lon]=point.map(v=>v.toFixed(2));
+  region='<p>'+link('https://yandex.ru/maps/?ll='+lon+'%2C'+lat+'&z=14','Открыть район в Яндекс Картах','Яндекс Карты получат примерные координаты района.')+'</p><small>Показан район без точного адреса. Панорама улицы может отсутствовать. Проверьте слой панорам на карте.</small>';
+ }
+ const date=new Intl.DateTimeFormat('ru-RU',{timeZone:zones[h.details?.zone]?h.details.zone:'Europe/Moscow',day:'numeric',month:'long'}).format(new Date());
+ const weather=slug?'<p>'+link('https://yandex.ru/pogoda/ru/'+slug,'Почасовой прогноз на сегодня, '+date,'Яндекс Погода получит название города.')+'</p><small>Прогноз по городу на сегодня. Местное время и обновления показаны в Яндекс Погоде. Даты поездки не передаются.</small>':'<p>Для этого города нет прямой ссылки на прогноз. '+link('https://yandex.ru/pogoda/','Выбрать город в Яндекс Погоде','Откроется Яндекс Погода без данных о жилье.')+'</p>';
+ return '<section class="neighborhood"><h3>Район и погода · '+e(city)+'</h3>'+region+weather+'</section>'
 }
+box.addEventListener('click',ev=>{
+ const a=ev.target.closest('a[data-outside]');
+ if(a&&!confirm(a.dataset.outside+' Открыть в новой вкладке?'))ev.preventDefault()
+});
 async function similarHomes(h,q,section){
  const key=epoch;
  const fields={similar:String(h.id),people:q.get('people')||'1'};
@@ -327,7 +342,7 @@ function listing(h,q){
  field('Всего гостей','people',guests,'number','required min="1" max="'+Number(h.capacity)+'"');
  const next=invalid?nextDates(h,a,b,n,guests):offer(h,a,b,guests,n);
  box.innerHTML='<a class="textlink" href="/search?'+e(back.toString())+'">← Вернуться к поиску</a>'+
- '<div class="detail-grid"><article class="panel" id="results">'+info(h)+neighborhood(h.details?.point)+comments(h)+
+ '<div class="detail-grid"><article class="panel" id="results">'+info(h)+neighborhood(h)+comments(h)+
  '<details><summary>Посмотреть календарь</summary>'+monthWidget(h)+'</details>'+
  '<details><summary>Написать хозяину</summary>'+form('send',h,area('Сообщение','text',1000),'Отправить',true)+'</details></article>'+
  '<aside class="panel"><h2>Ваша поездка</h2>'+form('reprice',h,controls,'Проверить даты')+

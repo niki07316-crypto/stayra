@@ -183,3 +183,7 @@ button{border:none;background:none;padding:0}
 .stay-plan legend{font-weight:700}
 .stay-plan p{font-size:14px;margin:4px 0 12px}
 .hub .stay-saving{color:#115a42;background:#e6f6ed;border-radius:12px;padding:10px 12px;font-weight:650;font-size:14px}
+.neighborhood{background:#f4f7f8;padding:16px;border-radius:16px;margin:18px 0;overflow-wrap:anywhere}
+.neighborhood h3{margin:0 0 12px}
+.neighborhood p{margin:12px 0 3px}
+.neighborhood small{color:#495668;line-height:1.55}
