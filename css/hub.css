@@ -173,3 +173,9 @@ button{border:none;background:none;padding:0}
 .similar-grid h3,.similar-grid p{margin:0}
 .similar-grid h3 a{text-decoration:underline;text-underline-offset:4px}
 .similar-grid strong{margin-top:auto}
+.hub .comforts.weekday{grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:4px;padding:8px}
+.hub .weekday label{min-height:44px;justify-content:center;border-radius:10px}
+.hub .weekday label:has(:checked){background:#ffe5ec;color:#971137}
+.days :is(span,button):has(.boundary){position:relative}
+.days .boundary{position:absolute;right:3px;top:0;line-height:1;color:#bc1140;font-size:15px;pointer-events:none}
+.days .picked .boundary{color:white}
