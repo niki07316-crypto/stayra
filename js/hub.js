@@ -282,6 +282,7 @@ function editor(h={}){
  '<h3>Об объекте</h3>'+field('Название','title',h.title,'text','required maxlength="100"')+
  '<div class="fields">'+field('Город','city',h.city,'text','required maxlength="60"')+
  choice('Тип жилья','kind',{'Квартира':'Квартира','Дом':'Дом','Комната':'Комната','Отель':'Отель'},h.kind)+'</div>'+
+ '<small>Район на карте · необязательно. Укажите ориентир рядом с жильём. Координаты будут округлены до сотых и видны всем.</small><div class="fields">'+field('Широта','mapLat',d.point?.[0],'text','inputmode="decimal"')+field('Долгота','mapLon',d.point?.[1],'text','inputmode="decimal"')+'</div>'+
  '<div class="fields">'+count('Комнат','rooms',d.rooms)+count('Спальных мест','beds',d.beds)+'</div>'+
  '<div class="fields">'+count('Максимум гостей','capacity',h.capacity||2)+field('Цена за ночь, ₽','price',h.price,'number','required min="1" max="9999999"')+'</div>'+
  area('Описание без контактов и точного адреса','description',1200,h.description)+

@@ -9,17 +9,21 @@
 <link rel="stylesheet" href="css/home.css">
 <link rel="stylesheet" href="css/storefront.css?v=9">
 <script defer src="js/data.js"></script>
-<script defer src="js/storefront.js?v=9"></script>
+<script defer src="js/storefront.js?v=10"></script>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="css/results.css">
+<script defer src="vendor/leaflet.js"></script>
+<script defer src="js/results.js"></script>
 </head>
-<body>
+<body class="results">
 <header class="mast"><div class="frame">
       <a class="wordmark" href="/"><svg aria-hidden="true" class="prostoria-mark" width="36" height="36" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#ff395e"><path d="M6 57V19Q6 6 19 6H58V57H45V18H25L37 24V53L19 61V18Q18 19 18 23V57Z"/></svg>простория</a>
-<nav><a href="hub.html#stays">Мои поездки</a><a href="hub.html#messages">Сообщения</a></nav>
+<nav><a href="#geo">На карте</a><a href="hub.html#stays">Мои поездки</a><a href="hub.html#messages">Сообщения</a></nav>
 <a class="let" href="hub.html#manage">Сдать жильё</a><a href="account.html">Мой профиль</a>
 </div></header>
 <main>
 <section class="travel"><div class="frame">
-<h1>Жильё посуточно в России</h1>
+
 <form id="search-form" method="get" action="search.html">
 <div class="place"><label for="city">Куда едем?</label><input id="city" name="city" placeholder="Все города" list="cities" maxlength="60"><datalist id="cities"></datalist></div>
 <div><label for="start">Заезд</label><input id="start" type="date" name="start"></div>
@@ -27,16 +31,19 @@
 <div class="party"><label for="people">Всего гостей</label><input id="people" type="number" min="1" max="50" name="people" value="2" required></div>
 <button class="go">Найти</button>
 </form>
-<div class="refine">
+</div></section>
+<section class="frame content">
+<h1 id="destination">Жильё по всей России</h1><nav id="towns" aria-label="Выберите город"></nav>
+<div class="toolbar"><button id="filter-toggle" aria-controls="filters">Фильтры</button><button id="map-toggle" aria-controls="geo">Скрыть карту</button></div>
+<div class="layout"><aside id="filters"><h2>Фильтры</h2><div class="refine">
 <label>Тип жилья<select name="kind" form="search-form"><option value="">Любой</option></select></label>
 <fieldset><legend id="budget">Бюджет за ночь, ₽</legend>
 <input name="low" form="search-form" type="number" min="0" max="999999999" aria-label="Минимальная цена" placeholder="От">
 <input name="high" form="search-form" type="number" min="0" max="999999999" aria-label="Максимальная цена" placeholder="До"></fieldset>
-<label class="pet-filter"><input type="checkbox" name="pets" value="yes" form="search-form"> С питомцами</label></div>
-</div></section>
-<section class="frame content">
-<nav id="towns" aria-label="Выберите город"></nav>
-<h2 id="heading"  role="status">Проверяем предложения…</h2>
+<label>Комнаты<select name="rooms" form="search-form"><option value="">Любое число</option><option>1</option><option>2</option><option>3</option><option value="4">4 и больше</option></select></label>
+<fieldset class="comfort"><legend>Удобства</legend><label class="pet-filter"><input type="checkbox" name="wifi" value="yes" form="search-form"> Wi-Fi</label><label class="pet-filter"><input type="checkbox" name="kitchen" value="yes" form="search-form"> Кухня</label><label class="pet-filter"><input type="checkbox" name="parking" value="yes" form="search-form"> Парковка</label><label class="pet-filter"><input type="checkbox" name="ac" value="yes" form="search-form"> Кондиционер</label><label class="pet-filter"><input type="checkbox" name="washer" value="yes" form="search-form"> Стиральная машина</label></fieldset><label class="pet-filter"><input type="checkbox" name="pets" value="yes" form="search-form"> С питомцами</label></div>
+<button class="apply" form="search-form">Применить</button><button id="reset">Сбросить фильтры</button></aside>
+<div id="list"><h2 id="heading"  role="status">Проверяем предложения…</h2>
 <p id="message"></p>
 <button id="retry" hidden>Повторить</button>
 <div id="cards"></div>
@@ -48,6 +55,5 @@
 <dialog id="sample" aria-labelledby="sample-name"><form method="dialog"><button autofocus>Закрыть ×</button></form><div id="sample-body"></div></dialog>
 <button id="more" hidden>Показать ещё</button>
 <noscript>Для проверки доступности включите JavaScript.</noscript>
-</section>
-</main>
+</div><aside id="geo"><div id="map" aria-label="Карта жилья"></div><p id="map-status" role="status"></p></aside></div></section></main>
 </body></html>

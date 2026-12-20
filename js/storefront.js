@@ -10,6 +10,9 @@
  const today=new Date(Date.now()+2*3600000).toISOString().slice(0,10);
  start.min=finish.min=today;
  for(const field of [city,start,finish,people,low,high])if(params.has(field.name))field.value=params.get(field.name);
+ const convenience=['wifi','kitchen','parking','ac','washer'];
+ for(const key of convenience)if(form.elements[key])form.elements[key].checked=params.get(key)==='yes';
+ if(form.elements.rooms)form.elements.rooms.value=params.get('rooms')||'';
  form.elements.pets.checked=params.get('pets')==='yes';
  function validate(){
    el('budget').textContent=start.value&&finish.value?'Бюджет за весь срок, ₽':'Бюджет за ночь, ₽';
@@ -56,7 +59,8 @@
  }
  function showExamples(q){
    const nights=q.start?(Date.parse(q.finish)-Date.parse(q.start))/day:1;
-   const rows=examples.filter(h=>(!q.city||norm(h.city).includes(norm(q.city)))&&
+   const rooms={l1:1,l2:1,l3:4,l6:1,l7:2,l11:2,l12:4,l14:1,l16:2,l19:3,l20:1,l21:3,l23:1};
+   const rows=examples.filter(h=>(!q.rooms||rooms[h.id]===+q.rooms)&&convenience.every(k=>!q[k]||h.amen.includes(k))&&(!q.city||norm(h.city).includes(norm(q.city)))&&
      (!q.kind||demo.TYPES[h.type]===q.kind)&&(!q.pets||h.pets)&&h.guests>=+q.people&&
      (!q.low||h.price*nights>=+q.low)&&(!q.high||h.price*nights<=+q.high))
      .sort((a,b)=>a.price-b.price);
@@ -82,7 +86,7 @@
        for(const path of photos)pic(body,path);
        el('sample').showModal();el('sample').scrollTop=0;
      };
-     grid.append(card);
+     card.dataset.sample=h.id;grid.append(card);
    }
  }
  const price=n=>Number.isSafeInteger(+n)&&+n>0;
@@ -105,7 +109,7 @@
    const url=new URL('hub.html',location.href);
    url.search=new URLSearchParams({...q,home:h.id});url.hash='catalog';
    append('a','Посмотреть жильё').href=url;
-   el('cards').append(card);
+   card.dataset.home=h.id;if(h.point)card.dataset.point=h.point.join(',');el('cards').append(card);
  }
  let generation=0,next=null,active;
  const more=el('more');
