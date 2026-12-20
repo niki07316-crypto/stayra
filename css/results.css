@@ -67,3 +67,11 @@
 .toolbar #clear-area{background:#fffdf8;color:#103e40;border:1px solid #d5dce7}
 .toolbar #clear-area[hidden]{display:none}
 #destination{overflow-wrap:anywhere}
+#point-tools,#point-info{padding:4px 14px 12px;font-size:13px;line-height:1.45}
+#point-tools select,#point-center{padding:8px 12px;border-radius:10px;font:inherit}
+#point-tools p{margin:8px 0}
+#point-center,.area-tools #landmark[aria-pressed=true]{background:#123d3c;color:white}
+#map.picking{cursor:crosshair}
+.straight-line{display:block;color:#9e1748;font-size:13px;font-weight:650;margin-top:6px}
+#geo:has(#point-tools:not([hidden])),#geo:has(#point-info:not([hidden])){max-height:calc(100dvh - 94px);overflow:auto}
+@media(max-width:950px){#geo:has(#point-tools:not([hidden])),#geo:has(#point-info:not([hidden])){max-height:none}}

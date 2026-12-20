@@ -19,7 +19,43 @@
   document.querySelectorAll('.chosen').forEach(x=>x.classList.remove('chosen'));
   card.classList.add('chosen');marker.getElement()?.classList.add('chosen');marker.setZIndexOffset(1000);
  }
+ let point=null,pin=null;
+ const tools=$('point-tools'),info=$('point-info'),choose=$('landmark');
+ function selecting(on){
+  tools.hidden=!on;choose.setAttribute('aria-pressed',String(on));
+  $('map').classList.toggle('picking',on);
+ }
+ function distances(){
+  for(const card of document.querySelectorAll('#cards article,#samples article')){
+   card.querySelector('.straight-line')?.remove();
+   if(!point)continue;
+   const xy=window.samplePoints?.[card.dataset.sample]||card.dataset.point?.split(',').map(Number);
+   if(xy?.length!==2||!xy.every(Number.isFinite))continue;
+   const metres=point.distanceTo(xy);
+   const length=metres<1000?'менее 1 км':'около '+Math.round(metres).toLocaleString('ru')+' км';
+   const line=document.createElement('small');line.className='straight-line';
+   line.textContent=point.label+' · '+length+' по прямой';
+   line.title=card.dataset.sample?'Условная точка демо-объекта':'До примерной точки района, указанной хозяином';
+   card.querySelector('p')?.append(line)
+  }
+ }
+ function place(latlng){
+  pin?.remove();pin=null;point=latlng?.wrap()||null;
+  selecting(false);info.hidden=$('forget-point').hidden=!point;
+  if(point){
+   point.label=$('point-type').value;
+   pin=L.circleMarker(point,{radius:10,color:'#fff',weight:3,fillColor:'#cd124a',fillOpacity:1,interactive:false,pane:'markerPane'}).addTo(map);
+   pin.bindTooltip(point.label,{permanent:true,direction:'top',offset:[0,-10]});
+   info.textContent='Вы выбрали «'+point.label+'». По прямой до примерной точки хозяина или демо-объекта. Карта OpenStreetMap. Время в пути не рассчитывается.';
+  }
+  distances()
+ }
+ choose.onclick=()=>selecting(tools.hidden);
+ $('point-center').onclick=()=>{place(map.getCenter());choose.focus()};
+ $('forget-point').onclick=()=>{place(null);choose.focus()};
+ geo.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tools.hidden){selecting(false);choose.focus()}});
  function draw(){
+  distances();
   if(geo.hidden)return;
   if(!window.L){status.textContent='Карта недоступна. Выберите жильё в списке.';return}
   if(!map){
@@ -33,7 +69,8 @@
     link.href='https://yandex.ru/maps/?ll='+c.lng.toFixed(4)+'%2C'+c.lat.toFixed(4)+'&z='+Math.min(18,map.getZoom());
    }
    map.on('moveend',updateLink);updateLink();
-   $('find-area').disabled=false;
+   $('find-area').disabled=choose.disabled=false;
+   map.on('click',ev=>{if(!tools.hidden)place(ev.latlng)});
    L.control.attribution({prefix:false}).addTo(map);
    const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
    tiles.on('tileerror',()=>{failed=true;status.textContent='Часть карты недоступна. Список жилья работает.'});
@@ -57,7 +94,7 @@
    marker.on('click',()=>{const card=items[i++%items.length];select(card,marker);card.scrollIntoView({block:'center'});card.querySelector('button,a')?.focus({preventScroll:true})});
    for(const card of items){card.querySelector('button,a').onfocus=()=>select(card,marker);card.onpointermove=event=>{if(event.pointerType!=="mouse")return;select(card,marker);if(!map.getBounds().contains(xy))map.panTo(xy)};}
   }
-  if(bounds.length&&!area)map.fitBounds(bounds,{padding:[58,32],maxZoom:14,animate:false});
+  if(bounds.length&&!area&&!point)map.fitBounds(bounds,{padding:[58,32],maxZoom:14,animate:false});
   summary=bounds.length?'На карте '+bounds.length+' из '+cards.length+' · Район указан приблизительно'+(cards[0]?.dataset.sample?' · Демо':''):'Для этих вариантов нет координат';
   if(!failed)status.textContent=summary;
  }

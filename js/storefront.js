@@ -140,7 +140,7 @@
      const add=(parent,tag,text)=>{const x=document.createElement(tag);x.textContent=text;parent.append(x);return x};
      const pic=(parent,path)=>{const img=add(parent,'img','');img.alt=h.photos.length===1?h.city:h.title;img.src=path;img.loading='lazy'};
      const amount=(h.price*nights).toLocaleString('ru')+(q.start?' ₽ за весь срок':' ₽ за ночь');
-     const area=h.city+' · '+h.area+' · до '+h.guests+' гостей';
+     const area=h.city+' · '+h.area.split(' · ')[0]+' · до '+h.guests+' гостей';
      const photos=samplePhotos[h.id]?.map(name=>'img/rooms/'+name+'.jpg')||h.photos;
      pic(card,photos[0]);add(card,'span','Демо');add(card,'h3',h.title);
      comforts(add(card,'p',area),h.amen);add(card,'strong',amount);
