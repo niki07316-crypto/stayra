@@ -27,7 +27,10 @@
   [...nav.children].forEach((a,n)=>n===i?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   if(house)hostLink.setAttribute('aria-current','page');else hostLink.removeAttribute('aria-current');
  }
+ let hosting=false;
  function mode(host){
+  hosting=host;
+  renderFooter();
   hostLink.href=host?'/hub#today':'/hub#manage';
   hostLink.textContent=host?'Моё жильё':'Сдать жильё';
   mark()
@@ -42,16 +45,17 @@
    return '<a href="'+url+'" '+(current===key?'aria-current="page"':'')+'><i aria-hidden="true" data-lucide="'+icon+'"></i>'+(!host&&key==='manage'?'Сдать жильё':title)+(Number(counts[key])>0?'<span class="counter">'+Number(counts[key])+'</span>':'')+'</a>'
   }).join('')+'</div>'
  }).join('');
- document.addEventListener('DOMContentLoaded',()=>{
+ document.addEventListener('DOMContentLoaded',renderFooter);
+ function renderFooter(){
   const footer=document.querySelector('.journey-footer');
   if(!footer)return;
   footer.innerHTML=[
    ['Найти жильё',[['/','Поиск'],['/cities','Города России'],[links[1][0],'Избранное']]],
-   ['Мои поездки',[['/hub#stays','Бронирования'],['/hub#messages','Сообщения'],['/hub#help','Помощь']]],
-   ['Хозяевам',[['/hub#manage','Сдать жильё'],['/hub#incoming','Заявки гостей'],['/hub#today','Сегодня']]],
+   ['Путешествия',[['/hub#stays','Мои поездки'],['/hub#messages','Сообщения'],['/hub#help','Помощь']]],
+   ['Хозяевам',hosting?[['/hub#manage','Объекты и календарь'],['/hub#incoming','Заявки гостей'],['/hub#today','Сегодня']]:[['/hub#manage','Сдать жильё'],['/terms#rates','Тарифы и оплата']]],
    ['Простория',[['/account','Мой профиль'],['/details','Контакты и реквизиты'],['/terms','Пользовательское соглашение']]]
   ].map(([label,items])=>'<div><b>'+label+'</b>'+items.map(([url,title])=>'<a href="'+url+'">'+title+'</a>').join('')+'</div>').join('');
- });
+ }
  window.journeyMode=mode;
  addEventListener('hashchange',mark);
  header.append(nav);window.lucide?.createIcons();mark();
