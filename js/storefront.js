@@ -2,6 +2,7 @@
 (()=>{
  const el=id=>document.getElementById(id);
  const form=el('search-form'), params=new URLSearchParams(location.search);
+ if(params.get('object')==='2294462'){params.delete('object');params.set('home','1');location.replace('/hub?'+params+'#catalog');return;}
  const {city,start,finish,people}=form.elements;
  const {low,high,kind}=form.elements;
  const collection=Saved.mode;

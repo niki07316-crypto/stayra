@@ -450,7 +450,7 @@ function uploads(h){
  const photos=h.photos||[];
  return `<details class="uploads"><summary>Фотографии · ${photos.length}</summary><p>Первая фотография будет обложкой. При изменении фото объект вернётся в черновики для повторной проверки.</p>
  <div class="thumbs">${photos.map((id,i)=>'<div><img alt="Фото '+(i+1)+'" data-photo="'+Number(id)+'">'+(i?form('cover',h,hidden('photo',id),'На обложку'):'<strong>Обложка</strong>')+form('erase',h,hidden('photo',id),'Удалить №'+(i+1))+'</div>').join('')}</div>
- ${photos.length<8?form('upload',h,'<label>JPEG, PNG или WebP до 15 МБ<input type="file" name="file" accept="image/jpeg,image/png,image/webp" required></label>','Добавить фото',true):''}</details>`
+ ${photos.length<12?form('upload',h,'<label>JPEG, PNG или WebP до 15 МБ<input type="file" name="file" accept="image/jpeg,image/png,image/webp" required></label>','Добавить фото',true):''}</details>`
 }
 function info(h){
  return `${gallery(h)}<small>${e(h.city)} · ${e(h.kind||'Жильё')} · мест — ${Number(h.capacity)||'—'}</small><h2>${e(h.title)}</h2>${evidence(h)}${publicDetails(h.details)}<p class="copy">${e(h.description||'')}</p><strong class="list-price">${money(h.price)} за ночь по базовой цене</strong>`
@@ -749,15 +749,15 @@ function trail(h){
  return '<details class="trail"><summary>История проверки</summary><ol>'+h.history.map(r=>
  '<li><strong>'+e(events[r.event])+'</strong><br><small>Версия '+Number(r.revision)+' · '+e(date(r.created))+
  (r.actor?' · Участник №'+Number(r.actor):'')+'</small>'+
- (r.basis?'<p>'+e(grounds[r.basis])+'</p>':'')+(r.reason?'<p>'+e(r.reason)+'</p>':'')+'</li>').join('')+'</ol></details>';
+ (r.basis?'<p>'+e(grounds[r.basis]||'Документы не проверены')+'</p>':'')+(r.reason?'<p>'+e(r.reason)+'</p>':'')+'</li>').join('')+'</ol></details>';
 }
 function decisionForm(h){
  if(h.status==='paused')return form('recheck',h,area('Основание повторной проверки','reason',300),'Вернуть на проверку');
  const pause=h.status==='live'?'<details><summary>Остановить приём заявок</summary><p>Объект исчезнет из поиска. Подтверждённые поездки сохранятся. Для возврата нужна проверка.</p>'+form('pause',h,area('Причина для хозяина','reason',300),'Приостановить заявки')+'</details>':'';
  const approve=h.status==='pending'?form('approve',h,
  '<h3>Право на размещение</h3><label>Основание проверки<select name="basis" required><option value="">Выберите основание</option>'+
- Object.entries(grounds).map(([v,name])=>'<option value="'+v+'">'+name+'</option>').join('')+
- '</select></label><label class="attest"><input type="checkbox" required name="checked" value="yes">Я сверил полномочия хозяина, описание и фотографии этой версии</label>',
+ Object.entries({unverified:'Документы не проверены',...grounds}).map(([v,name])=>'<option value="'+v+'">'+name+'</option>').join('')+
+ '</select></label><label class="attest"><input type="checkbox" required name="checked" value="yes">Я проверил описание и фотографии, а полномочия указал согласно результату проверки</label>',
  'Опубликовать',true):'';
  return pause+approve+'<details><summary>Вернуть на доработку</summary>'+
  form('return',h,area('Что исправить','reason',300)+'<small>Причину увидит хозяин. Не указывайте данные документов.</small>','Отправить замечание')+'</details>';

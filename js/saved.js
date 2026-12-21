@@ -5,7 +5,7 @@
  function read(k){
   try{const a=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(a)?a.map(String):[]}catch{return []}
  }
- const clean=a=>[...new Set(a.filter(x=>/^(?:l2294462|[1-9]\d{0,8})$/.test(x)))];
+ const clean=a=>[...new Set(a.map(x=>x==='l2294462'?'1':x).filter(x=>/^[1-9]\d{0,8}$/.test(x)))];
  const external=x=>x.startsWith('l');
  const local=()=>clean([...read(key),...['stayra.favs','stayra_favs'].flatMap(k=>read(k).filter(external))]);
  let ids=local(),account=false;
