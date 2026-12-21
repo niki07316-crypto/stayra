@@ -35,13 +35,13 @@
   }
   const note=document.getElementById('saved-note');
   if(note)note.hidden=!mode;
-  if(note)note.textContent=mode==='recent'?'Последние просмотры в этом браузере':account?'Избранное в аккаунте · внешние объявления только в этом браузере':'Избранное в этом браузере · после входа объекты с прямой бронью добавятся в аккаунт';
+  if(note)note.textContent=mode==='recent'?'Последние просмотры в этом браузере':account?'Избранное в аккаунте · часть объектов только в этом браузере':'Избранное в этом браузере · после входа объекты с прямой бронью добавятся в аккаунт';
  }
  const ready=sync().then(()=>true,()=>false);
  function button(id){
   const x=String(id),b=document.createElement('button');
   b.type='button';b.dataset.saveId=x;b.className='save-home';
-  b.title=external(x)?'Внешнее объявление · только в этом браузере':'Добавить в избранное или удалить';
+  b.title=external(x)?'Сохранение только в этом браузере':'Добавить в избранное или удалить';
   b.onclick=async()=>{
    b.disabled=true;
    try{

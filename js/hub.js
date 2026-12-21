@@ -726,7 +726,7 @@ function channelPanel(h){
  (h.details?.units?'<p>Импорт и ручные блокировки закрывают все номера. Экспорт включает все занятые периоды.</p>':'')+
  rows+'<details><summary>Загрузить файл</summary><p>Только события на целые дни без повторов. Для обновления выберите прежний канал.</p>'+
  form('import',h,select+'<input aria-label="Календарь ICS" type="file" name="file" accept=".ics" required>','Проверить файл')+'</details>'+
- '<details><summary>Добавить ссылку</summary><p>Прямая HTTPS-ссылка на ICS без перенаправлений. Поддерживаемые адреса — calendar.google.com, www.airbnb.com, sutochno.ru и www.booking.com. До первого успешного чтения проверьте даты вручную.</p>'+
+ '<details><summary>Добавить ссылку</summary><p>Прямая HTTPS-ссылка на ICS без перенаправлений. Поддерживаемые адреса — calendar.google.com, www.airbnb.com и www.booking.com. До первого успешного чтения проверьте даты вручную.</p>'+
  form('subscribe',h,select+'<label>Секретная ссылка iCal<input type="url" required autocomplete="off" name="url" maxlength="1800" placeholder="https://…"></label>','Поставить в очередь')+'</details>';
 }
 function calendar(h){

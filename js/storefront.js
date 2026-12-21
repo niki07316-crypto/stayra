@@ -121,16 +121,11 @@
    add(body,'strong',amount);
    if(q.start)add(body,'p',[q.start,q.finish].map(d=>new Date(d+'T12:00').toLocaleDateString('ru')).join(' — ')+' · Гостей — '+q.people);
    if(q.start)add(body,'p',money(h.price)+' за ночь · Ночей — '+stayCost(h,q)/h.price);
-   add(body,'p','Цена за всю квартиру для 1–6 гостей. Проверка дат и оформление проходят на Суточно.ру. Там могут действовать другие цены и условия.');
+   add(body,'p','Цена за всю квартиру для 1–6 гостей. Хозяин проверяет даты вручную. До его подтверждения квартира не забронирована.');
    const rules=add(body,'a','Тариф и порядок заселения');
    rules.href='/details#flat';rules.className='rate-link';
-   const link=add(body,'a','Проверить даты на Суточно.ру ↗');
-   const url=new URL('https://kazan.sutochno.ru/2294462');
-   if(q.start){
-     url.href='https://sutochno.ru/front/searchapp/detail/2294462';
-     url.search=new URLSearchParams({occupied:q.start+';'+q.finish,guests_adults:q.people,term:h.city,id:'281471',type:'city'});
-   }
-   link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+   const link=add(body,'a','Позвонить хозяину');
+   link.href='tel:+79953672998';
    add(body,'h3','86 м² · 6 этаж из 8 · до 6 гостей');
    add(body,'p','Две отдельные спальни с двуспальными кроватями и гостиная с раскладным диваном. На балконе вид на Казанку. Рядом центр семьи «Казан» и набережная.');
    add(body,'p','Wi-Fi, кондиционеры, кухня с духовкой и СВЧ, стиральная машина, ванна и душевая, два санузла. Бельё и полотенца включены. В доме есть лифт.');
@@ -264,10 +259,10 @@
        showPublished(q);
      }
      if(collection&&!homes.length){
-       state(collection==='favs'?'Избранное':'Недавно смотрели',el('examples').hidden?'Здесь пока нет доступных вариантов. Проверьте фильтры или откройте каталог.':'Свободные даты проверяются на Суточно.ру.');return
+       state(collection==='favs'?'Избранное':'Недавно смотрели',el('examples').hidden?'Здесь пока нет доступных вариантов. Проверьте фильтры или откройте каталог.':'Свободные даты подтверждает хозяин.');return
      }
      if(q.bbox&&!homes.length&&el('examples').hidden){state('В этой области ничего не найдено','Расширьте карту или снимите ограничение.');return}
-     if(!homes.length&&!el('examples').hidden){state('Найдено вариантов — '+el('samples').childElementCount,'Свободные даты проверяются на Суточно.ру.');return}
+     if(!homes.length&&!el('examples').hidden){state('Найдено вариантов — '+el('samples').childElementCount,'Свободные даты подтверждает хозяин.');return}
      if(!homes.length){state('Нет подходящих вариантов','Попробуйте изменить даты, бюджет или число гостей.');return}
      el('heading').textContent='Найдено вариантов — '+(result.count+el('samples').childElementCount);
      homes.forEach(h=>render(h,+h.total,!!q.start,q));
