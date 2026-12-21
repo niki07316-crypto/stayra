@@ -82,7 +82,7 @@ function licTrip(r){
   let controls='';
   if(x.phase==='due'&&!+r.owner&&r.state==='approved'&&x.due*1000>Date.now())controls+=form('payOnline',null,hidden('stay',r.id),'Оплатить '+fee+' через ЮKassa',true);
   if(['due','check_cancel','return_due','void'].includes(x.phase))controls+=form('paymentStatus',null,hidden('stay',r.id),'Проверить оплату или возврат');
-  return '<section class="license"><strong>'+e(licenseNames[x.phase]||x.phase)+'</strong><p>Плата за модуль · '+fee+'</p>'+controls+'</section>';
+  return '<section class="license"><strong>'+e(licenseNames[x.phase]||x.phase)+'</strong><p>Плата за модуль · '+fee+'</p>'+(x.refundedMinor?'<p>Возвращено гостю · '+money(x.refundedMinor/100)+'</p>':'')+controls+'</section>';
  }
  let msg=licenseNames[x.phase],buttons='';
  if(x.phase==='due'){
@@ -371,12 +371,13 @@ function showReport(f,rows,data){
     (live&&(!l?.received||!['paid','return_due','returned'].includes(l.phase)||Boolean(l.returned)!==(l.phase==='returned')||
       (active&&r.hostMinor!==r.totalMinor-fee))))throw Error('Данные брони расходятся. Обновите отчёт или обратитесь в поддержку.');
   seen.add(id);
-  const returned=live&&l.returned?fee:0,due=live&&l.phase==='return_due'?fee:0;
+  const returned=live?(l.returned?fee:Number(l.refundedMinor??0)):0,due=live&&l.phase==='return_due'?fee-returned:0;
+  if(!valid(returned)||returned>fee)throw Error('Сумма возврата требует проверки.');
   const amount=active?r.totalMinor:0,expected=active?r.hostMinor:0;
   if(active)count++;
   if(valid(expected))host+=expected;else unknown++;
   total+=amount;fees+=fee;refunds+=returned;pending+=due;
-  csv.push([id,r.start,r.finish,returned?'Возвращено':due?'Ожидает возврата':'Подтверждено',amount,valid(expected)?expected:'',fee,returned,due,0,stamp(l?.received),stamp(l?.returned)]);
+  csv.push([id,r.start,r.finish,due?'Ожидает возврата':returned?(returned<fee?'Частичный возврат':'Возвращено'):'Подтверждено',amount,valid(expected)?expected:'',fee,returned,due,0,stamp(l?.received),stamp(l?.returned)]);
  }
  if(!seen.size){out.textContent='За эти даты нет подтверждённых заездов или возвратов.';return}
  const line=(name,value)=>'<div>'+name+' · <strong>'+money(value/100)+'</strong></div>';
