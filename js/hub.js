@@ -377,8 +377,9 @@ function reservations(w){
  const stays=(w.stays||[]).filter(r=>!!+r.owner===incoming);
  box.innerHTML=(incoming?duty+reportPanel():(w.completedTrips?'<p>Завершённых поездок без открытых споров · '+Number(w.completedTrips)+'</p>':''))+'<div class="grid-hub">'+(stays.map(r=>{
   const owner=+r.owner,pending=r.state==='pending';
-  const stale=owner&&w.mine?.find(h=>+h.id===+r.home)?.channels?.some(c=>c.stale);
-  const act=(state,label)=>form('decision',{id:r.home},hidden('stay',r.id)+hidden('bookedStart',r.start)+hidden('bookedFinish',r.finish)+hidden('state',state)+(stale&&state==='approved'?'<label><input required type="checkbox" name="checkedCalendar" value="yes"> Календарь устарел. Я вручную сверил свободные даты</label>':''),label,state==='approved');
+  const listing=owner&&w.mine?.find(h=>+h.id===+r.home);
+  const stale=listing&&(listing.details?.manualCheck||listing.channels?.some(c=>c.stale));
+  const act=(state,label)=>form('decision',{id:r.home},hidden('stay',r.id)+hidden('bookedStart',r.start)+hidden('bookedFinish',r.finish)+hidden('state',state)+(stale&&state==='approved'?'<label><input required type="checkbox" name="checkedCalendar" value="yes"> Я вручную проверил эти даты во всех календарях</label>':''),label,state==='approved');
   return `<article class="panel trip" data-trip="${+r.id}" ${r.license?'data-license':''}><small class="tag ${r.state==='approved'?'live':''}">${r.license&&r.state==='approved'&&r.license.phase!=='paid'?'Резерв':states[r.state]}</small> <small>${tripGroups[r.group]||''}</small>
   <small>${owner?'Входящая':'Моя заявка'} №${+r.id}${owner&&r.unit?' · Единица №'+Number(r.unit):''}</small><h2>${e(r.title)}</h2>
   <p>${shortDate(r.start)} — ${shortDate(r.finish)} · гости — ${+r.people}</p>
@@ -447,7 +448,7 @@ new MutationObserver(records=>{
 }).observe(box,{childList:true,subtree:true});
 function uploads(h){
  const photos=h.photos||[];
- return `<details class="uploads"><summary>Фотографии · ${photos.length} из 8</summary><p>Первая фотография будет обложкой. При изменении фото объект вернётся в черновики для повторной проверки.</p>
+ return `<details class="uploads"><summary>Фотографии · ${photos.length}</summary><p>Первая фотография будет обложкой. При изменении фото объект вернётся в черновики для повторной проверки.</p>
  <div class="thumbs">${photos.map((id,i)=>'<div><img alt="Фото '+(i+1)+'" data-photo="'+Number(id)+'">'+(i?form('cover',h,hidden('photo',id),'На обложку'):'<strong>Обложка</strong>')+form('erase',h,hidden('photo',id),'Удалить №'+(i+1))+'</div>').join('')}</div>
  ${photos.length<8?form('upload',h,'<label>JPEG, PNG или WebP до 15 МБ<input type="file" name="file" accept="image/jpeg,image/png,image/webp" required></label>','Добавить фото',true):''}</details>`
 }
