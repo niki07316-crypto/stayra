@@ -73,3 +73,5 @@ article a{display:block;text-align:center}
 #sample form{z-index:1}
 #samples article button:not(.save-home){background:#bd2347;color:white}
 #samples article button:not(.save-home):hover{background:#971c39}
+
+#sample-body a.rate-link{background:none;color:#981338;text-decoration:underline;padding:6px;margin-bottom:10px}

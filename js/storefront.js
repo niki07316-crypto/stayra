@@ -95,15 +95,9 @@
  const published=window.StayraData.LISTINGS;
  const points=Object.fromEntries(published.map(h=>[h.id,h.point]));
  window.samplePoints=points;
- function estimate(h,q){
-   const extra=+q.people===6?h.extra:0;
-   let total=0;
-   for(let t=Date.parse(q.start);t<Date.parse(q.finish);t+=day){
-     const dt=new Date(t),md=dt.toISOString().slice(5);
-     if(md>='12-30'||md<='01-08')return null;
-     total+=([5,6].includes(dt.getUTCDay())?h.weekend:h.price)+extra;
-   }
-   return total||h.price+extra;
+ function stayCost(h,q){
+   const nights=q.start?(Date.parse(q.finish)-Date.parse(q.start))/day:1;
+   return h.price*nights;
  }
  const money=n=>n.toLocaleString('ru')+' ₽';
  const add=(parent,tag,text)=>{const x=document.createElement(tag);x.textContent=text;parent.append(x);return x};
@@ -126,7 +120,10 @@
    dialog.onkeydown=e=>{if(e.key==='ArrowRight')photo(1);if(e.key==='ArrowLeft')photo(-1)};
    add(body,'strong',amount);
    if(q.start)add(body,'p',[q.start,q.finish].map(d=>new Date(d+'T12:00').toLocaleDateString('ru')).join(' — ')+' · Гостей — '+q.people);
-   add(body,'p','Цена ориентировочная. Свободные даты и окончательную сумму проверьте на Суточно.ру.');
+   if(q.start)add(body,'p',money(h.price)+' за ночь · Ночей — '+stayCost(h,q)/h.price);
+   add(body,'p','Цена за всю квартиру для 1–6 гостей. Проверка дат и оформление проходят на Суточно.ру. Там могут действовать другие цены и условия.');
+   const rules=add(body,'a','Тариф и порядок заселения');
+   rules.href='/details#flat';rules.className='rate-link';
    const link=add(body,'a','Проверить даты на Суточно.ру ↗');
    const url=new URL('https://kazan.sutochno.ru/2294462');
    if(q.start){
@@ -139,7 +136,7 @@
    add(body,'p','Wi-Fi, кондиционеры, кухня с духовкой и СВЧ, стиральная машина, ванна и душевая, два санузла. Бельё и полотенца включены. В доме есть лифт.');
    add(body,'h3','Условия проживания');
    add(body,'p','Заезд с 14:00 по паспорту, выезд до 12:00. Курение и шумные вечеринки запрещены.');
-   add(body,'p','Возвратный залог 3 000 ₽ отдельно. Доплата за шестого гостя — '+money(h.extra)+' за ночь.'+(+q.people===6?' В расчёте для шести гостей доплата учтена.':''));
+   add(body,'p','Возвратный залог 3 000 ₽ оплачивается отдельно.');
    dialog.onclose=()=>opener.focus({preventScroll:true});dialog.showModal();dialog.scrollTop=0;
  }
  function inside(h,box){
@@ -175,14 +172,14 @@
    const matches=h=>exactCity?norm(h.city)===query:terms.every(word=>norm(h.city+' '+h.title+' '+h.area).includes(word));
    const rows=published.filter(h=>(!collection||Saved.list().includes(h.id))&&inside(h,q.bbox)&&(!q.rooms||h.rooms===+q.rooms)&&convenience.every(k=>!q[k]||h.amen.includes(k))&&matches(h)&&
      (!q.kind||StayraData.TYPES[h.type]===q.kind)&&(!q.pets||h.pets)&&h.guests>=+q.people&&
-     (!(q.low||q.high)||estimate(h,q)!==null)&&(!q.low||estimate(h,q)>=+q.low)&&(!q.high||estimate(h,q)<=+q.high))
+     (!q.low||stayCost(h,q)>=+q.low)&&(!q.high||stayCost(h,q)<=+q.high))
      .sort((a,b)=>a.price-b.price);
    const grid=el('samples');grid.replaceChildren();
    el('examples').hidden=!rows.length;
    for(const h of rows){
      const card=document.createElement('article');
-     const value=estimate(h,q);
-     const amount=value===null?'Цена по запросу':(q.start?'≈ ':'от ')+money(value)+(q.start?' за весь срок':' за ночь');
+     const value=stayCost(h,q);
+     const amount=money(value)+(q.start?' за весь срок':' за ночь');
      Object.assign(add(card,'img',''),h.photos[0]);
      add(card,'h3',h.title);
      comforts(add(card,'p',h.city+' · '+h.area+' · 86 м² · до 6 гостей'),h.amen);
@@ -270,7 +267,7 @@
        state(collection==='favs'?'Избранное':'Недавно смотрели',el('examples').hidden?'Здесь пока нет доступных вариантов. Проверьте фильтры или откройте каталог.':'Свободные даты проверяются на Суточно.ру.');return
      }
      if(q.bbox&&!homes.length&&el('examples').hidden){state('В этой области ничего не найдено','Расширьте карту или снимите ограничение.');return}
-     if(!homes.length&&!el('examples').hidden){state('Найдено вариантов — '+el('samples').childElementCount,'Свободные даты и итоговая цена — на Суточно.ру.');return}
+     if(!homes.length&&!el('examples').hidden){state('Найдено вариантов — '+el('samples').childElementCount,'Свободные даты проверяются на Суточно.ру.');return}
      if(!homes.length){state('Нет подходящих вариантов','Попробуйте изменить даты, бюджет или число гостей.');return}
      el('heading').textContent='Найдено вариантов — '+(result.count+el('samples').childElementCount);
      homes.forEach(h=>render(h,+h.total,!!q.start,q));
