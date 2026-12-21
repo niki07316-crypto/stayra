@@ -78,6 +78,12 @@ function licTrip(r){
  const x=r.license;
  if(!x)return '';
  const fee=money(r.snapshot.settlement.feeMinor/100);
+ if(r.snapshot.settlement.licenseLive){
+  let controls='';
+  if(x.phase==='due'&&!+r.owner&&r.state==='approved'&&x.due*1000>Date.now())controls+=form('payOnline',null,hidden('stay',r.id),'Оплатить '+fee+' через ЮKassa',true);
+  if(['due','check_cancel','return_due','void'].includes(x.phase))controls+=form('paymentStatus',null,hidden('stay',r.id),'Проверить оплату или возврат');
+  return '<section class="license"><strong>'+e(licenseNames[x.phase]||x.phase)+'</strong><p>Плата за модуль · '+fee+'</p>'+controls+'</section>';
+ }
  let msg=licenseNames[x.phase],buttons='';
  if(x.phase==='due'){
   msg+=' до '+date(x.due);
@@ -113,6 +119,7 @@ function finances(w){
 }
 function paymentTerms(s,owner=false){
  const t=s?.settlement;
+ if(t?.licenseLive)return '<div class="license"><div>Простории через ЮKassa · 9% <b>'+money(t.feeMinor/100)+'</b></div><div>Хозяину при заселении <b>'+money(t.arrivalMinor/100)+'</b></div><small>Обе суммы входят в итоговую стоимость.</small><details><summary>Условия лицензии</summary><p>'+e(t.body)+'</p><a href="/terms#rates" target="_blank" rel="noopener">Пользовательское соглашение</a></details></div>';
  if(t?.licenseDemo)return splitLicense(t.baseMinor,t.feeBps,t.feeMinor)+'<details><summary>Условия лицензии · '+e(t.version)+'</summary><p>'+e(t.body)+'</p></details>';
  if(!t)return '<p>Расчёт напрямую с хозяином. Онлайн-оплата недоступна.</p>';
  return '<p>Предоплата на сайте — '+money(t.advanceMinor/100)+'<br>Хозяину при заселении — '+money(t.arrivalMinor/100)+'</p>'+
@@ -179,7 +186,7 @@ function confirmOffer(terms,fresh){
  savings(s.discountPercent,s.originalMinor/100,s.totalMinor/100)+
  '<strong>Итого за весь срок · '+money(s.totalMinor/100)+'</strong>'+
  paymentTerms(s)+(s.early?'<p>Запрос на заезд в '+e(s.early)+'. Требуется отдельное согласие хозяина.</p>':'')+
- (s.settlement?.licenseDemo?'<label class="lic-agree"><input type="checkbox" required name="acceptLicense"> Принимаю условия лицензии и обе суммы. Тестовый перевод в течение 15 минут после согласия хозяина.</label>':'<p>Отправляя заявку, вы соглашаетесь с расчётом напрямую при заселении. Даты закрепит хозяин при подтверждении.</p>')+
+ (s.settlement?.licenseLive?'<label class="lic-agree"><input type="checkbox" required name="acceptLicense"> Принимаю условия использования модуля и расчёт двух платежей.</label>':s.settlement?.licenseDemo?'<label class="lic-agree"><input type="checkbox" required name="acceptLicense"> Принимаю условия лицензии и обе суммы. Тестовый перевод в течение 15 минут после согласия хозяина.</label>':'<p>Отправляя заявку, вы соглашаетесь с расчётом напрямую при заселении. Даты закрепит хозяин при подтверждении.</p>')+
  '<small>Расчёт действует до '+date(fresh.expires)+' по вашему времени.</small>'+termsBlock(s.rules,s.policyVersion)+
  '<footer><button autofocus formnovalidate value="cancel">Назад</button><button value="send">'+(changed?'Принять новую цену и отправить':'Отправить заявку')+'</button></footer></form>';
  document.body.append(dialog);
@@ -1042,16 +1049,16 @@ box.onsubmit=async ev=>{
    const s=fresh.snapshot;
    if(+version!==s.version)throw Error('Условия проживания изменились. Обновите страницу и проверьте правила.');
    if(!await confirmOffer(terms,fresh)||key!==epoch)return;
-   if(s.settlement?.licenseDemo)data.acceptLicense=s.settlement.version;
+   if(s.settlement?.licenseDemo||s.settlement?.licenseLive)data.acceptLicense=s.settlement.version;
    Object.assign(data,terms,{offer:fresh.offer,total:String(s.totalMinor/100),
     quote:Object.fromEntries(Object.entries(s.dailyMinor).map(([d,n])=>[d,n/100]))})
   }
   if(op==='decision'&&data.state==='cancelled'){
    const trip=f.closest('.trip');
    const consequence=trip.querySelector('[data-print-trip]')?'Даты освободятся. Инструкции станут недоступны.':'Хозяин больше не сможет принять заявку.';
-   if(!confirm('Отменить №'+data.stay+' · '+trip.querySelector('h2').textContent+'?\n'+trip.querySelector('p').textContent+'\n'+consequence+(trip.hasAttribute('data-license')?'\nТестовые поступления проверит оператор.':'\nВозврат через сервис — 0 ₽. Прямые расчёты обсудите в чате.')))return
+   if(!confirm('Отменить №'+data.stay+' · '+trip.querySelector('h2').textContent+'?\n'+trip.querySelector('p').textContent+'\n'+consequence+(trip.hasAttribute('data-license')?'\nОплаченная сумма будет возвращена после проверки операции.':'\nВозврат через сервис — 0 ₽. Прямые расчёты обсудите в чате.')))return
   }
-  if(op==='decision'&&data.state!=='cancelled'&&!confirm(({approved:f.closest('[data-license]')?'Согласовать указанную сумму при заселении и открыть тестовый резерв на 15 минут?':'Подтвердить бронь с расчётом напрямую при заселении? При нехватке мест другие заявки будут отклонены.',declined:'Отклонить заявку?',cancelled:'Подтвердить отмену?'})[data.state]))return;
+  if(op==='decision'&&data.state!=='cancelled'&&!confirm(({approved:f.closest('[data-license]')?'Согласовать указанную сумму при заселении и открыть резерв на 15 минут?':'Подтвердить бронь с расчётом напрямую при заселении? При нехватке мест другие заявки будут отклонены.',declined:'Отклонить заявку?',cancelled:'Подтвердить отмену?'})[data.state]))return;
   if(op==='upload'){tell('Подготавливаем фото…');data.jpeg=await encodePhoto(data.file);delete data.file;if(key!==epoch)return}
   if(op==='erase'&&!confirm('Удалить фотографию и вернуть объявление в черновики?'))return;
   if(op==='resetRate'){op='rate';data.price=''}
@@ -1090,6 +1097,8 @@ box.onsubmit=async ev=>{
    $('.archives').innerHTML=res.archives.map(a=>'<pre class="archive-text">'+e(JSON.stringify(typeof a.payload==='string'?JSON.parse(a.payload):a.payload,null,2))+'</pre>').join('')||'<p>Архив пуст</p>';return
   }
   if(op==='archiveDemo'){tell('Копия сохранена');return}
+  if(op==='payOnline'){if(res.url){const dest=new URL(res.url);if(dest.protocol!=='https:'||!['yoomoney.ru','yookassa.ru'].includes(dest.hostname))throw Error('Неверный адрес оплаты');location.assign(dest.href);return}await render();return}
+  if(op==='paymentStatus'){await render('Статус платежа обновлён');return}
   if(op==='reserve'){location.hash='stays';return}
   if(op==='feed'){
    const out=f.closest('details').querySelector('.secret');
