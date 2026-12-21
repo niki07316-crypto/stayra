@@ -64,7 +64,7 @@ function offer(h,start,finish,people,n){
  }
  quotes.set(+h.id,{quote,total:String(total),start,finish,people:String(people)});
  return `<div class="offer"><strong>Итого за ${n} ноч. — ${money(total)}</strong><small>${shortDate(start)} — ${shortDate(finish)} · гостей — ${+people}</small>
- ${savings(pct,gross,total)}${breakdown(quote)}${h.licenseBps?splitLicense(total*100,h.licenseBps):`<p>Сейчас 0 ₽. При заселении хозяину — ${money(total)}. Бронь появится после подтверждения хозяином. Ответ в течение 24 часов или до конца дня заезда по времени объекта, если он наступит раньше.</p>`}
+ ${savings(pct,gross,total)}${breakdown(quote)}${h.licenseBps?splitLicense(total*100,h.licenseBps):`<p>После согласия хозяина через ЮKassa — ${money(Math.round(total*9)/100)}. При заселении хозяину — ${money(total-Math.round(total*9)/100)}. Плата 9% входит в итог. Точный расчёт и условия появятся до отправки заявки.</p>`}
  ${form('reserve',h,field('Ранний заезд · по желанию','early',new URLSearchParams(location.search).get('early')||'','time','')+'<small>По местному времени. Дождитесь отдельного ответа хозяина.</small>','Проверить и отправить',true)}</div>`
 }
 const licenseNames={request:'Ждём решения хозяина',due:'Резерв · ждём перевод',reported:'Проверяем перевод',paid:'Оплата лицензии сверена',check_cancel:'Отмена · проверяем перевод',return_due:'Ожидает возврата',returned:'Возврат выполнен',void:'Резерв закрыт'};
