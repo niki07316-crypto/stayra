@@ -222,3 +222,7 @@ button{border:none;background:none;padding:0}
 .lic-agree input[type=checkbox]{flex:0 0 20px;width:20px;height:20px;accent-color:#c43319}
 .hub .license.sums{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));padding:20px;gap:20px}
 .sums>div{display:grid;font-size:14px}.sums b{font-size:23px}
+
+.stay-report [data-report-output] h3{margin:1.25rem 0 .5rem}
+.stay-report [data-report-output] div{padding:.2rem 0}
+.stay-report [data-report-output] strong{white-space:nowrap}

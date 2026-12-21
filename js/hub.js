@@ -345,25 +345,48 @@ function businessDraft(r,data){
  downloadText('trip-'+Number(r.id)+'.txt',text)
 }
 function reportPanel(){
- return '<details class="panel stay-report"><summary>Расчёт за период</summary><p>Подтверждённые брони по дате заезда, включая обе границы периода. Суммы берём из условий брони.</p>'+
+ return '<details class="panel stay-report"><summary>Финансы за период</summary><p>Выберите даты заезда включительно. Отчёт учитывает и отменённые брони с оплатой модуля.</p>'+
  form('periodReport',null,'<div class="fields">'+field('Заезды с','start','','date')+field('По включительно','finish','','date')+'</div>','Рассчитать')+'<section aria-live="polite" data-report-output></section></details>'
 }
 function showReport(f,rows,data){
  const out=f.nextElementSibling;
  out.replaceChildren();
- if(data.finish<data.start)throw Error('Конец периода раньше начала');
- const list=rows.filter(r=>+r.owner&&r.state==='approved'&&(!r.license||r.license.phase==='paid')&&r.start>=data.start&&r.start<=data.finish);
- if(!list.length){out.textContent='В этот период нет подтверждённых заездов.';return}
- const known=list.filter(r=>r.hostMinor!=null&&r.snapshot?.settlement);
- const sum=known.reduce((n,r)=>n+Number(r.hostMinor),0);
- const total=list.reduce((n,r)=>n+Number(r.totalMinor),0);
- const csv=[['Бронь','Заезд','Выезд','Всего, коп.','Плата сервису, коп.','К получению, коп.','Возвраты','Выплаты'],
- ...list.map(r=>[Number(r.id),r.start,r.finish,Number(r.totalMinor),r.snapshot?.settlement?.feeMinor??'',r.hostMinor??'','Нет данных','Нет данных'])];
- out.innerHTML='<p>Заездов · '+list.length+'<br>Общая стоимость · '+money(total/100)+'</p><strong>К получению по расчёту · '+(known.length?money(sum/100):'нет данных')+'</strong>'+
- (known.length!==list.length?'<p>Без расчёта комиссии · '+(list.length-known.length)+'. Эти брони исключены из суммы к получению.</p>':'')+
- '<p>Возвраты · нет данных<br>Выплаты · нет данных</p><small>Площадка не подтверждает прямые платежи. Выгрузка отражает расчёт на момент запроса.</small><button type="button">Скачать расчёт · CSV</button>';
+ f.oninput=()=>out.replaceChildren();
+ const date=x=>/^\d{4}-\d{2}-\d{2}$/.test(x);
+ if(!date(data.start)||!date(data.finish)||data.finish<data.start)throw Error('Проверьте даты отчёта');
+ const csv=[['Бронь','Заезд','Выезд','Статус','Стоимость действующих броней, коп.','Хозяину по расчёту, коп.','Оплачено за модуль, коп.','Возвращено за модуль, коп.','Ожидает возврата, коп.','Выплаты через сервис, коп.','Дата оплаты МСК','Дата возврата МСК']];
+ const stamp=t=>t?new Date((Number(t)+10800)*1000).toISOString().slice(0,19).replace('T',' '):'';
+ let count=0,total=0,host=0,fees=0,refunds=0,pending=0,unknown=0;
+ const seen=new Set();
+ for(const r of rows){
+  if(Number(r.owner)!==1||r.start<data.start||r.start>data.finish)continue;
+  const terms=r.snapshot?.settlement,l=r.license;
+  if(terms?.licenseDemo)continue;
+  const live=terms?.licenseLive===true;
+  const active=r.state==='approved'&&(!l||l.phase==='paid');
+  if(!active&&!(live&&l?.received))continue;
+  const id=Number(r.id),fee=live?terms.feeMinor:0;
+  const valid=n=>Number.isSafeInteger(n)&&n>=0;
+  if(!valid(id)||seen.has(id)||!date(r.start)||!date(r.finish)||!valid(r.totalMinor)||!valid(fee)||fee>r.totalMinor||
+    (live&&(!l?.received||!['paid','return_due','returned'].includes(l.phase)||Boolean(l.returned)!==(l.phase==='returned')||
+      (active&&r.hostMinor!==r.totalMinor-fee))))throw Error('Данные брони расходятся. Обновите отчёт или обратитесь в поддержку.');
+  seen.add(id);
+  const returned=live&&l.returned?fee:0,due=live&&l.phase==='return_due'?fee:0;
+  const amount=active?r.totalMinor:0,expected=active?r.hostMinor:0;
+  if(active)count++;
+  if(valid(expected))host+=expected;else unknown++;
+  total+=amount;fees+=fee;refunds+=returned;pending+=due;
+  csv.push([id,r.start,r.finish,returned?'Возвращено':due?'Ожидает возврата':'Подтверждено',amount,valid(expected)?expected:'',fee,returned,due,0,stamp(l?.received),stamp(l?.returned)]);
+ }
+ if(!seen.size){out.textContent='За эти даты нет подтверждённых заездов или возвратов.';return}
+ const line=(name,value)=>'<div>'+name+' · <strong>'+money(value/100)+'</strong></div>';
+ out.innerHTML='<p>Подтверждённых заездов · '+count+'</p>'+line('Стоимость проживания с учётом модуля',total)+
+ line('Хозяину по расчёту',host)+(unknown?'<p>Без расчёта для хозяина · '+unknown+'</p>':'')+
+ '<p>Гость рассчитывается с вами напрямую. Получение этих денег сервис не проверяет.</p>'+
+ line('Выплаты хозяину через сервис',0)+'<h3>Модуль бронирования</h3>'+
+ line('Оплачено гостями',fees)+line('Возвращено гостям',refunds)+line('Ожидает возврата',pending)+
+ '<p>Возвраты относятся к плате за модуль. Залог в расчёт не входит.</p><button type="button">Скачать отчёт · CSV</button>';
  out.querySelector('button').onclick=()=>downloadText('stays-'+data.start+'-'+data.finish+'.csv',csv.map(row=>row.join(';')).join('\r\n'),'text/csv');
- f.oninput=()=>out.replaceChildren()
 }
 function englishTerms(d,version){
  const lines=[];
@@ -999,8 +1022,10 @@ box.onsubmit=async ev=>{
  busy=true;tell();const button=f.querySelector('button');button.disabled=true;
  try{
   if(action==='businessDraft'||action==='periodReport'){
+   if(action==='periodReport')f.nextElementSibling.replaceChildren();
    const current=await call('workspace');
    if(key!==epoch)return;
+   if(action==='periodReport'&&(data.start!==f.elements.start.value||data.finish!==f.elements.finish.value))return;
    if(action==='businessDraft')businessDraft(current.stays.find(r=>String(r.id)===data.stay),data);
    else showReport(f,current.stays,data);
    return
