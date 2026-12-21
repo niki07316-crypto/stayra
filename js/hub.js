@@ -24,13 +24,26 @@ const badge=n=>+n?'<span class="counter">'+Number(n)+'</span>':'';
 function tabs(w){
  const host=w.mode==='host'||w.mine?.length||w.stays?.some(r=>+r.owner);
  if(w.mode)journeyMode(!!host);
+ $('.section-rail').hidden=page==='catalog';
  if(page==='catalog'){$('#sections').innerHTML='';return}
  const counts={finance:w.finance?.filter(x=>['reported','return_due','check_cancel'].includes(x.phase)).length,incoming:w.stays?.filter(r=>+r.owner&&r.state==='pending').length,messages:w.threads?.reduce((s,t)=>s+Number(t.unread),0),notices:w.unread,review:(w.queue?.filter(h=>h.status==='pending').length||0)+(w.reviewTasks?.length||0)};
- const previous=$('#sections').querySelector('[aria-current]')?.hash;
- $('#sections').innerHTML=Object.keys(names).filter(k=>!['claim','catalog'].includes(k)&&(host||k===page||!['today','incoming','manage'].includes(k))&&(k!=='finance'||Array.isArray(w.finance))&&(k!=='review'||w.moderator)).map(k=>`<a href="#${k}" ${k===page?'aria-current="page"':''}>${names[k]} ${badge(counts[k])}</a>`).join('')
- const selected=$('#sections').querySelector('[aria-current]');
- if(selected&&previous!==selected.hash)$('#sections').scrollLeft=Math.max(0,selected.offsetLeft-$('#sections').offsetLeft-12)
+ const nav=$('#sections');
+ nav.innerHTML=journeySections(!!host,!!w.moderator,Array.isArray(w.finance),page,counts);
+ window.lucide?.createIcons();
 }
+const rail=$('.rail-toggle');
+function expandRail(open){
+ rail.setAttribute('aria-expanded',String(open));
+ rail.parentElement.classList.toggle('expanded',open);
+}
+rail.onclick=()=>expandRail(rail.getAttribute('aria-expanded')!=='true');
+rail.parentElement.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&rail.getAttribute('aria-expanded')==='true'){expandRail(false);rail.focus()}
+});
+$('#sections').addEventListener('click',event=>{
+ if(!event.target.closest('a')||!rail.offsetWidth)return;
+ expandRail(false);rail.focus({preventScroll:true})
+});
 const date=t=>new Date(t*1000).toLocaleString('ru',{dateStyle:'short',timeStyle:'short'});
 const money=n=>Number(n).toLocaleString('ru')+'\u00a0₽';
 const form=(action,h,fields,label,primary=false)=>`<form data-action="${action}" data-home="${Number(h?.id)||''}" data-version="${Number(h?.version)||0}">${fields}<button class="${primary?'primary':''}">${label}</button></form>`;
@@ -909,6 +922,7 @@ async function render(message=''){
  if(!page)page=({cabinet:'manage',trips:'stays','booking-status':'stays'})[location.pathname.slice(1).replace('.html','')];
  if(!Object.hasOwn(names,page))page='catalog';
  thread=page==='messages'&&/^\d+$/.test(thread)?thread:'';
+ expandRail(false);
  $('.intro h1').textContent=names[page];$('.intro .primary').hidden=page==='catalog';tabs({});box.innerHTML='';tell('Загрузка…');
  try{
   const requested=new URLSearchParams(location.search).get('home');

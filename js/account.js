@@ -58,13 +58,11 @@
   function profile(user){
     panel.innerHTML=`<h1>Мой профиль</h1><p id="login"></p>
       ${form('save','<label>Псевдоним<input name="nickname" required maxlength="40"></label>'+mode,'Сохранить профиль')}
-      <h2>Моя Простория</h2>
-      <p>${user.mode==='host'?'<a href="/hub#today">Сегодня →</a> · ':''}<a href="/hub#stays">Мои поездки</a></p>
-      <p><a href="/hub#messages">Сообщения</a> · <a href="/hub#notices">Уведомления</a></p>
-      <p><a href="/hub#manage">${user.mode==='host'?'Моё жильё и календари':'Сдать жильё'} →</a></p>
+      <nav class="profile-sections" aria-label="Моя Простория">${journeySections(user.mode==='host',false,false,'profile')}</nav>
       <details><summary>Изменить пароль</summary>
       ${form('change','<label>Текущий пароль<input name="old" required type="password" autocomplete="current-password"></label>'+password+'<small>Обновится резервный код. На других устройствах потребуется войти заново.</small>','Изменить пароль')}</details>
       <button data-view="logout" class="link">Выйти из аккаунта</button>`;
+    window.lucide?.createIcons();
     panel.querySelector('#login').textContent=user.phoneVerified===false?user.login+' · номер не подтверждён':'@'+user.login;
     panel.querySelector('input').value=user.nickname;
     panel.querySelector('[name=mode]').value=user.mode;journeyMode(user.mode==='host');
