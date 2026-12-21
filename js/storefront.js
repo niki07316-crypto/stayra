@@ -92,8 +92,56 @@
    if(!response.ok)throw Object.assign(Error('network'),{status:response.status});
    return response.json();
  }
- const points={l1:[55.77,37.596],l2:[55.763,37.592],l3:[55.91,36.86],l6:[59.965,30.31],l7:[59.933,30.35],l11:[43.43,39.92],l12:[43.68,40.2],l14:[43.58,39.72],l16:[55.79,49.116],l19:[55.77,49.13],l20:[54.706,20.512],l21:[54.73,20.49],l23:[56.32,44]};
+ const published=window.StayraData.LISTINGS;
+ const points=Object.fromEntries(published.map(h=>[h.id,h.point]));
  window.samplePoints=points;
+ function estimate(h,q){
+   const extra=+q.people===6?h.extra:0;
+   let total=0;
+   for(let t=Date.parse(q.start);t<Date.parse(q.finish);t+=day){
+     const dt=new Date(t),md=dt.toISOString().slice(5);
+     if(md>='12-30'||md<='01-08')return null;
+     total+=([5,6].includes(dt.getUTCDay())?h.weekend:h.price)+extra;
+   }
+   return total||h.price+extra;
+ }
+ const money=n=>n.toLocaleString('ru')+' ₽';
+ const add=(parent,tag,text)=>{const x=document.createElement(tag);x.textContent=text;parent.append(x);return x};
+ function details(h,q,amount,opener){
+   Saved.recent(h.id);
+   const body=el('sample-body'),dialog=el('sample');
+   body.replaceChildren();
+   add(body,'h2',h.title).id='sample-name';
+   add(body,'p',h.city+' · '+h.area+' · ЖК «Берег»');
+   const img=add(body,'img',''),controls=add(body,'div','');
+   controls.className='photo-controls';
+   const prev=add(controls,'button','←'),caption=add(controls,'small',''),next=add(controls,'button','→');
+   prev.ariaLabel='Предыдущее фото';next.ariaLabel='Следующее фото';caption.ariaLive='polite';
+   let i=0;
+   function photo(delta){
+     i=(i+delta+h.photos.length)%h.photos.length;
+     Object.assign(img,h.photos[i]);caption.textContent=(i+1)+' / '+h.photos.length+' · '+img.alt;
+   }
+   prev.onclick=()=>photo(-1);next.onclick=()=>photo(1);photo(0);
+   dialog.onkeydown=e=>{if(e.key==='ArrowRight')photo(1);if(e.key==='ArrowLeft')photo(-1)};
+   add(body,'strong',amount);
+   if(q.start)add(body,'p',[q.start,q.finish].map(d=>new Date(d+'T12:00').toLocaleDateString('ru')).join(' — ')+' · Гостей — '+q.people);
+   add(body,'p','Цена ориентировочная. Свободные даты и окончательную сумму проверьте на Суточно.ру.');
+   const link=add(body,'a','Проверить даты на Суточно.ру ↗');
+   const url=new URL('https://kazan.sutochno.ru/2294462');
+   if(q.start){
+     url.href='https://sutochno.ru/front/searchapp/detail/2294462';
+     url.search=new URLSearchParams({occupied:q.start+';'+q.finish,guests_adults:q.people,term:h.city,id:'281471',type:'city'});
+   }
+   link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+   add(body,'h3','86 м² · 6 этаж из 8 · до 6 гостей');
+   add(body,'p','Две отдельные спальни с двуспальными кроватями и гостиная с раскладным диваном. На балконе вид на Казанку. Рядом центр семьи «Казан» и набережная.');
+   add(body,'p','Wi-Fi, кондиционеры, кухня с духовкой и СВЧ, стиральная машина, ванна и душевая, два санузла. Бельё и полотенца включены. В доме есть лифт.');
+   add(body,'h3','Условия проживания');
+   add(body,'p','Заезд с 14:00 по паспорту, выезд до 12:00. Курение и шумные вечеринки запрещены.');
+   add(body,'p','Возвратный залог 3 000 ₽ отдельно. Доплата за шестого гостя — '+money(h.extra)+' за ночь.'+(+q.people===6?' В расчёте для шести гостей доплата учтена.':''));
+   dialog.onclose=()=>opener.focus({preventScroll:true});dialog.showModal();dialog.scrollTop=0;
+ }
  function inside(h,box){
    if(!box)return true;
    const [s,w,n,e]=box.split(',').map(Number),point=points[h.id];
@@ -101,9 +149,7 @@
    const [y,x]=point;
    return y>=s&&y<=n&&(w<e?x>=w&&x<=e:x>=w||x<=e);
  }
- const demo=window.StayraData;
- const examples=demo?.LISTINGS.filter(h=>['flat','house'].includes(h.type))||[];
- const samplePhotos={l1:['l1-0','l21-1'],l14:['l19-0','l21-0'],l19:['l1-1','l19-1'],l21:['l14-0','l14-1']};
+ let opened=false;
  const norm=v=>v.trim().replace(/\s+/gu,' ').toLowerCase().replaceAll('ё','е');
  function cityLinks(cities,q){
    const links=el('towns');links.replaceChildren();
@@ -122,41 +168,30 @@
      links.append(link);
    }
  }
- function showExamples(q){
-   const nights=q.start?(Date.parse(q.finish)-Date.parse(q.start))/day:1;
-   const rooms={l1:1,l2:1,l3:4,l6:1,l7:2,l11:2,l12:4,l14:1,l16:2,l19:3,l20:1,l21:3,l23:1};
+ function showPublished(q){
    const query=norm(q.city||'');
    const exactCity=Array.from(el('cities').options).some(o=>norm(o.value)===query);
    const terms=query.split(' ');
-   const matches=h=>exactCity?norm(h.city)===query:terms.every(word=>norm(h.city+' '+h.title).includes(word));
-   const rows=examples.filter(h=>(!collection||Saved.list().includes(h.id))&&inside(h,q.bbox)&&(!q.rooms||rooms[h.id]===+q.rooms)&&convenience.every(k=>!q[k]||h.amen.includes(k))&&matches(h)&&
-     (!q.kind||demo.TYPES[h.type]===q.kind)&&(!q.pets||h.pets)&&h.guests>=+q.people&&
-     (!q.low||h.price*nights>=+q.low)&&(!q.high||h.price*nights<=+q.high))
+   const matches=h=>exactCity?norm(h.city)===query:terms.every(word=>norm(h.city+' '+h.title+' '+h.area).includes(word));
+   const rows=published.filter(h=>(!collection||Saved.list().includes(h.id))&&inside(h,q.bbox)&&(!q.rooms||h.rooms===+q.rooms)&&convenience.every(k=>!q[k]||h.amen.includes(k))&&matches(h)&&
+     (!q.kind||StayraData.TYPES[h.type]===q.kind)&&(!q.pets||h.pets)&&h.guests>=+q.people&&
+     (!(q.low||q.high)||estimate(h,q)!==null)&&(!q.low||estimate(h,q)>=+q.low)&&(!q.high||estimate(h,q)<=+q.high))
      .sort((a,b)=>a.price-b.price);
    const grid=el('samples');grid.replaceChildren();
    el('examples').hidden=!rows.length;
    for(const h of rows){
      const card=document.createElement('article');
-     const add=(parent,tag,text)=>{const x=document.createElement(tag);x.textContent=text;parent.append(x);return x};
-     const pic=(parent,path)=>{const img=add(parent,'img','');img.alt=h.photos.length===1?h.city:h.title;img.src=path;img.loading='lazy'};
-     const amount=(h.price*nights).toLocaleString('ru')+(q.start?' ₽ за весь срок':' ₽ за ночь');
-     const area=h.city+' · '+h.area.split(' · ')[0]+' · до '+h.guests+' гостей';
-     const photos=samplePhotos[h.id]?.map(name=>'img/rooms/'+name+'.jpg')||h.photos;
-     pic(card,photos[0]);add(card,'span','Демо');add(card,'h3',h.title);
-     comforts(add(card,'p',area),h.amen);add(card,'strong',amount);
-     const open=add(card,'button','Посмотреть пример');
-     open.onclick=()=>{
-       Saved.recent(h.id);
-       const body=el('sample-body');body.replaceChildren();
-       add(body,'small','Демо · бронирование недоступно');
-       add(body,'h2',h.title).id='sample-name';add(body,'p',area);
-       add(body,'strong',amount);
-       if(q.start)add(body,'p',q.start+' — '+q.finish+' · '+q.people+' гост.');
-       add(body,'p',h.amen.map(k=>demo.AMEN[k]).filter(Boolean).join(' · '));
-       for(const path of photos)pic(body,path);
-       el('sample').onclose=()=>open.focus({preventScroll:true});el('sample').showModal();el('sample').scrollTop=0;
-     };
+     const value=estimate(h,q);
+     const amount=value===null?'Цена по запросу':(q.start?'≈ ':'от ')+money(value)+(q.start?' за весь срок':' за ночь');
+     Object.assign(add(card,'img',''),h.photos[0]);
+     add(card,'h3',h.title);
+     comforts(add(card,'p',h.city+' · '+h.area+' · 86 м² · до 6 гостей'),h.amen);
+     add(card,'strong',amount);
+     const open=add(card,'button','Фото и условия');
+     open.onclick=()=>details(h,q,amount,open);
      card.dataset.sample=h.id;grid.append(card);card.append(Saved.button(h.id));
+     if(params.get('object')===h.id.slice(1)&&!opened){opened=true;open.click()}
+
    }
  }
  const price=n=>Number.isSafeInteger(+n)&&+n>0;
@@ -226,23 +261,23 @@
         !Number.isInteger(result.count)||homes.some(h=>!h||!price(h.id)||!price(h.total)||!price(h.capacity)||
         typeof h.city!=='string'||typeof h.title!=='string'))throw SyntaxError();
      if(!append){
-       const cities=[...new Set([...result.cities,...examples.map(h=>h.city)])];
+       const cities=[...new Set([...result.cities,...published.map(h=>h.city)])];
        cityLinks(cities,q);
-       filters({cities,kinds:[...new Set([...result.kinds,...examples.map(h=>demo.TYPES[h.type])])]},q);
-       if(!homes.length||collection)showExamples(q);
+       filters({cities,kinds:[...new Set([...result.kinds,...published.map(h=>StayraData.TYPES[h.type])])]},q);
+       showPublished(q);
      }
      if(collection&&!homes.length){
-       state(collection==='favs'?'Избранное':'Недавно смотрели',el('examples').hidden?'Здесь пока нет доступных вариантов. Проверьте фильтры или откройте каталог.':'Доступны демонстрационные варианты.');return
+       state(collection==='favs'?'Избранное':'Недавно смотрели',el('examples').hidden?'Здесь пока нет доступных вариантов. Проверьте фильтры или откройте каталог.':'Свободные даты проверяются на Суточно.ру.');return
      }
      if(q.bbox&&!homes.length&&el('examples').hidden){state('В этой области ничего не найдено','Расширьте карту или снимите ограничение.');return}
-     if(!result.cities.length){state('Пока нет опубликованных объектов',el('examples').hidden?'Попробуйте другой город или измените фильтры.':'Ниже можно посмотреть примеры без регистрации.');return}
+     if(!homes.length&&!el('examples').hidden){state('Найдено вариантов — '+el('samples').childElementCount,'Свободные даты и итоговая цена — на Суточно.ру.');return}
      if(!homes.length){state('Нет подходящих вариантов','Попробуйте изменить даты, бюджет или число гостей.');return}
-     el('heading').textContent='Найдено вариантов — '+result.count;
+     el('heading').textContent='Найдено вариантов — '+(result.count+el('samples').childElementCount);
      homes.forEach(h=>render(h,+h.total,!!q.start,q));
      next=result.next;
      more.hidden=!next;
-     const count=el('cards').childElementCount;
-     el('message').textContent=(q.start?'По стоимости за весь срок':'По базовой цене за ночь')+' · Показано '+count+' из '+result.count;
+     const extra=el('samples').childElementCount,count=el('cards').childElementCount+extra;
+     el('message').textContent=(q.start?'По стоимости за весь срок':'По базовой цене за ночь')+' · Показано '+count+' из '+(result.count+extra);
      const pressure=result.pressure;
      if(pressure?.sample>=30&&pressure.booked*5>=pressure.sample*4&&pressure.booked<=pressure.sample)
       el('message').textContent+=' · На часть этих дат или весь срок есть брони у '+Number(pressure.booked)+' из '+Number(pressure.sample)+' отдельных домов и квартир города в Простории.';
@@ -252,6 +287,7 @@
      if(error.status===409){state('Результаты изменились','Обновите поиск, чтобы увидеть актуальные цены.',true);return}
      if(error.status===400){state('Проверьте параметры поиска','Измените даты, тип жилья или бюджет.');return}
      if(append){more.hidden=false;el('message').textContent='Не удалось загрузить продолжение. Повторите попытку.';return}
+     cityLinks(published.map(h=>h.city),q);showPublished(q);
      state(error instanceof SyntaxError?'Сервер вернул нечитаемый ответ':'Нет связи с каталогом','Ваш выбор сохранён. Повторите проверку.',true);
    }
  }

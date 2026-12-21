@@ -35,7 +35,7 @@
    const length=metres<1000?'менее 1 км':'около '+Math.round(metres).toLocaleString('ru')+' км';
    const line=document.createElement('small');line.className='straight-line';
    line.textContent=point.label+' · '+length+' по прямой';
-   line.title=card.dataset.sample?'Условная точка демо-объекта':'До примерной точки района, указанной хозяином';
+   line.title='До приблизительной точки на карте';
    card.querySelector('p')?.append(line)
   }
  }
@@ -46,7 +46,7 @@
    point.label=$('point-type').value;
    pin=L.circleMarker(point,{radius:10,color:'#fff',weight:3,fillColor:'#cd124a',fillOpacity:1,interactive:false,pane:'markerPane'}).addTo(map);
    pin.bindTooltip(point.label,{permanent:true,direction:'top',offset:[0,-10]});
-   info.textContent='Вы выбрали «'+point.label+'». По прямой до примерной точки хозяина или демо-объекта. Карта OpenStreetMap. Время в пути не рассчитывается.';
+   info.textContent='Вы выбрали «'+point.label+'». По прямой до приблизительной точки на карте. Карта OpenStreetMap. Время в пути не рассчитывается.';
   }
   distances()
  }
@@ -88,14 +88,14 @@
   }
   for(const [key,items] of groups){
    const xy=key.split(',').map(Number),button=document.createElement('span');
-   button.textContent=(items.length>1?'от ':'')+items[0].querySelector('strong').textContent.split(' ₽')[0]+' ₽'+(items.length>1?' · '+items.length:'');
+   const price=items[0].querySelector('strong').textContent;button.textContent=price.includes(' ₽')?price.split(' ₽')[0]+' ₽'+(items.length>1?' · '+items.length:''):'По запросу';
    const marker=L.marker(xy,{title:items.map(x=>x.querySelector('h3').textContent).join(', '),icon:L.divIcon({className:'price-pin',html:button,iconSize:[100,34],iconAnchor:[50,17]})}).addTo(layer);
    let i=0;
    marker.on('click',()=>{const card=items[i++%items.length];select(card,marker);card.scrollIntoView({block:'center'});card.querySelector('button,a')?.focus({preventScroll:true})});
    for(const card of items){card.querySelector('button,a').onfocus=()=>select(card,marker);card.onpointermove=event=>{if(event.pointerType!=="mouse")return;select(card,marker);if(!map.getBounds().contains(xy))map.panTo(xy)};}
   }
   if(bounds.length&&!area&&!point)map.fitBounds(bounds,{padding:[58,32],maxZoom:14,animate:false});
-  summary=bounds.length?'На карте '+bounds.length+' из '+cards.length+' · Район указан приблизительно'+(cards[0]?.dataset.sample?' · Демо':''):'Для этих вариантов нет координат';
+  summary=bounds.length?'На карте '+bounds.length+' из '+cards.length+' · Район указан приблизительно':'Для этих вариантов нет координат';
   if(!failed)status.textContent=summary;
  }
  function toggle(id,control,show){
