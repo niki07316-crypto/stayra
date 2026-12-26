@@ -52,7 +52,19 @@ const area=(label,key,n,value='')=>`<label>${label}<textarea name="${key}" maxle
 const range=(opts='required')=>'<div class="fields">'+field('Заезд','start','','date',opts)+field('Выезд','finish','','date',opts)+'</div>';
 const hidden=(k,v)=>'<input type="hidden" name="'+k+'" value="'+e(v)+'">';
 const shortDate=d=>new Date(d+'T00:00:00Z').toLocaleDateString('ru',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-const states={pending:'Ждёт ответа',approved:'Подтверждена',cancelled:'Отменена',declined:'Отклонена',expired:'Срок истёк',changed:'Объявление изменилось'};
+const states={pending:'Заявка на рассмотрении',approved:'Бронь подтверждена',cancelled:'Отмена',declined:'Заявка отклонена',expired:'Срок заявки истёк',changed:'Объявление изменилось'};
+function stayLabel(r){
+ if(r.state!=='approved')return states[r.state]||'Уточняем статус';
+ if(!r.license||r.license.phase==='paid')return states.approved;
+ return licenseNames[r.license.phase]||'Уточняем статус оплаты'
+}
+function routeHeading(){
+ const item=/^[1-9]\d*$/.test(location.hash.split('/')[1]||'');
+ const detail={stays:'Моя поездка',incoming:'Заявка гостя',messages:'Переписка',help:'Обращение'};
+ const title=page==='catalog'&&new URLSearchParams(location.search).has('home')?'Карточка жилья':item&&detail[page]||names[page];
+ document.title=title+' — Простория';
+ $('.intro h1').textContent=title
+}
 const quotes=new Map();
 function breakdown(q){
  return '<details class="bill"><summary>Стоимость по ночам</summary>'+Object.entries(q).map(([d,n])=>'<div class="rule line">'+shortDate(d)+'<strong>'+money(n)+'</strong></div>').join('')+'</details>'
@@ -80,7 +92,7 @@ function offer(h,start,finish,people,n){
  ${savings(pct,gross,total)}${breakdown(quote)}${h.licenseBps?splitLicense(total*100,h.licenseBps):`<p>После согласия хозяина через ЮKassa — ${money(Math.round(total*9)/100)}. При заселении хозяину — ${money(total-Math.round(total*9)/100)}. Плата 9% входит в итог. Точный расчёт и условия появятся до отправки заявки.</p>`}
  ${form('reserve',h,field('Ранний заезд · по желанию','early',new URLSearchParams(location.search).get('early')||'','time','')+'<small>По местному времени. Дождитесь отдельного ответа хозяина.</small>','Проверить и отправить',true)}</div>`
 }
-const licenseNames={request:'Ждём решения хозяина',due:'Резерв · ждём перевод',reported:'Проверяем перевод',paid:'Оплата лицензии сверена',check_cancel:'Отмена · проверяем перевод',return_due:'Ожидает возврата',returned:'Возврат выполнен',void:'Резерв закрыт'};
+const licenseNames={request:'Заявка на рассмотрении',due:'Резерв · ожидает оплаты',reported:'Проверяем перевод',paid:'Оплата подтверждена',check_cancel:'Отмена · проверяем перевод',return_due:'Ожидается возврат',returned:'Возврат выполнен',void:'Резерв закрыт'};
 function splitLicense(total,bps,fee=Math.round(total*bps/10000)){
  return '<div class="license"><small>Учебная оплата · деньги не переводите</small><div>Простории за лицензию · '+bps/100+'% <b>'+money(fee/100)+'</b></div><div>Хозяину при заселении <b>'+money((total-fee)/100)+'</b></div><small>Оба платежа входят в итоговую цену.</small></div>'
 }
@@ -95,7 +107,8 @@ function licTrip(r){
   let controls='';
   if(x.phase==='due'&&!+r.owner&&r.state==='approved'&&x.due*1000>Date.now())controls+=form('payOnline',null,hidden('stay',r.id),'Оплатить '+fee+' через ЮKassa',true);
   if(['due','check_cancel','return_due','void'].includes(x.phase))controls+=form('paymentStatus',null,hidden('stay',r.id),'Проверить оплату или возврат');
-  return '<section class="license"><strong>'+e(licenseNames[x.phase]||x.phase)+'</strong><p>Плата за модуль · '+fee+'</p>'+(x.refundedMinor?'<p>Возвращено гостю · '+money(x.refundedMinor/100)+'</p>':'')+controls+'</section>';
+  const note=licenseNames[x.phase]||'Уточняем статус оплаты';
+  return '<section class="license">'+(note===stayLabel(r)?'':'<strong>'+e(note)+'</strong>')+'<p>Плата за модуль · '+fee+'</p>'+(x.refundedMinor?'<p>Возвращено гостю · '+money(x.refundedMinor/100)+'</p>':'')+controls+'</section>';
  }
  let msg=licenseNames[x.phase],buttons='';
  if(x.phase==='due'){
@@ -424,8 +437,8 @@ function reservations(w){
   const listing=owner&&w.mine?.find(h=>+h.id===+r.home);
   const stale=listing&&(listing.details?.manualCheck||listing.channels?.some(c=>c.stale));
   const act=(state,label)=>form('decision',{id:r.home},hidden('stay',r.id)+hidden('bookedStart',r.start)+hidden('bookedFinish',r.finish)+hidden('state',state)+(stale&&state==='approved'?'<label><input required type="checkbox" name="checkedCalendar" value="yes"> Я вручную проверил эти даты во всех календарях</label>':''),label,state==='approved');
-  return `<article class="panel trip" data-trip="${+r.id}" ${r.license?'data-license':''}><small class="tag ${r.state==='approved'?'live':''}">${r.license&&r.state==='approved'&&r.license.phase!=='paid'?'Резерв':states[r.state]}</small> <small>${tripGroups[r.group]||''}</small>
-  <small>${owner?'Входящая':'Моя заявка'} №${+r.id}${owner&&r.unit?' · Единица №'+Number(r.unit):''}</small><h2>${e(r.title)}</h2>
+  return `<article class="panel trip" data-trip="${+r.id}" ${r.license?'data-license':''}><small class="tag ${r.state==='approved'&&(!r.license||r.license.phase==='paid')?'live':''}">${stayLabel(r)}</small> <small>${r.license&&r.license.phase!=='paid'?'':tripGroups[r.group]||''}</small>
+  <small>${r.state==='approved'&&(!r.license||r.license.phase==='paid')?'Бронь':'Заявка'} №${+r.id}${owner&&r.unit?' · Единица №'+Number(r.unit):''}</small><h2>${e(r.title)}</h2>
   <p>${shortDate(r.start)} — ${shortDate(r.finish)} · гости — ${+r.people}</p>
   ${['declined','expired','changed','cancelled'].includes(r.state)?'<p>К оплате ничего нет.</p>'+(owner?'':'<a class="textlink" href="/search?'+new URLSearchParams({start:r.start,finish:r.finish,people:r.people})+'">Найти другое жильё на те же даты →</a>'):`<strong class="list-price">${money(r.totalMinor==null?r.total:r.totalMinor/100)}</strong>${breakdown(JSON.parse(r.quote))}`}
   ${owner&&r.hostMinor!=null?'<p><b>К получению от гостя · '+money(r.hostMinor/100)+'</b><br><small>Расчёт по условиям брони. Получение денег не подтверждено.</small></p>':''}
@@ -439,9 +452,9 @@ function reservations(w){
   <div class="line trip-tools"><button data-print-trip>Печать памятки</button>
   ${r.group!=='past'&&(!r.license||r.license.phase==='paid')?'<button data-arrival>Как заселиться</button>':''}</div>
   <p class="arrival-info" role="status" hidden></p>`:''}
-  ${r.history?.length?'<details class="events"><summary>История заявки</summary>'+r.history.map(x=>'<p>'+date(x.created)+' · '+states[x.state]+'</p>').join('')+(r.state==='expired'?'<p>'+date(r.expires)+' · Срок истёк</p>':'')+'</details>':''}
+  ${r.history?.length?'<details class="events"><summary>История заявки</summary>'+r.history.map(x=>'<p>'+date(x.created)+' · '+(x.state==='approved'&&r.license?'Резерв открыт':states[x.state])+'</p>').join('')+(r.state==='expired'?'<p>'+date(r.expires)+' · Срок истёк</p>':'')+'</details>':''}
   ${pending?'<p>Срок ответа до '+date(r.expires)+' по вашему времени</p>':''}
-  <div class="line">${pending&&owner?act('approved','Подтвердить')+act('declined','Отклонить'):pending||r.state==='approved'&&r.group==='upcoming'?act('cancelled','Отменить'):''}
+  <div class="line">${pending&&owner?act('approved',r.license?'Открыть резерв':'Подтвердить бронь')+act('declined','Отклонить'):pending||r.state==='approved'&&r.group==='upcoming'?act('cancelled','Отменить'):''}
   <a class="textlink" href="#messages/${+r.thread}">Переписка →</a></div>${tripLinks(r)}${tripExtras(r)}${r.state==='approved'?helpForm(r.id):''}${mutualRating(r)}${guestFeedback(r)}</article>`
  }).join('')||(incoming?'<section class="panel"><h2>Пока нет заявок гостей</h2><a href="#manage">Моё жильё →</a></section>':'<section class="panel"><h2>Куда отправимся?</h2><p>Здесь появятся ваши поездки.</p><a class="textlink" href="/">Подобрать жильё →</a></section>'))+'</div>'+(w.archiveEnabled?demoArchive():'')
 }
@@ -833,7 +846,7 @@ function today(w){
   const host=!!+r.owner,pending=r.state==='pending';
   return `<article class="panel"><small class="tag ${host?'live':''}">${host?'Принимаю':'Еду'}</small>
    <h2>${e(r.title)}</h2><p>${shortDate(r.start)} — ${shortDate(r.finish)}</p>
-   <p>${pending?(host?'Ответить до ':'Ожидаем ответ до ')+date(r.expires)+' по вашему времени':tripGroups[r.group]}</p>
+   <p>${pending?(host?'Ответить до ':'Ожидаем ответ до ')+date(r.expires)+' по вашему времени':stayLabel(r)}</p>
    <a class="textlink" href="#${host?'incoming':'stays'}/${+r.id}">${host&&r.move?.status==='pending'?'Рассмотреть перенос':pending&&host?'Рассмотреть заявку':host?'Открыть бронь':'Открыть поездку'} →</a></article>`
  }).join('');
  const draft=w.mine.some(h=>h.status==='draft');
@@ -973,7 +986,7 @@ async function render(message='',navigation=false){
  thread=page==='messages'&&/^\d+$/.test(thread)?thread:'';
  expandRail(false);
  setReturn();
- $('.intro h1').textContent=names[page];$('.intro .primary').hidden=page==='catalog';tabs({});box.innerHTML='';tell('Загрузка…');
+ routeHeading();$('.intro .primary').hidden=page==='catalog';tabs({});box.innerHTML='';tell('Загрузка…');
  try{
   const requested=new URLSearchParams(location.search).get('home');
   if(page==='catalog'&&requested!==null&&!/^[1-9][0-9]{0,8}$/.test(requested)){tell();listing(null);return}

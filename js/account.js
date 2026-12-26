@@ -1,5 +1,9 @@
 (() => {
   const panel = document.querySelector('#panel');
+  new MutationObserver(()=>{
+    const heading=panel.querySelector('h1');
+    if(heading)document.title=heading.textContent+' — Простория';
+  }).observe(panel,{childList:true});
   const status = document.querySelector('#status');
   const mode = '<input type="hidden" name="mode" value="guest">';
   const password = '<label>Новый пароль<input required name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password"><small>От 8 символов. Можно использовать фразу без цифр и спецзнаков.</small></label>';
