@@ -260,3 +260,22 @@ html:has(.viewer[open]){overflow:hidden}
 .hub-filter :focus-visible,#folder-bar :focus-visible,.folder-select:focus-visible{outline:3px solid #a43515;outline-offset:2px}
 .grid-hub article[hidden],.support-card[hidden]{display:none!important}
 [data-notice].panel{border:0;border-top:1px solid #ddd;border-radius:0;box-shadow:none;padding:14px 0}
+
+.home-wizard .wizard-tabs,.quality{display:flex;flex-wrap:wrap;gap:6px}
+.home-wizard .wizard-tabs button,.home-wizard .quality button{font:inherit;font-weight:650;font-size:14px;padding:10px 12px;border-radius:12px;background:#f1f3f7;color:#232737}
+.home-wizard .wizard-tabs [aria-pressed=true]{background:#141722;color:#fff}
+.home-wizard section:not([hidden]){display:grid;gap:16px;min-width:0}
+.home-wizard [hidden]{display:none!important}
+.home-wizard :focus-visible{outline:3px solid #ba1646;outline-offset:3px}
+.home-wizard .quality,.proposed,.day-note{display:block;background:#f7f8fb;border-radius:16px;padding:14px;margin:12px 0;overflow-wrap:anywhere}
+.home-wizard .quality button{margin:3px;background:white}
+.inventory-calendar .days button.mark-stay{background:#e2eafe;color:#153077}
+.inventory-calendar .days button.mark-hold{background:#fff1cf;color:#714007}
+.inventory-calendar .days button.mark-manual{background:#fce1e6;color:#851332}
+.inventory-calendar .days button.mark-feed{background:#daf5e8;color:#17503f}
+.home-wizard,.home-wizard fieldset,.home-wizard .wizard-tabs,.home-wizard .line{min-width:0;max-width:100%;box-sizing:border-box}
+@media(min-width:900px){
+ .grid-hub>article:has(.home-wizard):only-child,.grid-hub>article:has(>details[open] .home-wizard){grid-column:1/-1}
+ .home-wizard .wizard-tabs{gap:10px}
+ .home-wizard .wizard-tabs button{flex:1 1 auto}
+}

@@ -354,7 +354,7 @@
    append('h3',h.title);
    comforts(append('p',[h.city,h.region,h.district].filter(Boolean).join(' · ')+' · '+h.kind+' · До '+h.capacity+' чел.'),h.amenities);
    const basis={owner:'Право собственности',representative:'Полномочия представителя',lease:'Разрешение на сдачу по договору'}[h.proof?.basis];
-   if(basis)append('p','Проверено · '+basis);
+   if(basis&&+h.proof.created>0)append('p','Проверено · '+basis+' · '+new Date(h.proof.created*1000).toLocaleDateString('ru'));
    if(h.discountPercent&&h.originalTotal>total){
      const label=document.createElement('small');label.className='comfort-summary';
      label.textContent='−'+h.discountPercent+'% за срок · экономия '+(h.originalTotal-total).toLocaleString('ru')+' ₽';
@@ -447,7 +447,7 @@
      if(key!==generation)return;
      const homes=result?.homes;
      if(!Array.isArray(homes)||!Array.isArray(result.kinds)||!Array.isArray(result.cities)||
-        !Number.isInteger(result.count)||homes.some(h=>!h||!price(h.id)||!price(h.total)||!price(h.capacity)||
+        !Number.isInteger(result.count)||homes.some(h=>!h||!price(h.id)||!(Number.isFinite(h.total)&&h.total>0)||!price(h.capacity)||
         typeof h.city!=='string'||typeof h.title!=='string'))throw SyntaxError();
      if(!append){
        recommendations(result,q);
