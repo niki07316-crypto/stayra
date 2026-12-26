@@ -40,7 +40,48 @@
    };
    chips.append(remove);
  }
+ function setupParty(){
+  const open=document.createElement('button');
+  open.type='button';open.className='party-open';open.setAttribute('aria-haspopup','dialog');
+  open.setAttribute('aria-label','Выбрать число гостей');open.textContent='⌄';
+  const wrap=document.createElement('div');wrap.className='party-field';
+  people.before(wrap);wrap.append(people,open);
+  const dialog=document.createElement('dialog');dialog.className='party-sheet';
+  dialog.setAttribute('aria-labelledby','party-title');
+  dialog.innerHTML='<header><h2 id="party-title">Сколько гостей?</h2><button type="button" aria-label="Закрыть без изменений">×</button></header>'+
+   '<div class="party-row"><button type="button" aria-label="Уменьшить число гостей">−</button><output aria-live="polite"></output><button type="button" aria-label="Увеличить число гостей">+</button></div>'+
+   '<button class="party-apply" type="button">Готово</button>';
+  document.body.append(dialog);
+  const [close,minus,plus,apply]=dialog.querySelectorAll('button');
+  let draft;
+  function paint(){
+   dialog.querySelector('output').value=String(draft);
+   minus.disabled=draft<=Number(people.min);
+   plus.disabled=draft>=Number(people.max);
+   if(document.activeElement===minus&&minus.disabled)plus.focus();
+   if(document.activeElement===plus&&plus.disabled)minus.focus()
+  }
+  open.onclick=()=>{
+   draft=people.validity.valid?people.valueAsNumber:1;
+   paint();dialog.showModal();(plus.disabled?minus:plus).focus()
+  };
+  minus.onclick=()=>{draft--;paint()};
+  plus.onclick=()=>{draft++;paint()};
+  close.onclick=()=>dialog.close();
+  apply.onclick=()=>{
+   people.value=String(draft);
+   for(const event of ['input','change'])people.dispatchEvent(new Event(event,{bubbles:true}));
+   dialog.close()
+  };
+  dialog.onclose=()=>open.focus({preventScroll:true})
+ }
+ setupParty();
  function validate(){
+   const first=start.valueAsNumber;
+   const shift=n=>new Date(first+n*day).toISOString().slice(0,10);
+   if(Number.isFinite(first)&&start.value>=today&&start.value<'9999-10-01'){
+     finish.min=shift(1);finish.max=shift(90)
+   }else{finish.min=today;finish.removeAttribute('max')}
    el('budget').textContent=start.value&&finish.value?'Бюджет за весь срок, ₽':'Бюджет за ночь, ₽';
    high.setCustomValidity(low.value&&high.value&&+low.value>+high.value?'Максимальная цена ниже минимальной':'');
    start.setCustomValidity(!start.value&&finish.value?'Выберите дату заезда':'');
@@ -61,7 +102,8 @@
    errors.textContent='';
    if(!invalid)return true;
    const field=invalid;
-   if(field.closest('#filters'))field.after(errors);else form.after(errors);
+   if(field===people)field.closest('.party').append(errors);
+   else field.after(errors);
    field.setAttribute('aria-invalid','true');
    field.setAttribute('aria-errormessage',errors.id);
    const label=field.getAttribute('aria-label')||field.labels?.[0]?.textContent||'Значение';

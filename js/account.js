@@ -46,7 +46,14 @@
     const phone=panel.querySelector('[name=phone]');
     if(phone){
       phone.value=previous;
-      phone.oninput=()=>phone.setCustomValidity('');
+      const issue=document.createElement('small');
+      issue.id='phone-issue';issue.setAttribute('role','alert');issue.hidden=true;
+      phone.after(issue);phone.setAttribute('aria-describedby',issue.id);
+      phone.oninvalid=()=>{
+        phone.setAttribute('aria-invalid','true');issue.hidden=false;
+        issue.textContent=phone.value?'Проверьте номер. Пример формата +7 900 000-00-00':'Введите номер телефона';
+      };
+      phone.oninput=()=>{phone.setCustomValidity('');phone.removeAttribute('aria-invalid');issue.hidden=true;issue.textContent=''};
       phone.onblur=()=>{
         const digits=phone.value.replace(/[ ()\u00a0\u202f-]/g,'').match(/^(?:\+7|7|8)?(9\d{9})$/)?.[1];
         if(digits)phone.value='+7 '+digits.slice(0,3)+' '+digits.slice(3,6)+'-'+digits.slice(6,8)+'-'+digits.slice(8);
