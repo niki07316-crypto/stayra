@@ -916,13 +916,63 @@ function showChat(data,older=false){
  else{el.innerHTML=html;last=Number(rows.at(-1)?.id||0);if(near)el.scrollTop=el.scrollHeight}
  $('#older').hidden=rows.length<80;$('#older').dataset.before=rows[0]?.id||''
 }
-async function render(message=''){
+// Keep navigation metadata scoped to the current history entry. Never store messages or form values.
+const backLink=document.createElement('a');
+backLink.className='textlink';
+backLink.hidden=true;
+box.before(backLink);
+let opening=null;
+const nestedRoute=/^#(stays|incoming|messages)\/[1-9]\d*$/;
+box.addEventListener('click',ev=>{
+ const a=ev.target.closest('a[href^="#"]');
+ if(!a||ev.defaultPrevented||ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey||
+    !nestedRoute.test(a.hash)||a.hash===location.hash)return;
+ const pos={route:location.hash,y:scrollY,inbox:$('.inbox')?.scrollTop||0,
+   messages:$('#messages')?.scrollTop||0,link:a.hash,trip:a.closest('[data-trip]')?.dataset.trip};
+ history.replaceState({...history.state,position:pos},'');
+ opening={url:a.href,source:location.hash};
+});
+function routeChange(){
+ if(opening?.url===location.href)history.replaceState({parentRoute:opening.source},'');
+ opening=null;
+ render('',true)
+}
+function setReturn(){
+ const nested=nestedRoute.exec(location.hash);
+ backLink.hidden=!nested;
+ if(!nested)return;
+ const parent=history.state?.parentRoute;
+ const previous=parent?.slice(1).split('/')[0];
+ const known=Object.hasOwn(names,previous);
+ backLink.href=known?parent:'#'+nested[1];
+ backLink.textContent='← '+names[known?previous:nested[1]];
+ backLink.onclick=known?ev=>{
+  if(ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey)return;
+  ev.preventDefault();history.back()
+ }:null;
+}
+function restorePosition(){
+ const pos=history.state?.position;
+ if(pos?.route===location.hash){
+  const area=pos.trip?box.querySelector('[data-trip="'+Number(pos.trip)+'"]'):box;
+  const link=[...(area?.querySelectorAll('a')||[])].find(a=>a.hash===pos.link);
+  link?.focus({preventScroll:true});
+  if($('.inbox'))$('.inbox').scrollTop=pos.inbox;
+  if($('#messages'))$('#messages').scrollTop=pos.messages;
+  window.scrollTo({top:pos.y,behavior:'instant'});
+ }else if(thread){
+  const chat=box.querySelector('.split section');
+  if(chat){chat.tabIndex=-1;chat.focus({preventScroll:true});backLink.scrollIntoView({block:'start'})}
+ }
+}
+async function render(message='',navigation=false){
  const key=++epoch;
  [page,thread]=location.hash.slice(1).split('/');
  if(!page)page=({cabinet:'manage',trips:'stays','booking-status':'stays'})[location.pathname.slice(1).replace('.html','')];
  if(!Object.hasOwn(names,page))page='catalog';
  thread=page==='messages'&&/^\d+$/.test(thread)?thread:'';
  expandRail(false);
+ setReturn();
  $('.intro h1').textContent=names[page];$('.intro .primary').hidden=page==='catalog';tabs({});box.innerHTML='';tell('Загрузка…');
  try{
   const requested=new URLSearchParams(location.search).get('home');
@@ -955,6 +1005,7 @@ async function render(message=''){
    box.innerHTML='<div class="split"><aside class="panel inbox">'+inbox(w)+'</aside><section class="panel">'+(t?`<h2>${e(t.title)}</h2><small>${t.partner==='Гость'?'Принимаю':'Еду'} · ${e(t.partner)} · №${+t.id}</small><p>Не переводите предоплату по ссылке из чата или на личную карту.</p>${helpForm(null,t.id)}<button id="older" hidden>Ранее</button><div id="messages" role="log"></div>`+form('send',null,area('Ваш ответ','text',1000),'Отправить',true):'Выберите диалог')+'</section></div>';
    if(t){const data=await call('chat',{thread});if(key===epoch){showChat(data);$('#messages').scrollTop=$('#messages').scrollHeight;t.unread=0;tabs(w);$('.inbox').innerHTML=inbox(w)}}
   }
+  if(navigation&&key===epoch)restorePosition();
  }catch(err){if(key===epoch)failure(err)}
 }
 box.onclick=async ev=>{
@@ -1193,7 +1244,7 @@ async function refreshWorkspace(){
 setInterval(refreshWorkspace,15000);
 addEventListener('online',refreshWorkspace);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshWorkspace()});
-addEventListener('hashchange',()=>render());
-addEventListener('pageshow',ev=>{if(ev.persisted)render()});
+addEventListener('hashchange',routeChange);
+addEventListener('pageshow',ev=>{if(ev.persisted)render('',true)});
 render()
 })();
