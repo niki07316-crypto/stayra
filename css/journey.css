@@ -68,3 +68,43 @@
  :is(.mast .frame,#site-nav) a.host-door{font-size:12px;padding:0 10px}
 }
 @media print{.section-rail,.journey-footer{display:none!important}.hub .workspace:has(.section-rail){display:block}}
+
+/* U011. Full-width sections share one axis. Reading and sign-in panels stay centred. */
+:root{--page-gutter:16px;--column-gap:12px;--page-width:min(1440px,100% - 2 * var(--page-gutter))}
+@media(min-width:480px){:root{--page-gutter:20px;--column-gap:16px}}
+@media(min-width:720px){:root{--page-gutter:24px}}
+@media(min-width:960px){:root{--page-gutter:32px}}
+@media(min-width:1200px){:root{--page-gutter:40px;--column-gap:20px}}
+@media(min-width:1360px){:root{--page-gutter:48px;--column-gap:24px}}
+body .frame,body.results .frame.content,body .hub,body .hub:has(.section-rail:not([hidden])){
+ width:var(--page-width);max-width:1440px;margin-inline:auto;min-width:0
+}
+body #site-nav,body .journey-footer:not(:empty){padding-inline:max(var(--page-gutter), (100% - 1440px) / 2)}
+body>main:has(>#panel),body>main:has(>section>#panel){width:min(960px,100% - 2 * var(--page-gutter))}
+main.info{width:min(800px,100% - 2 * var(--page-gutter));padding-inline:0}
+body .workspace:has(.section-rail:not([hidden])),.hub .grid-hub,.results .layout,body .journey-footer:not(:empty){gap:var(--column-gap)}
+.results .layout>* , .hub .grid-hub>*, .hub .split>*{min-width:0}
+.results #cards article,.results #samples article{overflow-wrap:anywhere}
+@media(min-width:951px) and (max-width:1150px){
+ .results .layout:not(:has(#geo[hidden])){grid-template-columns:196px minmax(0,1fr) 29%}
+ .results #cards article,.results #samples article{grid-template-columns:34% minmax(0,1fr);column-gap:12px}
+}
+@media(min-width:941px) and (max-width:1120px){
+ .hub .workspace:has(.section-rail:not([hidden])){grid-template-columns:224px minmax(0,1fr)}
+ .hub .grid-hub{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:380px){
+ .travel #search-form{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px}
+ .travel #search-form>div{padding-inline:4px}
+ .travel #search-form input[type=date]{min-width:0;font-size:13px}
+ .hub .intro{gap:8px}
+ .hub .intro .primary{padding-inline:12px}
+}
+
+/* U012. Use the shipped Cyrillic faces, including for navigation and currency. */
+:root{--ui-type:Inter,system-ui,sans-serif}
+body,body .journey a,body #site-nav .journey a,body .mast .frame .host-door,body #site-nav .host-door{font-family:var(--ui-type)}
+main :is(h1,h2,h3){font-family:var(--ui-type);overflow-wrap:anywhere;hyphens:manual;text-wrap:pretty}
+main h1{text-wrap:balance}
+:is(.license,.stay-report,.trip,#cards,.info) :is(b,strong,dd,time),#search-form input{font-variant-numeric:tabular-nums}
+#cards article :is(a,button),.hub button,.hub .primary{white-space:normal;overflow-wrap:anywhere;min-width:0}
