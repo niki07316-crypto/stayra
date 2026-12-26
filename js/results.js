@@ -5,7 +5,7 @@
  const collection={favs:'Избранное',recent:'Недавно просмотренные'}[Saved.mode];
  if(collection)$('destination').textContent=collection;
  document.title=(collection||'Поиск жилья')+' — Простория';
- $('reset').onclick=()=>{form.elements.district?.remove();form.elements.region?.remove();for(const k of ['low','high','kind','rooms','beds'])form.elements[k].value='';for(const el of $('filters').querySelectorAll('[type=checkbox]'))el.checked=false;form.dispatchEvent(new Event('input'));form.requestSubmit()};
+ $('reset').onclick=()=>{form.elements.district?.remove();form.elements.region?.remove();for(const k of ['low','high','kind','rooms','beds','bedCount'])form.elements[k].value='';for(const el of $('filters').querySelectorAll('[type=checkbox]'))el.checked=false;form.dispatchEvent(new Event('input'));form.requestSubmit()};
  const order=$('order'),list=$('cards');
  function counter(){
   const n=[...$('filters').querySelectorAll('input,select')].filter(e=>e.type==='checkbox'?e.checked:e.value!=='').length;
@@ -18,7 +18,7 @@
   rows.sort((a,b)=>value(a)-value(b)||a.dataset.price-b.dataset.price||a.dataset.home-b.dataset.home);
   if(rows.some((c,i)=>c!==before[i]))list.replaceChildren(...rows)
  }
- order.onchange=sortCards;
+ order.onchange=()=>{sortCards();document.dispatchEvent(new Event('sort-all'))};
  let map,layer,failed=false,summary='';
  let area=null;
  function searchArea(bounds){
@@ -65,7 +65,7 @@
    if(id!==geoRequest)return;
    $('point-type').value='Моё место';
    place(L.latLng(coords.latitude,coords.longitude));
-   order.value='distance';sortCards()
+   order.value='distance';order.onchange()
   },fallback,{timeout:8000,maximumAge:60000})
  };
  function place(latlng){
@@ -100,7 +100,13 @@
     const c=map.getCenter().wrap();
     link.href='https://yandex.ru/maps/?ll='+c.lng.toFixed(4)+'%2C'+c.lat.toFixed(4)+'&z='+Math.min(18,map.getZoom());
    }
-   map.on('moveend',updateLink);updateLink();
+   const saved=history.state?.mapView;
+   if(saved){map.setView(saved.center,saved.zoom,{animate:false});map.userZoom=true}
+   map.on('zoomend dragend',()=>{
+    map.userZoom=true;
+    const c=map.getCenter();
+    history.replaceState({...history.state,mapView:{center:[c.lat,c.lng],zoom:map.getZoom()}},'')
+   });map.on('moveend',updateLink);updateLink();
    $('find-area').disabled=choose.disabled=false;
    map.on('click',ev=>{if(!tools.hidden)place(ev.latlng)});
    L.control.attribution({prefix:false}).addTo(map);
@@ -123,14 +129,15 @@
    const price=items[0].querySelector('strong').textContent;button.textContent=price.includes(' ₽')?price.split(' ₽')[0]+' ₽'+(items.length>1?' · '+items.length:''):'По запросу';
    const marker=L.marker(xy,{autoPanOnFocus:false,title:items.map(x=>x.querySelector('h3').textContent).join(', '),icon:L.divIcon({className:'price-pin',html:button,iconSize:[100,34],iconAnchor:[50,17]})}).addTo(layer);
    let i=0;
-   const activate=()=>{const card=items[i++%items.length];select(card,marker);card.scrollIntoView({block:'center'});card.querySelector('button,a')?.focus({preventScroll:true})};
+   const activate=()=>{const card=items[i++%items.length];select(card,marker);
+    if(items.length>1)status.textContent='В этой точке '+((i-1)%items.length+1)+' из '+items.length+'. Нажмите ещё раз для следующего варианта.';card.scrollIntoView({block:'center'});card.querySelector('button,a')?.focus({preventScroll:true})};
    const icon=marker.getElement();
    icon.addEventListener('mousedown',ev=>{ev.preventDefault();ev.stopPropagation()});
    icon.addEventListener('click',ev=>{ev.stopPropagation();activate()});
    icon.addEventListener('keydown',ev=>{if(['Enter',' '].includes(ev.key)){ev.preventDefault();ev.stopPropagation();activate()}});
    for(const card of items){card.querySelector('button,a').onfocus=()=>select(card,marker);card.onpointermove=event=>{if(event.pointerType!=="mouse")return;select(card,marker);if(!map.getBounds().contains(xy))map.panTo(xy)};}
   }
-  if(bounds.length&&!area&&!point)map.fitBounds(bounds,{padding:[58,32],maxZoom:14,animate:false});
+  if(bounds.length&&!area&&!point&&!map.userZoom)map.fitBounds(bounds,{padding:[58,32],maxZoom:14,animate:false});
   summary=bounds.length?'На карте '+bounds.length+' из '+cards.length+' · Район указан приблизительно':'Для этих вариантов нет координат';
   if(!failed)status.textContent=summary;
  }

@@ -168,7 +168,7 @@ function confirmMove(q){
  dialog.className='ics-preview offer-check';
  dialog.setAttribute('aria-labelledby','move-title');
  dialog.innerHTML='<form method="dialog"><h2 id="move-title" tabindex="-1" autofocus>Перенести поездку?</h2>'+
- moveCompare(q.before,q.snapshot)+termsBlock(q.snapshot.rules,q.snapshot.policyVersion)+
+ moveCompare(q.before,q.snapshot)+publicDetails(q.snapshot.rules,q.snapshot.policyVersion)+
  '<footer><button value="cancel">Назад</button><button value="send">Запросить перенос</button></footer></form>';
  document.body.append(dialog);
  return new Promise(resolve=>{
@@ -217,7 +217,7 @@ function confirmOffer(terms,fresh){
  '<strong>Итого за весь срок · '+money(s.totalMinor/100)+'</strong>'+
  paymentTerms(s)+(s.early?'<p>Запрос на заезд в '+e(s.early)+'. Требуется отдельное согласие хозяина.</p>':'')+
  (s.settlement?.licenseLive?'<label class="lic-agree"><input type="checkbox" required name="acceptLicense"> Принимаю условия использования модуля и расчёт двух платежей.</label>':s.settlement?.licenseDemo?'<label class="lic-agree"><input type="checkbox" required name="acceptLicense"> Принимаю условия лицензии и обе суммы. Тестовый перевод в течение 15 минут после согласия хозяина.</label>':'<p>Отправляя заявку, вы соглашаетесь с расчётом напрямую при заселении. Даты закрепит хозяин при подтверждении.</p>')+
- '<small>Расчёт действует до '+date(fresh.expires)+' по вашему времени.</small>'+termsBlock(s.rules,s.policyVersion)+
+ '<small>Расчёт действует до '+date(fresh.expires)+' по вашему времени.</small>'+publicDetails(s.rules,s.policyVersion)+
  '<footer><button autofocus formnovalidate value="cancel">Назад</button><button value="send">'+(changed?'Принять новую цену и отправить':'Отправить заявку')+'</button></footer></form>';
  document.body.append(dialog);
  return new Promise(resolve=>{
@@ -500,15 +500,51 @@ async function encodePhoto(file){
  }
  image.close();throw Error('Выберите фотографию меньшего размера')
 }
+function photoFallback(img){
+ if(img.dataset.fallback)return;
+ img.dataset.fallback='1';img.alt='Фотография недоступна';img.src='/img/prostoria.svg'
+}
+document.addEventListener('error',event=>{
+ if(event.target.matches?.('img[data-photo]'))photoFallback(event.target)
+},true);
+function enlarge(target){
+ const photos=target.closest('.gallery').dataset.ids.split(',');
+ let index=photos.indexOf(target.dataset.photo),touch;
+ const modal=document.createElement('dialog');
+ modal.className='viewer';modal.setAttribute('aria-label','Фотографии жилья');
+ modal.innerHTML='<button autofocus aria-label="Закрыть фотографии">Закрыть</button><img alt=""><footer><button aria-label="Назад">‹</button><span aria-live="polite"></span><button aria-label="Вперёд">›</button></footer>';
+ const image=modal.querySelector('img'),[close,prev,next]=modal.querySelectorAll('button');
+ function step(delta){
+  index=(index+delta+photos.length)%photos.length;
+  image.dataset.photo=photos[index];image.alt='Фото '+(index+1);
+  modal.querySelector('span').textContent=(index+1)+' / '+photos.length;
+  loadImage(image)
+ }
+ close.onclick=()=>modal.close();prev.onclick=()=>step(-1);next.onclick=()=>step(1);
+ prev.hidden=next.hidden=photos.length===1;
+ modal.onkeydown=ev=>{if(ev.key==='ArrowRight')step(1);if(ev.key==='ArrowLeft')step(-1)};
+ image.addEventListener('touchstart',ev=>{touch=ev.touches.length===1?ev.touches[0].clientX:null},{passive:true});
+ image.addEventListener('touchend',ev=>{if(touch!=null){const dx=ev.changedTouches[0].clientX-touch;if(Math.abs(dx)>50)step(dx<0?1:-1)}touch=null},{passive:true});
+ modal.onclose=()=>{modal.remove();target.focus({preventScroll:true})};
+ window.addEventListener('hashchange',()=>modal.close(),{once:true,signal:modalSignal(modal)});
+ document.body.append(modal);modal.showModal();step(0)
+}
+function modalSignal(dialog){
+ const controller=new AbortController();dialog.addEventListener('close',()=>controller.abort(),{once:true});return controller.signal
+}
+for(const type of ['click','keydown'])document.addEventListener(type,ev=>{
+ if(ev.target.matches?.('.gallery img')&&(type==='click'||['Enter',' '].includes(ev.key))){ev.preventDefault();enlarge(ev.target)}
+});
+
 function gallery(h){
  if(!h.photos?.length)return '';
- return `<div class="gallery" data-ids="${h.photos.map(Number).join(',')}"><img alt="${e(h.title)}" data-photo="${+h.photos[0]}">${h.photos.length>1?'<div class="line"><button type="button" data-step="-1" aria-label="Предыдущее фото">‹</button><span>1 / '+h.photos.length+'</span><button type="button" data-step="1" aria-label="Следующее фото">›</button></div>':''}</div>`
+ return `<div class="gallery" data-ids="${h.photos.map(Number).join(',')}"><img tabindex="0" role="button" aria-label="Открыть фотографии" alt="${e(h.title)}" data-photo="${+h.photos[0]}">${h.photos.length>1?'<div class="line"><button type="button" data-step="-1" aria-label="Предыдущее фото">‹</button><span>1 / '+h.photos.length+'</span><button type="button" data-step="1" aria-label="Следующее фото">›</button></div>':''}</div>`
 }
 const photoLoader=new IntersectionObserver(entries=>{
  for(const x of entries)if(x.isIntersecting){photoLoader.unobserve(x.target);loadImage(x.target)}
 });
 async function loadImage(img){
- const photo=img.dataset.photo;
+ delete img.dataset.fallback;const photo=img.dataset.photo;
  img.dataset.caption??=img.alt;img.alt=img.dataset.caption;
  img.removeAttribute('src');
  try{
@@ -518,7 +554,7 @@ async function loadImage(img){
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches)img.animate([{opacity:.55},{opacity:1}],{duration:160})};
    img.src='data:image/jpeg;base64,'+result.jpeg
   }
- }catch{if(img.dataset.photo===photo)img.alt='Фотография недоступна'}
+ }catch{if(img.dataset.photo===photo)photoFallback(img)}
 }
 new MutationObserver(records=>{
  for(const record of records)for(const el of record.addedNodes)if(el.nodeType===1){
@@ -547,7 +583,7 @@ function termsBlock(d={},version){
  if(d.quiet)lines.push('Тихие часы — '+d.quiet);
  if(d.smoking)lines.push('Курение — '+({no:'запрещено',outside:'только на улице',yes:'разрешено'})[d.smoking]);
  if(d.deposit!=null)lines.push(!d.deposit?'Без залога':(!d.receiver||d.refundHours==null)?'Укажите получателя и срок возврата залога':'Возвратный залог — '+money(d.deposit)+'. Принимает '+(d.receiver==='agent'?'представитель':'хозяин')+' при заезде. Возврат '+(d.refundHours?'в течение '+Number(d.refundHours)+' ч после выезда':'при выезде')+'. В стоимость проживания не входит.');
- if(d.cancelPolicy==='free-v1')lines.push('Отмена · версия 1. До дня заезда по местному времени штраф 0 ₽. Реальные переводы через сервис отключены.');
+ if(d.cancelPolicy==='free-v1')lines.push('Отмена · версия 1. До дня заезда по местному времени штраф 0 ₽.');
  return lines.map(line=>'<p>'+e(line)+'</p>').join('')+englishTerms(d,version)
 }
 const weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
@@ -692,7 +728,7 @@ function publicDetails(d={},version){
  ...[['noArrival','Без заезда'],['noDeparture','Без выезда']].map(([key,title])=>d[key]?.length&&title+' — '+d[key].map(x=>weekdays[x-1]).join(', ')),
  d.units?.length&&'Номеров — '+d.units.length+' · цена за один номер',
  d.longStay&&'Скидка '+d.longStay.percent+'% от '+d.longStay.nights+' ночей',
- d.minNights&&'Минимум ночей — '+d.minNights,d.zone&&zones[d.zone],d.rooms&&'Комнат — '+d.rooms,d.beds&&'Спальных мест — '+d.beds,
+ d.minNights&&'Минимум ночей — '+d.minNights,d.zone&&zones[d.zone],d.rooms&&'Комнат — '+d.rooms,d.areaM2&&d.areaM2+' м²',d.bedCount&&'Кроватей — '+d.bedCount,d.beds&&'Спальных мест — '+d.beds,
  d.arrival&&'Заезд с '+d.arrival,d.departure&&'Выезд до '+d.departure,
  d.children&&'С детьми — '+petLabels[d.children],
  d.pets&&'С питомцами — '+petLabels[d.pets],
@@ -713,6 +749,7 @@ function editor(h={}){
  field('Регион','region',d.region||'','text','maxlength="60"')+field('Район','district',d.district||'','text','maxlength="60"')+
  choice('Тип жилья','kind',{'Квартира':'Квартира','Дом':'Дом','Комната':'Комната','Отель':'Отель'},h.kind)+'</div>'+
  '<small>Район на карте · необязательно. Укажите ориентир рядом с жильём. Координаты будут округлены до сотых и видны всем.</small><div class="fields">'+field('Широта','mapLat',d.point?.[0],'text','inputmode="decimal"')+field('Долгота','mapLon',d.point?.[1],'text','inputmode="decimal"')+'</div>'+
+ '<div class="fields">'+field('Кроватей','bedCount',d.bedCount??'','number','min="1" max="50"')+field('Площадь, м²','areaM2',d.areaM2??'','number','min="1" max="10000"')+'</div>'+
  '<div class="fields">'+count('Комнат','rooms',d.rooms)+count('Спальных мест','beds',d.beds)+'</div>'+
  '<div class="fields">'+count('Максимум гостей','capacity',h.capacity||2)+field('Цена за ночь, ₽','price',h.price,'number','required min="1" max="9999999"')+'</div>'+
  '<details class="unit-config" '+(d.units?'open':'')+'><summary>Несколько номеров в отеле</summary><p>Одна строка на отель. Укажите вместимость каждого номера по порядку через запятую, до 30 номеров. Общая цена за один номер. В поле «Максимум гостей» укажите наибольшую вместимость.</p>'+

@@ -26,6 +26,7 @@
    line.textContent=names.join(' · ');node.append(line);
  }
  for(const key of convenience)if(form.elements[key])form.elements[key].checked=params.get(key)==='yes';
+ if(form.elements.bedCount)form.elements.bedCount.value=params.get('bedCount')||'';
  if(form.elements.beds){form.elements.beds.value=params.get('beds')||'';form.elements.children.checked=params.get('children')==='yes'}
  if(form.elements.rooms)form.elements.rooms.value=params.get('rooms')||'';
  form.elements.pets.checked=params.get('pets')==='yes';
@@ -56,7 +57,7 @@
  picks.className='discover-links';picks.setAttribute('aria-label','Уточнить поиск');
  el('towns').after(picks);
  const memory=document.createElement('div');memory.className='search-memory';picks.after(memory);
- const savedKeys=['city','region','district','start','finish','people','kind','low','high','pets','wifi','parking','kitchen','ac','washer','lift','rooms','beds','children'];
+ const savedKeys=['city','region','district','start','finish','people','kind','low','high','pets','wifi','parking','kitchen','ac','washer','lift','rooms','beds','bedCount','children'];
  function remember(){
   const data=new FormData(form),out=new URLSearchParams();
   for(const key of savedKeys)if(data.get(key))out.set(key,data.get(key));
@@ -68,6 +69,9 @@
   if(last&&!collection&&!document.body.classList.contains('results')){
    const a=document.createElement('a');a.href='/search?'+last;
    const q=new URLSearchParams(last);
+   if(q.get('start')&&q.get('start')<today){
+    q.delete('start');q.delete('finish');q.delete('low');q.delete('high');a.href='/search?'+q+'&renew=1'
+   }
    a.textContent='Повторить поиск · '+(q.get('city')||'Россия')+' · '+(q.get('start')||'любые даты');
    memory.append(a)
   }
@@ -78,6 +82,37 @@
   }
  }
  Saved.ready.then(restoreLinks);
+ if(params.has('renew')){
+  const notice=document.createElement('p');notice.textContent='Прошлые даты истекли. Выберите новые даты и проверьте бюджет.';notice.role='status';form.before(notice)
+ }
+ const compare=el('compare'),chosen=new Map();
+ function compareHome(card,h,url){
+  const button=document.createElement('button');button.type='button';button.className='compare-home';
+  function refresh(){
+   button.textContent=chosen.has(h.id)?'Убрать из сравнения':'Сравнить';
+   button.setAttribute('aria-pressed',String(chosen.has(h.id)));
+   compare.hidden=!chosen.size;compare.querySelector('summary').textContent='Сравнение · '+chosen.size+' из 4';
+   const box=compare.querySelector('div');box.replaceChildren();
+   for(const {item,link,toggle} of chosen.values()){
+    const section=document.createElement('section'),a=document.createElement('a'),remove=document.createElement('button');
+    a.textContent=item.title;a.href=link;section.append(a);
+    const q=new URL(link).searchParams;
+    for(const text of [q.get('start')?q.get('start')+' — '+q.get('finish'):'Базовая цена за ночь',item.total.toLocaleString('ru')+' ₽',item.district||'Район не указан','Спальных мест · '+(item.beds||'уточнить'),'Кроватей · '+(item.bedCount||'уточнить'),item.cancelPolicy==='free-v1'?'Без штрафа до дня заезда':'Отмену уточните у хозяина',deposit(item)]){
+     const line=document.createElement('p');line.textContent=text;section.append(line)
+    }
+    remove.type='button';remove.textContent='Убрать';remove.onclick=()=>toggle.click();section.append(remove);box.append(section)
+   }
+  }
+  button.onclick=()=>{
+   if(chosen.has(h.id))chosen.delete(h.id);
+   else if(chosen.size===4){compare.open=true;compare.querySelector('summary').textContent='Выбрано 4 из 4 · уберите один вариант';compare.querySelector('summary').focus();return}
+   else chosen.set(h.id,{item:h,link:url.href,toggle:button});
+   refresh()
+  };
+  button.textContent='Сравнить';card.append(button)
+ }
+ function deposit(h){return h.deposit==null?'Залог уточните у хозяина':+h.deposit?'Залог отдельно · '+Number(h.deposit).toLocaleString('ru')+' ₽':'Без залога'}
+
  function recommendations(result,q){
   picks.replaceChildren();
   if(collection)return;
@@ -332,7 +367,12 @@
    append('strong',total.toLocaleString('ru')+(n?' ₽ за весь срок':' ₽ за ночь по базовой цене'));
    const url=new URL('hub.html',location.href);
    url.search=new URLSearchParams({...q,home:h.id});url.hash='catalog';
-   append('a','Посмотреть жильё').href=url;
+   const view=append('a','Посмотреть жильё');view.href=url;
+   view.onclick=()=>history.replaceState({...history.state,listing:String(h.id)},'');
+   if(compare){
+    const small=document.createElement('small');small.className='comfort-summary';small.textContent=deposit(h);card.querySelector('p').append(small);
+    compareHome(card,h,url)
+   }
    card.dataset.home=h.id;if(h.point)card.dataset.point=h.point.join(',');el('cards').append(card);card.append(Saved.button(h.id));
  }
  let bbox,controller;
@@ -385,6 +425,7 @@
    const previous=el('cards').childElementCount;
    more.hidden=true;
    if(!append){
+     if(compare){chosen.clear();compare.hidden=true;compare.open=false;compare.querySelector('div').replaceChildren()}
      if(el('options'))el('options').hidden=true;
      picks.replaceChildren();active=q;next=null;el('examples').hidden=true;
      if(!form.checkValidity()||['start','finish'].some(k=>params.get(k)&&!q[k])){
@@ -393,7 +434,7 @@
      state('Проверяем предложения…');
    }else el('message').textContent='Загружаем следующие варианты…';
    try{
-     const payload={...q};if(!payload.beds)delete payload.beds;delete payload.favs;delete payload.recent;
+     const payload={...q};if(!payload.bedCount)delete payload.bedCount;if(!payload.beds)delete payload.beds;delete payload.favs;delete payload.recent;
      if(collection){
        if(!await Saved.ready&&collection==='favs')await Saved.sync();
        if(key!==generation)return;
@@ -432,7 +473,12 @@
      const pressure=result.pressure;
      if(pressure?.sample>=30&&pressure.booked*5>=pressure.sample*4&&pressure.booked<=pressure.sample)
       el('message').textContent+=' · На часть этих дат или весь срок есть брони у '+Number(pressure.booked)+' из '+Number(pressure.sample)+' отдельных домов и квартир города в Простории.';
-     if(append)el('cards').children[previous]?.querySelector('a')?.focus();
+     if(!append||filling){
+      const remembered=history.state?.listing;
+      if(remembered&&homes.some(h=>String(h.id)===remembered))requestAnimationFrame(()=>[...el('cards').children].find(c=>c.dataset.home===remembered)?.scrollIntoView({block:'center'}));
+      queueMicrotask(fillSorted)
+     }
+     if(append&&!filling)el('cards').children[previous]?.querySelector('a')?.focus();
    }catch(error){
      if(key!==generation)return;
      if(error.status===409){state('Результаты изменились','Обновите поиск, чтобы увидеть актуальные цены.',true);return}
@@ -446,6 +492,20 @@
  document.addEventListener('map-search',event=>{
    bbox=event.detail;load();
  });
+ let filling=false;
+ function needsMore(){
+  return el('order')&&(el('order').value!=='price'||(history.state?.listing&&![...el('cards').children].some(c=>c.dataset.home===history.state.listing)))
+ }
+ async function fillSorted(){
+  if(filling||!needsMore())return;
+  filling=true;
+  try{
+   while(next&&!more.hidden&&needsMore()){
+    const cursor=next;await load(true);if(next===cursor)break
+   }
+  }finally{filling=false}
+ }
+ document.addEventListener('sort-all',fillSorted);
  more.onclick=()=>load(true);
  el('retry').onclick=()=>load();
  load();

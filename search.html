@@ -10,14 +10,14 @@
 <link rel="stylesheet" href="css/home.css">
 <link rel="stylesheet" href="css/storefront.css?v=14">
 <script defer src="js/data.js?v=40"></script>
-<script defer src="js/storefront.js?v=43"></script>
+<script defer src="js/storefront.js?v=44"></script>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/results.css?v=6">
+<link rel="stylesheet" href="css/results.css?v=7">
 <script defer src="vendor/leaflet.js"></script>
-<script defer src="js/results.js?v=9"></script>
+<script defer src="js/results.js?v=10"></script>
 <link rel="stylesheet" href="css/saved.css">
 <script src="js/saved.js?v=42"></script>
-<link rel="stylesheet" href="css/journey.css?v=6">
+<link rel="stylesheet" href="css/journey.css?v=7">
 <link rel="manifest" href="/app.webmanifest">
 <link rel="apple-touch-icon" href="/img/app-192.png">
 <meta name="theme-color" content="#101114">
@@ -50,7 +50,7 @@
 <input name="low" form="search-form" type="number" min="0" max="999999999" aria-label="Минимальная цена" placeholder="От">
 <input name="high" form="search-form" type="number" min="0" max="999999999" aria-label="Максимальная цена" placeholder="До"></fieldset>
 <label>Комнаты<select name="rooms" form="search-form"><option value="">Любое число</option><option>1</option><option>2</option><option>3</option><option value="4">4 и больше</option></select></label>
-<label>Спальных мест от<input type="number" placeholder="Любое число" min="1" max="50" name="beds" form="search-form"></label>
+<label>Кроватей от<input name="bedCount" type="number" form="search-form" min="1" max="50" placeholder="Любое число"></label><label>Спальных мест от<input type="number" placeholder="Любое число" min="1" max="50" name="beds" form="search-form"></label>
 <label class="pet-filter"><input type="checkbox" name="children" value="yes" form="search-form"> Можно с детьми</label>
 <fieldset class="comfort"><legend>Удобства</legend><label class="pet-filter"><input type="checkbox" name="wifi" value="yes" form="search-form"> Wi-Fi</label><label class="pet-filter"><input type="checkbox" name="kitchen" value="yes" form="search-form"> Кухня</label><label class="pet-filter"><input type="checkbox" name="parking" value="yes" form="search-form"> Парковка</label><label class="pet-filter"><input type="checkbox" name="ac" value="yes" form="search-form"> Кондиционер</label><label class="pet-filter"><input type="checkbox" name="washer" value="yes" form="search-form"> Стиральная машина</label><label class="pet-filter"><input type="checkbox" name="lift" value="yes" form="search-form"> Лифт</label></fieldset><label class="pet-filter"><input type="checkbox" name="pets" value="yes" form="search-form"> С питомцами</label></div>
 <button class="apply" form="search-form">Применить</button><button id="reset">Сбросить фильтры</button></aside>
@@ -62,7 +62,7 @@
 <div><label>Сначала <select id="order"><option value="price">Дешевле</option><option value="rating">Выше оценка</option><option value="distance" disabled>Ближе к ориентиру</option></select></label>
 <button id="flex" hidden>Сравнить даты</button></div><small id="order-note"></small>
 <div id="flex-list" aria-live="polite"></div></section>
-<div id="cards"></div>
+<details id="compare" hidden><summary></summary><div></div></details><div id="cards"></div>
 <section id="examples" hidden aria-label="Жильё с подтверждением хозяина">
 <div id="samples"></div>
 </section>

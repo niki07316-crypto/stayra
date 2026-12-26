@@ -84,3 +84,11 @@
 #flex-list div{margin-top:8px}
 #options button,#near{cursor:pointer;font-weight:650}
 #options :focus-visible,#near:focus-visible{outline:3px solid #2465ba;outline-offset:2px}
+#compare{background:#f4f6fa;padding:14px;border-radius:16px;margin:12px 0}
+#compare summary{cursor:pointer;font-weight:700}
+#compare>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin-top:12px}
+#compare section{background:white;border-radius:14px;padding:12px;font-size:14px;overflow-wrap:anywhere}
+#compare a{color:#a51139;font-weight:700}
+#compare button,.results #cards .compare-home{background:#eef1f6;color:#242830;min-height:44px;border-radius:12px;border:0;padding:8px 12px;font:inherit;cursor:pointer}
+.results #cards .compare-home[aria-pressed=true]{color:white;background:#103d39}
+@media(min-width:951px){.results #list #cards article img{grid-row:1/8}}
