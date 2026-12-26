@@ -239,3 +239,16 @@ html:has(.viewer[open]){overflow:hidden}
  .hub .trip-total{display:block;position:fixed;inset:auto 12px calc(74px + env(safe-area-inset-bottom));background:#ba103e;color:white;z-index:18;border-radius:16px;box-shadow:0 6px 20px #1112;min-height:48px}
  .detail-grid #summary{scroll-margin-bottom:150px}
 }
+.hub .composition{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:12px;padding:14px;min-width:0;margin:0;border:1px solid #d5dce4;border-radius:16px}
+.composition legend{font-weight:750}
+.composition small,.hub .trip-heading{grid-column:1/-1}
+.hub .trip-heading{margin:12px 0 0;font-size:clamp(20px,2vw,26px);letter-spacing:-.03em}
+.hub .hold-time{display:block;color:#9e123d;font-variant-numeric:tabular-nums;margin:12px 0}
+.hub .chat-return{display:none}
+@media(max-width:780px){
+ .hub .chat-layout{display:block}
+ .chat-layout.thread-open .inbox,.chat-layout.thread-list>section{display:none}
+ .hub .chat-layout.thread-list .inbox{max-height:none}
+ .hub .chat-return{display:inline-flex;align-items:center;min-height:44px}
+ .hub .chat-layout>section{padding:14px}
+}

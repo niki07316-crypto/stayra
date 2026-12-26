@@ -99,7 +99,7 @@
         if(action==='me') throw Error();
         return notify(data.error||'Повторите попытку',true);
       }
-      if(['logout','signin','signup','recover'].includes(action))Saved.clearHistory();
+      if(['logout','signin','signup','recover'].includes(action)){Saved.clearHistory();try{localStorage.setItem('prostoria.sessionChange',String(Date.now()));sessionStorage.removeItem('prostoria.awaiting')}catch{}}
       if(data.user&&['signin','signup','recover'].includes(action))await Saved.sync().catch(()=>{});
       if(data.code){
         panel.innerHTML='<h1>Сохраните резервный код</h1><p>Он понадобится для восстановления доступа. Запишите его вместе с данными для входа в менеджер паролей. Повторно код не показывается.</p><b></b><code></code><button class="primary" data-view="me">Код сохранён, продолжить</button>';
@@ -109,7 +109,7 @@
         const q=new URLSearchParams(location.search);
         if(['me','signin'].includes(action)&&/^[1-9][0-9]{0,8}$/.test(q.get('home'))){
           const back=new URLSearchParams();
-          for(const k of ['home','city','start','finish','people','early','ask','prior'])if(q.has(k))back.set(k,q.get(k));
+          for(const k of ['home','city','start','finish','people','early','ask','prior','kids','animal'])if(q.has(k))back.set(k,q.get(k));
           location.replace('/hub?'+back+'#catalog');return
         }
         const next=q.get('next')||(hosting?'manage':'');
@@ -150,6 +150,8 @@
     if(view==='logout'||view==='me') send(view);
     else auth(view);
   });
+  window.addEventListener('pagehide',()=>panel.replaceChildren());
+  window.addEventListener('storage',ev=>{if(ev.key==='prostoria.sessionChange'){panel.replaceChildren();location.reload()}});
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
   send('me');
 })();
