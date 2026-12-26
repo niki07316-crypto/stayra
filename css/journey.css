@@ -174,3 +174,35 @@ html:has(.party-sheet[open]){overflow:hidden}
 @media(max-width:600px){
  .party-sheet{margin:auto 0 0;max-width:none;width:100%;border-radius:24px 24px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
 }
+
+/* Search refinements, history, reports and picture framing */
+.discover-links,.search-memory{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.discover-links:empty,.search-memory:empty{display:none}
+.discover-links{margin:8px 0 16px}
+.discover-links a,.search-memory :is(button,a){display:inline-flex;align-items:center;min-height:44px;font:600 14px/1.35 var(--ui-type);overflow-wrap:anywhere}
+.discover-links a{border:1px solid var(--divider);border-radius:14px;padding:8px 14px;background:white;color:var(--ink)}
+.discover-links a:hover{background:var(--tint);color:var(--accent)}
+.search-memory{margin-bottom:16px;justify-content:space-between}
+.search-memory button,.search-memory a{color:#a20d37;background:none;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.stay-report{container-type:inline-size}
+.stay-ledger{width:100%;margin-top:20px;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.stay-ledger :is(td,th){padding:12px 8px;text-align:left;border-bottom:1px solid var(--divider)}
+.stay-ledger :is(td,th):nth-last-child(-n+2){text-align:right;white-space:nowrap}
+.stay-ledger th{background:var(--canvas)}
+@container(max-width:740px){
+ .stay-ledger,.stay-ledger tbody,.stay-ledger tr{display:block}
+ .stay-ledger thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .stay-ledger tr{border-top:1px solid var(--divider);padding-block:12px}
+ .stay-ledger tr td{display:flex;gap:8px;justify-content:space-between;text-align:right;padding:5px 0;border:none;flex-wrap:wrap}
+ .stay-ledger td:before{content:attr(data-label);color:var(--muted);font-weight:600}
+}
+.hub .gallery img.uncropped,#cards article img.uncropped,.results #list article img.uncropped{object-fit:contain;background:#eef0f4}
+.hub .thumbs img{aspect-ratio:1/1;object-fit:contain}
+@media(prefers-reduced-motion:no-preference){
+ .rail-toggle span{transition:transform .16s ease}
+ .section-rail.expanded #sections,.party-sheet[open]{animation:panel-in .16s ease-out}
+ @keyframes panel-in{from{transform:translateY(4px);opacity:.7}to{transform:none;opacity:1}}
+}
+@media(prefers-reduced-motion:reduce){
+ .rail-toggle span,.section-rail #sections,.party-sheet,.gallery img{animation:none;transition:none}
+}

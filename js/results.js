@@ -5,7 +5,7 @@
  const collection={favs:'Избранное',recent:'Недавно просмотренные'}[Saved.mode];
  if(collection)$('destination').textContent=collection;
  document.title=(collection||'Поиск жилья')+' — Простория';
- $('reset').onclick=()=>{for(const k of ['low','high','kind','rooms'])form.elements[k].value='';for(const el of $('filters').querySelectorAll('[type=checkbox]'))el.checked=false;form.dispatchEvent(new Event('input'));form.requestSubmit()};
+ $('reset').onclick=()=>{form.elements.district?.remove();form.elements.region?.remove();for(const k of ['low','high','kind','rooms'])form.elements[k].value='';for(const el of $('filters').querySelectorAll('[type=checkbox]'))el.checked=false;form.dispatchEvent(new Event('input'));form.requestSubmit()};
  let map,layer,failed=false,summary='';
  let area=null;
  function searchArea(bounds){

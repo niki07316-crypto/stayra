@@ -1,7 +1,22 @@
 (()=>{
  const query=new URLSearchParams(location.search);
  const mode=query.get('favs')==='1'?'favs':query.get('recent')==='1'?'recent':'';
- const key='prostoria.favs',historyKey='prostoria.recent';
+ const key='prostoria.favs';
+ let scope='';
+ const memoryKey='prostoria.journey.v2';
+ function historyData(){
+  try{
+   const value=JSON.parse(sessionStorage.getItem(memoryKey));
+   if(scope&&value?.scope===scope&&Array.isArray(value.recent))return value
+  }catch{}
+  return {scope,recent:[],query:''}
+ }
+ function writeHistory(change){
+  if(scope)try{sessionStorage.setItem(memoryKey,JSON.stringify({...historyData(),...change}))}catch{}
+ }
+ function clearHistory(){
+  try{sessionStorage.removeItem(memoryKey);localStorage.removeItem('prostoria.recent')}catch{}
+ }
  function read(k){
   try{const a=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(a)?a.map(String):[]}catch{return []}
  }
@@ -11,7 +26,7 @@
  let ids=local(),account=false;
  function store(k,a){localStorage.setItem(k,JSON.stringify(a))}
  function recent(x){
-  try{store(historyKey,clean([String(x),...read(historyKey)]).slice(0,20))}catch{}
+  ready.then(()=>writeHistory({recent:clean([String(x),...historyData().recent]).slice(0,20)}))
  }
  async function request(fields){
   const res=await fetch('https://api.stayra.ru/',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'favorites',...fields}),signal:AbortSignal.timeout(8000)});
@@ -23,6 +38,7 @@
   const guest=local(),add=guest.filter(x=>!external(x)).join(',');
   const data=await request({add});
   account=data.account;
+  scope=account?(data.historyScope||''):'guest';
   if(account&&add)store(key,guest.filter(external));
   ids=account?[...guest.filter(external),...data.ids.map(String)]:guest;
   refresh();
@@ -64,7 +80,7 @@
   };
   queueMicrotask(refresh);return b
  }
- const list=()=>mode==='recent'?clean(read(historyKey)):ids;
- window.Saved={account:()=>account,favorites:()=>ids.slice(),mode,button,ready,sync,recent,list,refresh};
+ const list=()=>mode==='recent'?clean(historyData().recent):ids;
+ window.Saved={clearHistory,hasRecent:()=>historyData().recent.length>0,last:()=>historyData().query,remember:query=>writeHistory({query}),account:()=>account,favorites:()=>ids.slice(),mode,button,ready,sync,recent,list,refresh};
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 })();

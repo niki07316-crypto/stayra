@@ -40,6 +40,77 @@
    };
    chips.append(remove);
  }
+ const locationFields=['region','district'];
+ for(const key of locationFields){
+  const value=params.get(key);
+  if(!value)continue;
+  const input=document.createElement('input');
+  input.type='hidden';input.name=key;input.value=value;form.append(input)
+ }
+ function resetPlace(){
+  for(const key of locationFields)form.elements[key]?.remove()
+ }
+ city.addEventListener('input',resetPlace);
+ const picks=document.createElement('nav');
+ picks.className='discover-links';picks.setAttribute('aria-label','Уточнить поиск');
+ el('towns').after(picks);
+ const memory=document.createElement('div');memory.className='search-memory';picks.after(memory);
+ const savedKeys=['city','region','district','start','finish','people','kind','low','high','pets','wifi','parking','kitchen','ac','washer','lift','rooms'];
+ function remember(){
+  const data=new FormData(form),out=new URLSearchParams();
+  for(const key of savedKeys)if(data.get(key))out.set(key,data.get(key));
+  Saved.remember(out.toString())
+ }
+ function restoreLinks(){
+  memory.replaceChildren();
+  const last=Saved.last();
+  if(last&&!collection&&!document.body.classList.contains('results')){
+   const a=document.createElement('a');a.href='/search?'+last;
+   const q=new URLSearchParams(last);
+   a.textContent='Повторить поиск · '+(q.get('city')||'Россия')+' · '+(q.get('start')||'любые даты');
+   memory.append(a)
+  }
+  if(last||Saved.hasRecent()){
+   const b=document.createElement('button');b.type='button';b.textContent='Очистить историю';
+   b.onclick=()=>{Saved.clearHistory();memory.replaceChildren();if(collection==='recent')load()};
+   memory.append(b)
+  }
+ }
+ Saved.ready.then(restoreLinks);
+ function recommendations(result,q){
+  picks.replaceChildren();
+  if(collection)return;
+  const facets=result.facets||{};
+  function link(label,changes){
+   const a=document.createElement('a'),fields=new URLSearchParams(q);
+   for(const [key,value] of Object.entries(changes))value?fields.set(key,value):fields.delete(key);
+   a.href='/search?'+fields;a.textContent=label;picks.append(a)
+  }
+  if(result.destination&&el('destination')){
+   el('destination').textContent=[result.destination,q.region,q.district].filter(Boolean).join(' · ');
+   document.title=result.destination+' — жильё посуточно · Простория'
+  }
+  for(const key of locationFields){
+   if(q[key])link(q[key]+' ×',key==='region'?{region:'',district:''}:{district:''});
+   else if(result.destination&&(key==='region'||q.region||facets.region?.length<=1))
+    for(const v of facets[key]||[])link(v,{[key]:v})
+  }
+  if(!result.count){
+   if(q.start||q.finish)link('Посмотреть без дат',{start:'',finish:''});
+   if(q.start&&q.finish){
+    const shift=value=>new Date(Date.parse(value)+7*day).toISOString().slice(0,10);
+    if(Date.parse(q.finish)>Date.parse(q.start)&&q.finish<'9999-12-25')
+     link('Проверить на неделю позже',{start:shift(q.start),finish:shift(q.finish)})
+   }
+   if(!q.start&&!q.finish&&q.city)link('Все направления',{city:'',region:'',district:''});
+   return
+  }
+  if(!q.kind)for(const k of facets.kind||[]){
+   if(k==='Квартира'||k==='Дом')link(k==='Дом'?'Дома':'Квартиры',{kind:k})
+  }
+  if(facets.group?.includes('four')&&Number(q.people)<4)link('Для семьи · от 4 мест',{people:'4'});
+  if(facets.group?.includes('wifi')&&!q.wifi)link('Для работы · Wi-Fi',{wifi:'yes'})
+ }
  function setupParty(){
   const open=document.createElement('button');
   open.type='button';open.className='party-open';open.setAttribute('aria-haspopup','dialog');
@@ -114,7 +185,7 @@
  }
  for(const field of controls)field.addEventListener('input',()=>invalid?feedback():validate());
  form.addEventListener('submit',event=>{
-   if(feedback())return;
+   if(feedback()){remember();return}
    event.preventDefault();
    const panel=invalid.closest('#filters');
    if(panel?.hidden)el('filter-toggle').click();
@@ -193,12 +264,12 @@
      link.textContent=name||'Все города';
      if(norm(q.city||'')===norm(name))link.setAttribute('aria-current','page');
      const url=new URL('/search',location.href);
-     url.search=new URLSearchParams({...q,city:name});
+     url.search=new URLSearchParams({...q,city:name});url.searchParams.delete('region');url.searchParams.delete('district');
      url.hash='towns';link.href=url;
      link.onclick=event=>{
        if(event.ctrlKey||event.metaKey||event.shiftKey)return;
-       event.preventDefault();city.value=name;validate();
-       if(!feedback()){form.requestSubmit();return}if(form.reportValidity()){url.search=new URLSearchParams(new FormData(form));location.assign(url)}
+       event.preventDefault();city.value=name;resetPlace();validate();
+       if(!feedback()){form.requestSubmit();return}if(form.reportValidity()){remember();url.search=new URLSearchParams(new FormData(form));location.assign(url)}
      };
      links.append(link);
    }
@@ -238,11 +309,11 @@
    if(h.photos?.length){
      const img=append('img','');img.alt=h.title;img.hidden=true;
      api('photo',{photo:String(h.photos[0])}).then(r=>{
-       if(r.jpeg){img.onload=()=>img.hidden=false;img.src='data:image/jpeg;base64,'+r.jpeg}
+       if(r.jpeg){img.onload=()=>{img.classList.toggle('uncropped',img.naturalWidth/img.naturalHeight<1||img.naturalWidth/img.naturalHeight>2);img.hidden=false};img.src='data:image/jpeg;base64,'+r.jpeg}
      }).catch(()=>{});
    }
    append('h3',h.title);
-   comforts(append('p',h.city+' · '+h.kind+' · До '+h.capacity+' чел.'),h.amenities);
+   comforts(append('p',[h.city,h.region,h.district].filter(Boolean).join(' · ')+' · '+h.kind+' · До '+h.capacity+' чел.'),h.amenities);
    const basis={owner:'Право собственности',representative:'Полномочия представителя',lease:'Разрешение на сдачу по договору'}[h.proof?.basis];
    if(basis)append('p','Проверено · '+basis);
    if(h.discountPercent&&h.originalTotal>total){
@@ -276,7 +347,7 @@
    const previous=el('cards').childElementCount;
    more.hidden=true;
    if(!append){
-     active=q;next=null;el('examples').hidden=true;
+     picks.replaceChildren();active=q;next=null;el('examples').hidden=true;
      if(!form.checkValidity()||['start','finish'].some(k=>params.get(k)&&!q[k])){
        state('Проверьте параметры поиска','Укажите обе даты или оставьте обе пустыми. Проверьте диапазон цен.');return;
      }
@@ -296,6 +367,7 @@
         !Number.isInteger(result.count)||homes.some(h=>!h||!price(h.id)||!price(h.total)||!price(h.capacity)||
         typeof h.city!=='string'||typeof h.title!=='string'))throw SyntaxError();
      if(!append){
+       recommendations(result,q);
        const cities=[...new Set([...result.cities,...published.map(h=>h.city)])];
        cityLinks(cities,q);
        filters({cities,kinds:[...new Set([...result.kinds,...published.map(h=>StayraData.TYPES[h.type])])]},q);
@@ -320,10 +392,11 @@
    }catch(error){
      if(key!==generation)return;
      if(error.status===409){state('Результаты изменились','Обновите поиск, чтобы увидеть актуальные цены.',true);return}
+     if([401,403].includes(error.status)){state('Нет доступа к подборке','Проверьте вход в профиль.',true);return}
      if(error.status===400){state('Проверьте параметры поиска','Измените даты, тип жилья или бюджет.');return}
      if(append){more.hidden=false;el('message').textContent='Не удалось загрузить продолжение. Повторите попытку.';return}
      cityLinks(published.map(h=>h.city),q);showPublished(q);
-     state(error instanceof SyntaxError?'Сервер вернул нечитаемый ответ':'Нет связи с каталогом','Ваш выбор сохранён. Повторите проверку.',true);
+     state(error instanceof SyntaxError?'Не удалось прочитать ответ каталога':navigator.onLine?'Нет связи с каталогом':'Нет подключения к интернету','Ваш выбор сохранён. Повторите проверку.',true);
    }
  }
  document.addEventListener('map-search',event=>{

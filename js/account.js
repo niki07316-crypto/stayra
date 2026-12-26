@@ -99,6 +99,7 @@
         if(action==='me') throw Error();
         return notify(data.error||'Повторите попытку',true);
       }
+      if(['logout','signin','signup','recover'].includes(action))Saved.clearHistory();
       if(data.user&&['signin','signup','recover'].includes(action))await Saved.sync().catch(()=>{});
       if(data.code){
         panel.innerHTML='<h1>Сохраните резервный код</h1><p>Он понадобится для восстановления доступа. Запишите его вместе с данными для входа в менеджер паролей. Повторно код не показывается.</p><b></b><code></code><button class="primary" data-view="me">Код сохранён, продолжить</button>';

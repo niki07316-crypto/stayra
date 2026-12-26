@@ -14,6 +14,7 @@ async function call(action,data={}){
  return result
 }
 function failure(err){
+ if(err.status===403&&!box.childElementCount){box.innerHTML='<section class="panel"><h2>Нет доступа</h2><a href="/account">Проверить профиль</a></section>';tell();return}
  if(err.status===409&&page==='review'){box.innerHTML='<button data-retry>Обновить очередь</button>'}
  if(err.status===401&&page==='manage'){location.replace('/account?next=manage');return}
  if(err.status===401){box.innerHTML='<section class="panel"><h2>Войдите в профиль</h2><p>Здесь доступны личные диалоги, уведомления и управление жильём.</p><a class="primary" href="/account?next='+page+'">Войти или зарегистрироваться</a></section>';tabs({});tell();return}
@@ -413,6 +414,20 @@ function showReport(f,rows,data){
  line('Выплаты хозяину через сервис',0)+'<h3>Модуль бронирования</h3>'+
  line('Оплачено гостями',fees)+line('Возвращено гостям',refunds)+line('Ожидает возврата',pending)+
  '<p>Возвраты относятся к плате за модуль. Залог в расчёт не входит.</p><button type="button">Скачать отчёт · CSV</button>';
+ const table=document.createElement('table');
+ table.className='stay-ledger';
+ const labels=['Бронь','Заезд','Выезд','Статус','Хозяину','Возврат'];
+ const head=table.createTHead().insertRow();
+ for(const label of labels){const th=document.createElement('th');th.scope='col';th.textContent=label;head.append(th)}
+ const body=table.createTBody();
+ for(const row of csv.slice(1)){
+  const tr=body.insertRow();
+  [0,1,2,3,5,7].forEach((index,i)=>{
+   const cell=tr.insertCell();cell.dataset.label=labels[i];
+   cell.textContent=index<5?String(row[index]):row[index]===''?'—':money(row[index]/100)
+  })
+ }
+ out.append(table);
  out.querySelector('button').onclick=()=>downloadText('stays-'+data.start+'-'+data.finish+'.csv',csv.map(row=>row.join(';')).join('\r\n'),'text/csv');
 }
 function englishTerms(d,version){
@@ -495,7 +510,11 @@ async function loadImage(img){
  img.removeAttribute('src');
  try{
   const result=await call('photo',{photo});
-  if(img.dataset.photo===photo)img.src='data:image/jpeg;base64,'+result.jpeg
+  if(img.dataset.photo===photo){
+   img.onload=()=>{img.classList.toggle('uncropped',img.naturalWidth/img.naturalHeight<1||img.naturalWidth/img.naturalHeight>2);
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)img.animate([{opacity:.55},{opacity:1}],{duration:160})};
+   img.src='data:image/jpeg;base64,'+result.jpeg
+  }
  }catch{if(img.dataset.photo===photo)img.alt='Фотография недоступна'}
 }
 new MutationObserver(records=>{
@@ -687,6 +706,7 @@ function editor(h={}){
  return form('edit',h,
  '<h3>Об объекте</h3>'+field('Название','title',h.title,'text','required maxlength="100"')+
  '<div class="fields">'+field('Город','city',h.city,'text','required maxlength="60"')+
+ field('Регион','region',d.region||'','text','maxlength="60"')+field('Район','district',d.district||'','text','maxlength="60"')+
  choice('Тип жилья','kind',{'Квартира':'Квартира','Дом':'Дом','Комната':'Комната','Отель':'Отель'},h.kind)+'</div>'+
  '<small>Район на карте · необязательно. Укажите ориентир рядом с жильём. Координаты будут округлены до сотых и видны всем.</small><div class="fields">'+field('Широта','mapLat',d.point?.[0],'text','inputmode="decimal"')+field('Долгота','mapLon',d.point?.[1],'text','inputmode="decimal"')+'</div>'+
  '<div class="fields">'+count('Комнат','rooms',d.rooms)+count('Спальных мест','beds',d.beds)+'</div>'+
