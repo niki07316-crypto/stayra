@@ -75,3 +75,12 @@
 .straight-line{display:block;color:#9e1748;font-size:13px;font-weight:650;margin-top:6px}
 #geo:has(#point-tools:not([hidden])),#geo:has(#point-info:not([hidden])){max-height:calc(100dvh - 94px);overflow:auto}
 @media(max-width:950px){#geo:has(#point-tools:not([hidden])),#geo:has(#point-info:not([hidden])){max-height:none}}
+#options{background:#f5f6f9;border-radius:16px;padding:14px 16px;margin:12px 0 16px;font-size:14px;line-height:1.5}
+#options>p{margin:0 0 10px}
+#options>div:first-of-type{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+#options :is(select,button),#near{border:1px solid #d6dae0;background:white;color:#171c29;border-radius:12px;padding:8px;min-height:44px;font:inherit;max-width:100%}
+#options a{color:#a51139;text-decoration:underline}
+#flex-list:not(:empty){padding-top:12px;overflow-wrap:anywhere}
+#flex-list div{margin-top:8px}
+#options button,#near{cursor:pointer;font-weight:650}
+#options :focus-visible,#near:focus-visible{outline:3px solid #2465ba;outline-offset:2px}

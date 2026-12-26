@@ -10,11 +10,11 @@
 <link rel="stylesheet" href="css/home.css">
 <link rel="stylesheet" href="css/storefront.css?v=14">
 <script defer src="js/data.js?v=40"></script>
-<script defer src="js/storefront.js?v=42"></script>
+<script defer src="js/storefront.js?v=43"></script>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/results.css?v=5">
+<link rel="stylesheet" href="css/results.css?v=6">
 <script defer src="vendor/leaflet.js"></script>
-<script defer src="js/results.js?v=8"></script>
+<script defer src="js/results.js?v=9"></script>
 <link rel="stylesheet" href="css/saved.css">
 <script src="js/saved.js?v=42"></script>
 <link rel="stylesheet" href="css/journey.css?v=6">
@@ -50,11 +50,18 @@
 <input name="low" form="search-form" type="number" min="0" max="999999999" aria-label="Минимальная цена" placeholder="От">
 <input name="high" form="search-form" type="number" min="0" max="999999999" aria-label="Максимальная цена" placeholder="До"></fieldset>
 <label>Комнаты<select name="rooms" form="search-form"><option value="">Любое число</option><option>1</option><option>2</option><option>3</option><option value="4">4 и больше</option></select></label>
+<label>Спальных мест от<input type="number" placeholder="Любое число" min="1" max="50" name="beds" form="search-form"></label>
+<label class="pet-filter"><input type="checkbox" name="children" value="yes" form="search-form"> Можно с детьми</label>
 <fieldset class="comfort"><legend>Удобства</legend><label class="pet-filter"><input type="checkbox" name="wifi" value="yes" form="search-form"> Wi-Fi</label><label class="pet-filter"><input type="checkbox" name="kitchen" value="yes" form="search-form"> Кухня</label><label class="pet-filter"><input type="checkbox" name="parking" value="yes" form="search-form"> Парковка</label><label class="pet-filter"><input type="checkbox" name="ac" value="yes" form="search-form"> Кондиционер</label><label class="pet-filter"><input type="checkbox" name="washer" value="yes" form="search-form"> Стиральная машина</label><label class="pet-filter"><input type="checkbox" name="lift" value="yes" form="search-form"> Лифт</label></fieldset><label class="pet-filter"><input type="checkbox" name="pets" value="yes" form="search-form"> С питомцами</label></div>
 <button class="apply" form="search-form">Применить</button><button id="reset">Сбросить фильтры</button></aside>
 <div id="list"><div id="active-comforts" aria-label="Выбранные удобства"></div><h2 id="heading" tabindex="-1"  role="status">Проверяем предложения…</h2>
 <p id="message"></p>
 <button id="retry" hidden>Повторить</button>
+<section id="options" hidden>
+<p>Даты подтверждает хозяин. В карточке указана цена жилья, залог указан отдельно в условиях. <a href="/hub#help">Помощь</a></p>
+<div><label>Сначала <select id="order"><option value="price">Дешевле</option><option value="rating">Выше оценка</option><option value="distance" disabled>Ближе к ориентиру</option></select></label>
+<button id="flex" hidden>Сравнить даты</button></div><small id="order-note"></small>
+<div id="flex-list" aria-live="polite"></div></section>
 <div id="cards"></div>
 <section id="examples" hidden aria-label="Жильё с подтверждением хозяина">
 <div id="samples"></div>
@@ -63,7 +70,7 @@
 <button id="more" hidden>Показать ещё</button>
 <noscript>Для проверки доступности включите JavaScript.</noscript>
 </div><aside id="geo"><div class="area-tools"><button id="find-area" disabled>Искать здесь</button><button id="landmark" disabled aria-pressed="false">Метро и ориентиры</button><button id="forget-point" hidden>Убрать ориентир</button></div>
-<div id="point-tools" hidden><label>Ориентир <select id="point-type"><option>Метро</option><option>Вокзал</option><option>Остановка</option><option>Моё место</option></select></label>
-<p>Нажмите на нужное место на карте или переместите карту стрелками.</p><button id="point-center">Выбрать центр карты</button></div>
+<div id="point-tools" hidden><label>Ориентир <select id="point-type"><option>Метро</option><option>Вокзал</option><option>Университет</option><option>Достопримечательность</option><option>Остановка</option><option>Моё место</option></select></label>
+<p>Нажмите на нужное место на карте или переместите карту стрелками.</p><button id="near" type="button">Моё местоположение</button><button id="point-center">Выбрать центр карты</button></div>
 <p id="point-info" role="status" hidden></p><div id="map" aria-label="Карта жилья"></div><p id="map-status" role="status"></p></aside></div></section></main>
 <footer class="journey-footer"><a class="let" href="/hub#manage">Сдать жильё</a><a href="/hub#help">Помощь</a><a href="/details">Контакты и реквизиты</a><a href="/terms">Пользовательское соглашение</a></footer></body></html>

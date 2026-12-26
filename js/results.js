@@ -5,7 +5,20 @@
  const collection={favs:'Избранное',recent:'Недавно просмотренные'}[Saved.mode];
  if(collection)$('destination').textContent=collection;
  document.title=(collection||'Поиск жилья')+' — Простория';
- $('reset').onclick=()=>{form.elements.district?.remove();form.elements.region?.remove();for(const k of ['low','high','kind','rooms'])form.elements[k].value='';for(const el of $('filters').querySelectorAll('[type=checkbox]'))el.checked=false;form.dispatchEvent(new Event('input'));form.requestSubmit()};
+ $('reset').onclick=()=>{form.elements.district?.remove();form.elements.region?.remove();for(const k of ['low','high','kind','rooms','beds'])form.elements[k].value='';for(const el of $('filters').querySelectorAll('[type=checkbox]'))el.checked=false;form.dispatchEvent(new Event('input'));form.requestSubmit()};
+ const order=$('order'),list=$('cards');
+ function counter(){
+  const n=[...$('filters').querySelectorAll('input,select')].filter(e=>e.type==='checkbox'?e.checked:e.value!=='').length;
+  $('filters').querySelector('h2').textContent=$('filter-toggle').textContent='Фильтры'+(n?' · '+n:'')
+ }
+ document.addEventListener('input',counter);counter();
+ function sortCards(){
+  const key=order.value,rows=[...list.children],before=rows.slice();
+  function value(c){return key==='rating'?(-Number(c.dataset.stars)||Infinity):Number(c.dataset[key]??Infinity)}
+  rows.sort((a,b)=>value(a)-value(b)||a.dataset.price-b.dataset.price||a.dataset.home-b.dataset.home);
+  if(rows.some((c,i)=>c!==before[i]))list.replaceChildren(...rows)
+ }
+ order.onchange=sortCards;
  let map,layer,failed=false,summary='';
  let area=null;
  function searchArea(bounds){
@@ -31,10 +44,10 @@
  function distances(){
   for(const card of document.querySelectorAll('#cards article,#samples article')){
    card.querySelector('.straight-line')?.remove();
-   if(!point)continue;
+   delete card.dataset.distance;if(!point)continue;
    const xy=window.samplePoints?.[card.dataset.sample]||card.dataset.point?.split(',').map(Number);
    if(xy?.length!==2||!xy.every(Number.isFinite))continue;
-   const metres=point.distanceTo(xy);
+   const metres=point.distanceTo(xy);card.dataset.distance=metres;
    const length=metres<1000?'менее 1 км':'около '+Math.round(metres).toLocaleString('ru')+' км';
    const line=document.createElement('small');line.className='straight-line';
    line.textContent=point.label+' · '+length+' по прямой';
@@ -42,7 +55,23 @@
    card.querySelector('p')?.append(line)
   }
  }
+ let geoRequest=0;
+ $('near').onclick=()=>{
+  const id=++geoRequest;
+  info.hidden=false;info.textContent='Определяем местоположение…';
+  const fallback=()=>{if(id===geoRequest)info.textContent='Местоположение недоступно. Выберите точку на карте или введите город вручную.'};
+  if(!navigator.geolocation)return fallback();
+  navigator.geolocation.getCurrentPosition(({coords})=>{
+   if(id!==geoRequest)return;
+   $('point-type').value='Моё место';
+   place(L.latLng(coords.latitude,coords.longitude));
+   order.value='distance';sortCards()
+  },fallback,{timeout:8000,maximumAge:60000})
+ };
  function place(latlng){
+  geoRequest++;
+  order.querySelector('[value=distance]').disabled=!latlng;
+  if(!latlng&&order.value==='distance')order.value='price';
   pin?.remove();pin=null;point=latlng?.wrap()||null;
   selecting(false);info.hidden=$('forget-point').hidden=!point;
   if(point){
@@ -51,14 +80,14 @@
    pin.bindTooltip(point.label,{permanent:true,direction:'top',offset:[0,-10]});
    info.textContent='Вы выбрали «'+point.label+'». По прямой до приблизительной точки на карте. Карта OpenStreetMap. Время в пути не рассчитывается.';
   }
-  distances()
+  distances();sortCards()
  }
  choose.onclick=()=>selecting(tools.hidden);
  $('point-center').onclick=()=>{place(map.getCenter());choose.focus()};
  $('forget-point').onclick=()=>{place(null);choose.focus()};
- geo.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tools.hidden){selecting(false);choose.focus()}});
+ geo.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tools.hidden){geoRequest++;selecting(false);choose.focus()}});
  function draw(){
-  distances();
+  distances();sortCards();
   if(geo.hidden)return;
   if(!window.L){status.textContent='Карта недоступна. Выберите жильё в списке.';return}
   if(!map){
@@ -92,9 +121,13 @@
   for(const [key,items] of groups){
    const xy=key.split(',').map(Number),button=document.createElement('span');
    const price=items[0].querySelector('strong').textContent;button.textContent=price.includes(' ₽')?price.split(' ₽')[0]+' ₽'+(items.length>1?' · '+items.length:''):'По запросу';
-   const marker=L.marker(xy,{title:items.map(x=>x.querySelector('h3').textContent).join(', '),icon:L.divIcon({className:'price-pin',html:button,iconSize:[100,34],iconAnchor:[50,17]})}).addTo(layer);
+   const marker=L.marker(xy,{autoPanOnFocus:false,title:items.map(x=>x.querySelector('h3').textContent).join(', '),icon:L.divIcon({className:'price-pin',html:button,iconSize:[100,34],iconAnchor:[50,17]})}).addTo(layer);
    let i=0;
-   marker.on('click',()=>{const card=items[i++%items.length];select(card,marker);card.scrollIntoView({block:'center'});card.querySelector('button,a')?.focus({preventScroll:true})});
+   const activate=()=>{const card=items[i++%items.length];select(card,marker);card.scrollIntoView({block:'center'});card.querySelector('button,a')?.focus({preventScroll:true})};
+   const icon=marker.getElement();
+   icon.addEventListener('mousedown',ev=>{ev.preventDefault();ev.stopPropagation()});
+   icon.addEventListener('click',ev=>{ev.stopPropagation();activate()});
+   icon.addEventListener('keydown',ev=>{if(['Enter',' '].includes(ev.key)){ev.preventDefault();ev.stopPropagation();activate()}});
    for(const card of items){card.querySelector('button,a').onfocus=()=>select(card,marker);card.onpointermove=event=>{if(event.pointerType!=="mouse")return;select(card,marker);if(!map.getBounds().contains(xy))map.panTo(xy)};}
   }
   if(bounds.length&&!area&&!point)map.fitBounds(bounds,{padding:[58,32],maxZoom:14,animate:false});

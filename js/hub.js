@@ -694,6 +694,7 @@ function publicDetails(d={},version){
  d.longStay&&'Скидка '+d.longStay.percent+'% от '+d.longStay.nights+' ночей',
  d.minNights&&'Минимум ночей — '+d.minNights,d.zone&&zones[d.zone],d.rooms&&'Комнат — '+d.rooms,d.beds&&'Спальных мест — '+d.beds,
  d.arrival&&'Заезд с '+d.arrival,d.departure&&'Выезд до '+d.departure,
+ d.children&&'С детьми — '+petLabels[d.children],
  d.pets&&'С питомцами — '+petLabels[d.pets],
  ...(d.amenities||[]).map(k=>comforts[k])
  ].filter(Boolean);
@@ -731,7 +732,7 @@ function editor(h={}){
  field('Залог при заезде, ₽ (0 — нет)','deposit',d.deposit,'number','required min="0" max="9999999"')+
  '<div class="fields">'+choice('Кто принимает залог','receiver',{'':'Без залога',host:'Хозяин',agent:'Представитель'},d.receiver)+field('Возврат через сколько часов после выезда (0 — сразу)','refundHours',d.refundHours,'number','min="0" max="720"')+'</div>'+
  '<label>Условия отмены<select name="cancelPolicy" required><option value="">Подтвердите условия</option><option value="free-v1" '+(d.cancelPolicy==='free-v1'?'selected':'')+'>Без штрафа до дня заезда · версия 1</option></select></label>'+
- choice('С питомцами','pets',petLabels,d.pets)+note('Другие правила для гостей','rules',d.rules,500)+
+ choice('С детьми','children',petLabels,d.children||'unknown')+choice('С питомцами','pets',petLabels,d.pets)+note('Другие правила для гостей','rules',d.rules,500)+
  '<h3>Только для хозяина</h3><small>Эти сведения не попадут в объявление. Не указывайте коды замков.</small>'+
  note('Точный адрес','address',priv.address,300)+note('Порядок встречи','arrivalNote',priv.arrivalNote,300)+
  '<h3>Для подтверждённых гостей</h3><small>Покажем за сутки до заезда и до выезда. Не пишите коды замков. Изменения действуют для новых подтверждений.</small>'+
