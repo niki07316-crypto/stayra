@@ -43,7 +43,7 @@
   b.type='button';b.dataset.saveId=x;b.className='save-home';
   b.title=external(x)?'Сохранение только в этом браузере':'Добавить в избранное или удалить';
   b.onclick=async()=>{
-   b.disabled=true;
+   b.disabled=true;b.setAttribute('aria-busy','true');
    try{
     if(!await ready&&!external(x))await sync();
     const on=ids.includes(x);
@@ -60,7 +60,7 @@
     }
     refresh();if(mode==='favs'&&on)location.reload();
    }catch(err){b.textContent=err.message.includes('200')?err.message:'Не сохранено · повторить'}
-   finally{b.disabled=false}
+   finally{b.disabled=false;b.removeAttribute('aria-busy')}
   };
   queueMicrotask(refresh);return b
  }

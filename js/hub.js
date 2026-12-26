@@ -1098,7 +1098,7 @@ box.onsubmit=async ev=>{
   f.elements[data.longNights?'longPercent':'longNights'].focus();return
  }
  if(action==='edit')for(const name of ['amenities','noArrival','noDeparture'])data[name]=new FormData(f).getAll(name);
- busy=true;tell();const button=f.querySelector('button');button.disabled=true;
+ busy=true;tell();const button=ev.submitter||f.querySelector('button');button.disabled=true;button.setAttribute('aria-busy','true');
  try{
   if(action==='businessDraft'||action==='periodReport'){
    if(action==='periodReport')f.nextElementSibling.replaceChildren();
@@ -1221,7 +1221,7 @@ box.onsubmit=async ev=>{
   if(card&&['block','unblock','import','revoke','subscribe','refreshChannel'].includes(op))card.querySelector('.inventory-calendar').open=true;
   (card||note).scrollIntoView({block:'nearest'})
  }catch(err){if(key===epoch)failure(err)}
- finally{busy=false;button.disabled=false;if(!navigator.onLine)dispatchEvent(new Event('offline'))}
+ finally{busy=false;button.disabled=false;button.removeAttribute('aria-busy');if(!navigator.onLine)dispatchEvent(new Event('offline'))}
 };
 let polling=false;
 async function refreshWorkspace(){

@@ -77,6 +77,8 @@
     waiting=false;
     clearTimeout(retryTimer);
     busy=true;
+    const trigger=panel.querySelector('button:focus')||panel.querySelector('form button.primary');
+    if(trigger&&action!=='me')trigger.setAttribute('aria-busy','true');
     panel.inert=true;
     notify(action==='me'?'Проверяем вход…':'Подождите…');
     try{
@@ -120,7 +122,7 @@
       }else{
         notify('Не удалось получить ответ сервера. Проверьте подключение. Запрос не будет отправлен повторно автоматически.',true);
       }
-    } finally {busy=false;panel.inert=false;}
+    } finally {busy=false;panel.inert=false;trigger?.removeAttribute('aria-busy');}
   }
   panel.addEventListener('submit',event=>{
     event.preventDefault();
