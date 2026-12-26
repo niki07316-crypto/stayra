@@ -7,6 +7,10 @@ let page,thread,epoch=0,busy=false,homes=[],last=0;
 function tell(msg='',error=false){note.className=error?'error':'';note.textContent=msg;if(error)note.scrollIntoView({block:'nearest'})}
 let serverDelta=Date.now()-performance.now();
 const clockNow=()=>performance.now()+serverDelta;
+const {call,date,money,form,field,area,range,hidden,shortDate,nestedRoute,routeChange,operatorView}=hubCore({
+ $,box,e,api,render,ledgerLines,exportLedger,movementTable,getOpening:()=>opening,setOpening:x=>opening=x,
+ sync(action,result){if(action==='workspace'&&Number.isInteger(result.serverTime))serverDelta=result.serverTime*1000-performance.now()}
+});
 function updateTimers(){
  for(const el of box.querySelectorAll('[data-deadline]')){
   const left=Math.max(0,Math.ceil((+el.dataset.deadline*1000-clockNow())/1000));
@@ -54,15 +58,6 @@ function privateReset(){
 addEventListener('pagehide',privateReset);
 addEventListener('storage',ev=>{if(ev.key==='prostoria.sessionChange'){privateReset();location.reload()}});
 
-async function call(action,data={}){
- if(!navigator.onLine)throw Object.assign(Error('Нет сети. Проверьте даты и цену после подключения.'),{status:503});
- const r=await fetch(api,{method:'POST',credentials:'include',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data}),signal:AbortSignal.timeout(15000)});
- const result=await r.json().catch(()=>{throw Error('Сервер вернул нечитаемый ответ. Повторите загрузку.')});
- if(action==='catalog' && r.ok && (!Array.isArray(result?.homes)||result.homes.some(h=>!h||!Number.isInteger(+h.id)||+h.id<1||typeof h.city!=='string'||!Array.isArray(h.periods))))throw Error('Некорректный ответ каталога. Повторите загрузку.');
- if(!r.ok)throw Object.assign(new Error(result?.error||'Ошибка сервера'),{status:r.status});
- if(action==='workspace'&&Number.isInteger(result.serverTime))serverDelta=result.serverTime*1000-performance.now();
- return result
-}
 function failure(err){
  if(err.status===403&&!box.childElementCount){box.innerHTML='<section class="panel"><h2>Нет доступа</h2><a href="/account">Проверить профиль</a></section>';tell();return}
  if(err.status===409&&page==='review'){box.innerHTML='<button data-retry>Обновить очередь</button>'}
@@ -98,14 +93,7 @@ $('#sections').addEventListener('click',event=>{
  if(!event.target.closest('a')||!rail.offsetWidth)return;
  expandRail(false);rail.focus({preventScroll:true})
 });
-const date=t=>new Date(t*1000).toLocaleString('ru',{dateStyle:'short',timeStyle:'short'});
-const money=n=>Number(n).toLocaleString('ru')+'\u00a0₽';
-const form=(action,h,fields,label,primary=false)=>`<form data-action="${action}" data-home="${Number(h?.id)||''}" data-version="${Number(h?.version)||0}">${fields}<button class="${primary?'primary':''}">${label}</button></form>`;
-const field=(label,key,value='',type='text',opts='required')=>`<label>${label}<input type="${type}" name="${key}" value="${e(value??'')}" ${opts}></label>`;
-const area=(label,key,n,value='')=>`<label>${label}<textarea name="${key}" maxlength="${n}" required>${e(value??'')}</textarea></label>`;
-const range=(opts='required')=>'<div class="fields">'+field('Заезд','start','','date',opts)+field('Выезд','finish','','date',opts)+'</div>';
-const hidden=(k,v)=>'<input type="hidden" name="'+k+'" value="'+e(v)+'">';
-const shortDate=d=>new Date(d+'T00:00:00Z').toLocaleDateString('ru',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+
 const states={pending:'Заявка на рассмотрении',approved:'Бронь подтверждена',cancelled:'Отмена',declined:'Заявка отклонена',expired:'Срок заявки истёк',changed:'Объявление изменилось'};
 function stayLabel(r){
  if(r.state!=='approved')return states[r.state]||'Уточняем статус';
@@ -184,13 +172,8 @@ function exportLedger(list){
  const header='Бронь;Платёж;Операция;Сумма в копейках;Время UTC;Чек';
  downloadText('prostoria-operations.csv',[header,...ledgerLines(list).map(x=>x.join(';'))].join('\r\n'),'text/csv')
 }
-function operatorView(list){
- const lines=ledgerLines(list);
- const net=lines.reduce((s,x)=>s+x[3],0);
- box.innerHTML='<section class="panel"><h2>Плата за модуль за вычетом возвратов · '+money(net/100)+'</h2><p>Суммы за проживание и залог исключены. Чеки и корректировки оформляет владелец сервиса вручную в «Мой налог». Запись здесь не отправляет чек.</p><button id="finance-export">Скачать операции CSV</button></section>'+
- list.map(o=>'<article class="panel"><h3>Бронь №'+Number(o.stay)+' · '+e(o.title)+'</h3><p>'+e(licenseNames[o.phase]||o.phase)+'</p>'+movementTable(o,true)+'</article>').join('');
- $('#finance-export').onclick=()=>exportLedger(list)
-}
+
+
 function offer(h,start,finish,people,n){
  if(!n)return '<p>Для заявки выберите даты и гостей в поиске.</p>';
  if(n>90)return '<p>Заявка доступна на срок до 90 ночей.</p>';
@@ -1412,21 +1395,6 @@ backLink.className='textlink';
 backLink.hidden=true;
 box.before(backLink);
 let opening=null;
-const nestedRoute=/^#(stays|incoming|messages)\/[1-9]\d*$/;
-box.addEventListener('click',ev=>{
- const a=ev.target.closest('a[href^="#"]');
- if(!a||ev.defaultPrevented||ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey||
-    !nestedRoute.test(a.hash)||a.hash===location.hash)return;
- const pos={route:location.hash,y:scrollY,inbox:$('.inbox')?.scrollTop||0,
-   messages:$('#messages')?.scrollTop||0,link:a.hash,trip:a.closest('[data-trip]')?.dataset.trip};
- history.replaceState({...history.state,position:pos},'');
- opening={url:a.href,source:location.hash};
-});
-function routeChange(){
- if(opening?.url===location.href)history.replaceState({parentRoute:opening.source},'');
- opening=null;
- render('',true)
-}
 function setReturn(){
  const nested=nestedRoute.exec(location.hash);
  backLink.hidden=!nested;
@@ -1470,9 +1438,8 @@ async function render(message='',navigation=false){
   let w=page==='catalog'?await call('catalog',{home:new URLSearchParams(location.search).get('home')||''}):await call('workspace');
   if(key!==epoch)return;
   const destination=location.hash.match(/^#stays\/([1-9]\d*)$/)?.[1];
-  let awaited;try{awaited=sessionStorage.getItem('prostoria.awaiting')}catch{}
-  if(destination&&awaited===destination&&w.stays?.some(r=>!+r.owner&&String(r.id)===destination&&r.license?.phase==='due')){
-   try{await call('paymentStatus',{stay:destination});w=await call('workspace');sessionStorage.removeItem('prostoria.awaiting')}
+  if(destination&&w.stays?.some(r=>!+r.owner&&String(r.id)===destination&&r.license?.phase==='due')){
+   try{await call('paymentStatus',{stay:destination});w=await call('workspace')}
    catch{message='Статус оплаты уточняется. Проверьте его в карточке поездки.'}
    if(key!==epoch)return
   }
@@ -1705,7 +1672,7 @@ box.onsubmit=async ev=>{
    $('.archives').innerHTML=res.archives.map(a=>'<pre class="archive-text">'+e(JSON.stringify(typeof a.payload==='string'?JSON.parse(a.payload):a.payload,null,2))+'</pre>').join('')||'<p>Архив пуст</p>';return
   }
   if(op==='archiveDemo'){tell('Копия сохранена');return}
-  if(op==='payOnline'){if(res.url){const dest=new URL(res.url);if(dest.protocol!=='https:'||!['yoomoney.ru','yookassa.ru'].includes(dest.hostname))throw Error('Неверный адрес оплаты');try{sessionStorage.setItem('prostoria.awaiting',data.stay)}catch{}location.assign(dest.href);return}await render();return}
+  if(op==='payOnline'){if(res.url){const dest=new URL(res.url);if(dest.protocol!=='https:'||!['yoomoney.ru','yookassa.ru'].includes(dest.hostname))throw Error('Неверный адрес оплаты');location.assign(dest.href);return}await render();return}
   if(op==='paymentStatus'){await render('Статус платежа обновлён');return}
   if(op==='reserve'){location.hash='stays';return}
   if(op==='feed'){
