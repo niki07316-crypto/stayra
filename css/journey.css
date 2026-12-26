@@ -279,3 +279,7 @@ html:has(.viewer[open]){overflow:hidden}
  .home-wizard .wizard-tabs{gap:10px}
  .home-wizard .wizard-tabs button{flex:1 1 auto}
 }
+.home-wizard .special-days{border:1px solid #d5dbe5;border-radius:16px;padding:14px;min-inline-size:0;margin:6px 0}
+.special-days legend,.money-events summary{font-weight:750}
+.special-days input,.special-days .fields>*{min-width:0;max-width:100%;box-sizing:border-box}
+.money-events,.day-note{overflow-wrap:anywhere}

@@ -131,20 +131,80 @@ const stayPrice=(sum,pct)=>Math.max(100,sum*(100-pct))/100;
 function savings(pct,original,total){
  return pct&&original>total?'<p class="stay-saving">Длительное проживание · −'+Number(pct)+'%<br><del>'+money(original)+'</del> · экономия '+money(original-total)+'</p>':''
 }
+function minFor(h,a,b){
+ let n=h.minNights||h.details?.minNights||1;
+ for(const rule of h.details?.specialNights||[])if(a<rule.end&&b>rule.start)n=Math.max(n,rule.min);
+ return n
+}
+function extraFor(h,people){
+ const d=h.details||{};
+ return Math.max(0,+people-(d.included||+people))*(d.perExtra||0)
+}
+function specialEditor(d){
+ return '<fieldset class="special-days"><legend>Доплата за гостей</legend><p>Все гости, включая детей, учитываются в общем числе мест. Доплата за ночь входит в сумму до скидки. Чтобы отключить её, оставьте оба поля пустыми.</p><div class="fields">'+
+ field('Гостей в базовой цене','included',d.included,'number','min="1" max="49"')+
+ field('За каждого сверх лимита, ₽','perExtra',d.perExtra,'number','min="1" max="100000"')+'</div></fieldset>'+
+ '<fieldset class="special-days"><legend>Особые даты</legend><p>Если хотя бы одна ночь попадает в период, применяется самый большой минимум. Дата окончания в период не входит.</p>'+
+ [1,2].map(i=>{const x=d.specialNights?.[i-1]||{};return '<h4>Период '+i+'</h4><div class="fields">'+field('С','specialStart'+i,x.start,'date','')+field('До','specialEnd'+i,x.end,'date','')+field('Минимум ночей','specialMin'+i,x.min,'number','min="1" max="90"')+'</div>'}).join('')+'</fieldset>'
+}
+function changeHistory(h){
+ return (h.changes||[]).map(r=>{
+  const before=JSON.parse(r.before_json),after=JSON.parse(r.after_json);
+  const amount=x=>x==null?'Базовый тариф':money(x);
+  return '<details><summary>'+date(r.at)+' · хозяин №'+Number(r.actor)+' · '+(r.undo?'откат №'+Number(r.undo):'изменение №'+Number(r.id))+'</summary>'+
+   Object.keys(before).map(day=>'<p>'+shortDate(day)+' · '+amount(before[day])+' → '+amount(after[day])+'</p>').join('')+
+   (r.undo?'':+r.reverted?'<small>Отменено</small>':form('undoRate',h,hidden('change',r.id),'Вернуть прежние тарифы'))+'</details>'
+ }).join('')
+}
+function conflictPairs(h){
+ const rows=[];
+ for(const a of h.periods||[]){
+  if(!a.source.startsWith('conflict')&&!a.source.startsWith('ics'))continue;
+  for(const b of h.periods){
+   if(b===a||b.source===a.source||b.finish<=a.start||b.start>=a.finish)continue;
+   if(/^(ics|conflict)/.test(b.source)&&a.source>b.source)continue;
+   rows.push('<p>'+e(originLabel(a))+' · канал '+Number(a.source.split(':')[1]||1)+' · '+shortDate(a.start)+' — '+shortDate(a.finish)+'<br>'+e(originLabel(b))+' · '+shortDate(b.start)+' — '+shortDate(b.finish)+'</p>')
+  }
+ }
+ return rows.length?'<details class="day-note" open><summary>Пересечения · '+rows.length+'</summary><p>Брони сохранены. Сверьте обе записи перед изменением календаря.</p>'+rows.join('')+'</details>':''
+}
+function movementTable(r,operator=false){
+ if(!r.movements?.length)return '';
+ return '<details class="money-events"><summary>Операции · '+money(r.movements.reduce((s,x)=>s+x.minor,0)/100)+'</summary>'+r.movements.map(x=>{
+  const positive=x.minor>0;
+  return '<div class="day-note"><strong>'+(positive?'Плата за модуль':'Возврат')+' · '+money(x.minor/100)+'</strong><p>'+date(x.at)+' · платёж '+e(x.payment)+(positive?'':' · возврат '+e(x.ref))+'</p>'+
+   '<p>'+(x.receipt?(positive?'Выдача чека':'Корректировка')+' отмечена вручную · '+date(x.receipt.created):'Подтверждения '+(positive?'чека':'корректировки')+' пока нет')+'</p>'+
+   (operator&&!x.receipt?form('noteReceipt',null,hidden('stay',r.stay)+hidden('ref',x.ref)+field('Номер документа в «Мой налог»','document','','text','required pattern="[a-zA-Z0-9\\-]{6,48}" maxlength="48"')+'<label><input type="checkbox" name="verified" value="yes" required> Я оформил документ и сверил сумму</label>','Записать подтверждение'):'')+'</div>'
+ }).join('')+'</details>'
+}
+function ledgerLines(list){
+ return list.flatMap(r=>(r.movements||[]).map(x=>[Number(r.stay||r.id),x.payment,x.ref,x.minor,new Date(x.at*1000).toISOString(),x.receipt?.kind||'pending']))
+}
+function exportLedger(list){
+ const header='Бронь;Платёж;Операция;Сумма в копейках;Время UTC;Чек';
+ downloadText('prostoria-operations.csv',[header,...ledgerLines(list).map(x=>x.join(';'))].join('\r\n'),'text/csv')
+}
+function operatorView(list){
+ const lines=ledgerLines(list);
+ const net=lines.reduce((s,x)=>s+x[3],0);
+ box.innerHTML='<section class="panel"><h2>Плата за модуль за вычетом возвратов · '+money(net/100)+'</h2><p>Суммы за проживание и залог исключены. Чеки и корректировки оформляет владелец сервиса вручную в «Мой налог». Запись здесь не отправляет чек.</p><button id="finance-export">Скачать операции CSV</button></section>'+
+ list.map(o=>'<article class="panel"><h3>Бронь №'+Number(o.stay)+' · '+e(o.title)+'</h3><p>'+e(licenseNames[o.phase]||o.phase)+'</p>'+movementTable(o,true)+'</article>').join('');
+ $('#finance-export').onclick=()=>exportLedger(list)
+}
 function offer(h,start,finish,people,n){
  if(!n)return '<p>Для заявки выберите даты и гостей в поиске.</p>';
  if(n>90)return '<p>Заявка доступна на срок до 90 ночей.</p>';
  const quote={},pct=stayPercent(h,n);let total=0,gross=0;
  for(let i=0;i<n;i++){
   const d=new Date(Date.parse(start)+86400000*i).toISOString().slice(0,10);
-  gross+=Number(h.rates?.[d]??h.price);
+  gross+=Number(h.rates?.[d]??h.price)+extraFor(h,people);
   const next=stayPrice(gross,pct);
   quote[d]=Math.round((next-total)*100)/100;total=next
  }
  quotes.set(+h.id,{quote,total:String(total),start,finish,people:String(people)});
  return `<div class="offer"><strong>Итого за ${n} ноч. — ${money(total)}</strong><small>${shortDate(start)} — ${shortDate(finish)} · гостей — ${+people}</small>
  <p>${h.details?.deposit==null?'Уточните залог у хозяина':h.details.deposit?'Возвратный залог отдельно · '+money(h.details.deposit):'Без залога'}</p>
- ${savings(pct,gross,total)}${breakdown(quote)}${h.licenseBps?splitLicense(Math.round(total*100),h.licenseBps):`<p>После согласия хозяина через ЮKassa — ${money(Math.round(total*9)/100)}. При заселении хозяину — ${money(total-Math.round(total*9)/100)}. Плата 9% входит в итог. Точный расчёт и условия появятся до отправки заявки.</p>`}
+ ${extraFor(h,people)?'<p>Включена доплата за гостей · '+money(extraFor(h,people))+' за ночь до скидки</p>':''}${savings(pct,gross,total)}${breakdown(quote)}${h.licenseBps?splitLicense(Math.round(total*100),h.licenseBps):`<p>После согласия хозяина через ЮKassa — ${money(Math.round(total*9)/100)}. При заселении хозяину — ${money(total-Math.round(total*9)/100)}. Плата 9% входит в итог. Точный расчёт и условия появятся до отправки заявки.</p>`}
  ${form('reserve',h,composition(h,people)+field('Ранний заезд · по желанию','early',new URLSearchParams(location.search).get('early')||'','time','')+'<small>По местному времени. Дождитесь отдельного ответа хозяина.</small>','Проверить и отправить',true)}</div>`
 }
 const licenseNames={request:'Заявка на рассмотрении',due:'Резерв · ожидает оплаты',reported:'Проверяем перевод',paid:'Оплата подтверждена',check_cancel:'Отмена · проверяем перевод',return_due:'Ожидается возврат',returned:'Возврат выполнен',void:'Резерв закрыт'};
@@ -177,6 +237,7 @@ function licTrip(r){
 }
 function finances(w){
  if(!Array.isArray(w.finance)){box.textContent='Раздел доступен только финансовому оператору.';return}
+ if(w.productionFinance||w.finance.some(o=>o.production))return operatorView(w.finance);
  const list=w.finance, sum=fn=>list.reduce((s,o)=>s+(fn(o)?Number(o.fee):0),0);
  const income=sum(o=>o.received),refunds=sum(o=>o.returned),base=income-refunds;
  const rows=list.map(o=>{
@@ -266,7 +327,7 @@ function confirmOffer(terms,fresh,guest){
  partyLabel(s)+'<p>Заявка от '+e(guest.nickname||'гостя')+' · '+e(guest.login||'')+'</p>'+
  '<p>'+shortDate(s.start)+' — '+shortDate(s.finish)+' · гостей — '+Number(s.people)+'</p>'+
  (changed?'<p>Было '+money(diff.length?terms.total:prior)+'</p>'+diff.map(([day,n])=>'<p>'+shortDate(day)+' · '+money(terms.quote[day])+' → '+money(n/100)+'</p>').join(''):'')+
- savings(s.discountPercent,s.originalMinor/100,s.totalMinor/100)+
+ (s.extraNightMinor?'<p>Включена доплата за гостей · '+money(s.extraNightMinor/100)+' за ночь до скидки</p>':'')+savings(s.discountPercent,s.originalMinor/100,s.totalMinor/100)+
  '<strong>Итого за весь срок · '+money(s.totalMinor/100)+'</strong>'+
  paymentTerms(s)+(s.early?'<p>Запрос на заезд в '+e(s.early)+'. Требуется отдельное согласие хозяина.</p>':'')+
  (s.settlement?.licenseLive?'<label class="lic-agree"><input type="checkbox" required name="acceptLicense"> Принимаю условия использования модуля и расчёт двух платежей.</label>':s.settlement?.licenseDemo?'<label class="lic-agree"><input type="checkbox" required name="acceptLicense"> Принимаю условия лицензии и обе суммы. Тестовый перевод в течение 15 минут после согласия хозяина.</label>':'<p>Отправляя заявку, вы соглашаетесь с расчётом напрямую при заселении. Даты закрепит хозяин при подтверждении.</p>')+
@@ -548,7 +609,7 @@ function reservations(w){
   ${earlyRequest(r)}
   ${!r.license||r.license.phase==='paid'&&!r.license.refundedMinor?movePanel(r):''}
   ${pending||r.state==='approved'?paymentTerms(r.snapshot,owner):''}
-  ${licTrip(r)}
+  ${licTrip(r)}${movementTable(r)}
   ${r.snapshot?savings(r.snapshot.discountPercent,r.snapshot.originalMinor/100,r.snapshot.totalMinor/100):''}
   ${r.snapshot?'<details><summary>Условия при отправке</summary>'+publicDetails(r.snapshot.rules,r.snapshot.policyVersion)+'</details>':''}
   ${r.state==='approved'?`<p>Гость и хозяин · диалог №${+r.thread}</p>
@@ -560,6 +621,9 @@ function reservations(w){
   <div class="line">${pending&&owner?act('approved',r.license?'Открыть резерв':'Подтвердить бронь')+act('declined','Отклонить'):pending||r.state==='approved'&&r.group==='upcoming'?act('cancelled','Отменить'):''}
   <a class="textlink" href="#messages/${+r.thread}">Переписка →</a></div>${tripLinks(r)}${tripExtras(r)}${r.state==='approved'?helpForm(r.id):''}${mutualRating(r)}${guestFeedback(r)}</article>`
  }).join('')||(incoming?'<section class="panel"><h2>Пока нет заявок гостей</h2><a href="#manage">Моё жильё →</a></section>':'<section class="panel"><h2>Куда отправимся?</h2><p>Здесь появятся ваши поездки.</p><a class="textlink" href="/">Подобрать жильё →</a></section>'))+'</div>'+(w.archiveEnabled?demoArchive():'')
+ if(ledgerLines(stays).length){
+  const download=document.createElement('button');download.type='button';download.textContent='Операции по модулю · CSV за всё время';download.onclick=()=>exportLedger(stays);box.prepend(download)
+ }
  if(!incoming)groupTrips(stays);updateTimers();
 }
 function pricing(h){
@@ -571,7 +635,7 @@ function pricing(h){
  }
  return `<details class="pricing"><summary>Цены по датам · ${rates.length}</summary><p>Базовая цена — ${money(h.price)}. Выезд не оплачивается. Отправленные заявки сохраняют прежнюю сумму.</p>
  ${groups.map(g=>'<div class="rule line">'+shortDate(g.d)+' → '+shortDate(g.end)+'<strong>'+money(g.n)+'</strong>'+form('resetRate',h,hidden('priceRevision',h.priceRevision||'')+hidden('start',g.d)+hidden('finish',g.end),'Сбросить')+'</div>').join('')}
- ${form('rate',h,weekRule({weekdays:['1','2','3','4','5','6','7']},'weekdays','Дни недели')+hidden('priceRevision',h.priceRevision||'')+range('required min="'+(h.today||Stayra.TODAY)+'"')+field('Цена за ночь, ₽','price',h.price,'number','required min="1" max="9999999"'),'Проверить и применить',true)}<details><summary>История цен</summary>${(h.rateLog||[]).map(r=>'<p>'+date(r.created)+' · '+e(r.first)+' → '+e(r.last)+' · '+String(r.mask).split('').map(d=>weekdays[d-1]).join(', ')+' · ночей '+Number(r.nights)+' · '+money(r.old)+' → '+money(r.new)+'</p>').join('')||'Изменений пока нет'}</details></details>`
+ ${form('rate',h,weekRule({weekdays:['1','2','3','4','5','6','7']},'weekdays','Дни недели')+hidden('priceRevision',h.priceRevision||'')+range('required min="'+(h.today||Stayra.TODAY)+'"')+field('Цена за ночь, ₽','price',h.price,'number','required min="1" max="9999999"'),'Проверить и применить',true)}<details><summary>История цен</summary>${changeHistory(h)}<small>Сводка групповых изменений</small>${(h.rateLog||[]).map(r=>'<p>'+date(r.created)+' · '+e(r.first)+' → '+e(r.last)+' · '+String(r.mask).split('').map(d=>weekdays[d-1]).join(', ')+' · ночей '+Number(r.nights)+' · '+money(r.old)+' → '+money(r.new)+'</p>').join('')||'Изменений пока нет'}</details></details>`
 }
 async function encodePhoto(file){
  if(!file?.size||file.size>15000000||!['image/jpeg','image/webp','image/png'].includes(file.type))throw Error('Выберите JPEG, WebP или PNG до 15 МБ');
@@ -660,7 +724,7 @@ const normalizeCity=value=>value.trim().toLowerCase().replaceAll('ё','е').repl
 function results({city='',capacity=1,start,finish,home}={}){
  if((start||finish)&&(!start||!finish||start>=finish))throw Error('Выберите заезд и более поздний выезд');
  const nights=(Date.parse(finish)-Date.parse(start))/86400000;
- $('#results').innerHTML=homes.filter(h=>(!home||String(h.id)===home)&&normalizeCity(h.city).includes(normalizeCity(city))&&h.capacity>=+capacity&&(!start||(start>=(h.today||Stayra.TODAY)&&!boundaryIssue(h,start,finish)&&nights>=(h.minNights||1)&&!full(h,start,finish,capacity)))).map(h=>`<article class="panel">${info(h)}${comments(h)}${offer(h,start,finish,capacity,nights)}<details><summary>Посмотреть календарь</summary>${monthWidget(h)}</details><a href="/hub?home=${Number(h.id)}&amp;ask=1#catalog">Написать хозяину</a></article>`).join('')||
+ $('#results').innerHTML=homes.filter(h=>(!home||String(h.id)===home)&&normalizeCity(h.city).includes(normalizeCity(city))&&h.capacity>=+capacity&&(!start||(start>=(h.today||Stayra.TODAY)&&!boundaryIssue(h,start,finish)&&nights>=minFor(h,start,finish)&&!full(h,start,finish,capacity)))).map(h=>`<article class="panel">${info(h)}${comments(h)}${offer(h,start,finish,capacity,nights)}<details><summary>Посмотреть календарь</summary>${monthWidget(h)}</details><a href="/hub?home=${Number(h.id)}&amp;ask=1#catalog">Написать хозяину</a></article>`).join('')||
  '<article class="panel"><h2>'+(homes.length?'Нет подходящих вариантов':'Пока нет опубликованных объектов')+'</h2><p>Здесь появится жильё после модерации.</p></article>'
 }
 function termsBlock(d={},version){
@@ -691,6 +755,7 @@ function weekRule(d,key,title){
 }
 function nextDates(h,a,b,n,guests){
  const fallback='<p>Выберите доступные даты и число гостей.</p>';
+ if(a&&b&&n>0&&n<minFor(h,a,b))return '<p>По выбранным датам минимум ночей — '+minFor(h,a,b)+'. Применяется самый длинный срок из совпавших правил.</p>';
  if(!Number.isInteger(n)||n<(h.minNights||1)||n>90||a<h.today||!/^\d{4}-\d{2}-\d{2}$/.test(a)||!/^\d{4}-\d{2}-\d{2}$/.test(b)||!Number.isInteger(+guests)||+guests<1||+guests>h.capacity)return fallback;
  const shift=(day,by)=>new Date(Date.parse(day)+86400000*by).toISOString().slice(0,10);
  if(shift(a,0)!==a||shift(b,0)!==b)return fallback;
@@ -700,12 +765,12 @@ function nextDates(h,a,b,n,guests){
  for(let offset=1;offset<=90;offset++){
   const x=shift(a,offset),y=shift(x,n);
   if(y>shift(h.today,1100))break;
-  if(boundaryIssue(h,x,y)||full(h,x,y,guests))continue;
+  if(n<minFor(h,x,y)||boundaryIssue(h,x,y)||full(h,x,y,guests))continue;
   start=x;finish=y;break
  }
  if(!start)return '<p>'+why+' В следующие 90 дней нет заезда на такой же срок. Измените длительность поездки.</p>'+watch;
  let total=0;
- for(let i=0;i<n;i++)total+=Number(h.rates?.[shift(start,i)]??h.price);
+ for(let i=0;i<n;i++)total+=Number(h.rates?.[shift(start,i)]??h.price)+extraFor(h,guests);
  total=stayPrice(total,stayPercent(h,n));
  return '<div class="offer" role="status"><p>'+why+' Ближайший свободный период на тот же срок</p><strong>'+shortDate(start)+' — '+shortDate(finish)+'</strong><p>'+money(total)+' за весь срок · гостей — '+Number(guests)+'</p><button class="primary" data-next-stay="'+start+'" data-end="'+finish+'">Выбрать эти даты</button></div>'+watch;
 }
@@ -841,7 +906,7 @@ function listing(h,q){
  $('.intro h1').textContent=h.title;
  const a=q.get('start')||'',b=q.get('finish')||'',guests=q.get('people')||'1';
  const n=(Date.parse(b)-Date.parse(a))/86400000;
- const invalid=!a||!b||!Number.isInteger(n)||n<(h.minNights||1)||n>90||a<h.today||
+ const invalid=!a||!b||!Number.isInteger(n)||n<minFor(h,a,b)||n>90||a<h.today||
    !/^[1-9]\d?$/.test(guests)||+guests>h.capacity||boundaryIssue(h,a,b)||full(h,a,b,guests);
  const back=new URLSearchParams(q);for(const field of ['home','ask','prior','early','token','stay'])back.delete(field);
  const controls=field('Заезд','start',a,'date','required min="'+e(h.today||Stayra.TODAY)+'"')+
@@ -886,6 +951,8 @@ function publicDetails(d={},version){
  ...(d.roomPlan||[]).map((r,i)=>'Комната '+(i+1)+' · '+sleepTypes[r.type]+' · мест '+r.places),
  ...[['noArrival','Без заезда'],['noDeparture','Без выезда']].map(([key,title])=>d[key]?.length&&title+' — '+d[key].map(x=>weekdays[x-1]).join(', ')),
  d.units?.length&&'Номеров — '+d.units.length+' · цена за один номер',
+ d.perExtra&&'В базовой цене гостей · '+d.included+'. Каждый следующий гость, включая детей, — '+money(d.perExtra)+' за ночь до скидки',
+ ...(d.specialNights||[]).map(x=>shortDate(x.start)+' — '+shortDate(x.end)+' (до выезда) · минимум ночей '+Number(x.min)),
  d.longStay&&'Скидка '+d.longStay.percent+'% от '+d.longStay.nights+' ночей',
  d.minNights&&'Минимум ночей — '+d.minNights,d.zone&&zones[d.zone],d.rooms&&'Комнат — '+d.rooms,d.areaM2&&d.areaM2+' м²',d.bedCount&&'Кроватей — '+d.bedCount,d.beds&&'Спальных мест — '+d.beds,
  d.arrival&&'Заезд с '+d.arrival,d.departure&&'Выезд до '+d.departure,
@@ -919,6 +986,7 @@ function setupEditor(f,w){
  };
  f.replaceChildren(nav,check,...pages,tools,state,submit);
  f.classList.add('home-wizard');
+ const stepInputs=()=>[...f.querySelectorAll('input,textarea,select')].sort((a,b)=>Number(!!a.closest('.special-days'))-Number(!!b.closest('.special-days')));
  const draft=w.editNotes?.find(x=>+x.home===+home&&+x.version===+version);
  if(draft){
   try{
@@ -926,7 +994,7 @@ function setupEditor(f,w){
    if(Array.isArray(values)){
     const restore=()=>{
      for(const [key,val] of values){
-      const input=f.querySelectorAll('input,textarea,select')[key];
+      const input=stepInputs()[key];
       if(!input||typeof val!=='string')continue;
       if(input.type==='checkbox')input.checked=val==='1';else input.value=val
      }
@@ -938,6 +1006,11 @@ function setupEditor(f,w){
  const quality=()=>{
   for(const key of ['longNights','longPercent'])f.elements[key].required=!!(f.elements.longNights.value||f.elements.longPercent.value);
   for(const key of ['receiver','refundHours'])f.elements[key].required=+f.elements.deposit.value>0;
+  for(const keys of [['included','perExtra'],['specialStart1','specialEnd1','specialMin1'],['specialStart2','specialEnd2','specialMin2']]){
+   const used=keys.some(k=>f.elements[k].value);
+   for(const k of keys)f.elements[k].required=used
+  }
+  f.elements.included.max=Math.max(0,+f.elements.capacity.value-1);
   const bad=[...f.elements].filter(x=>x.willValidate&&!x.validity.valid);
   const optional=['region','district','areaM2','bedCount'].map(k=>f.elements[k]).filter(x=>x&&!x.value&&!bad.includes(x));
   check.innerHTML='<summary>Обязательные поля · '+bad.length+' &nbsp; Советы · '+optional.length+'</summary>';
@@ -959,7 +1032,7 @@ function setupEditor(f,w){
   if(index===4){
    const values=new FormData(f),data=Object.fromEntries(values);
    const preview=pages[4];
-   preview.innerHTML='<h3>Как увидит гость</h3>'+info({photos:h.photos,title:data.title,description:data.description,city:data.city,price:+data.price,kind:data.kind,capacity:data.capacity,details:{arrival:data.arrival,departure:data.departure,deposit:+data.deposit,receiver:data.receiver,refundHours:+data.refundHours,quiet:data.quiet,age:+data.age,smoking:data.smoking,rules:data.rules,cancelPolicy:data.cancelPolicy,pets:data.pets,children:data.children,rooms:+data.rooms,areaM2:+data.areaM2,bedCount:+data.bedCount,minNights:+data.minNights,zone:data.zone,noArrival:values.getAll('noArrival'),noDeparture:values.getAll('noDeparture'),longStay:data.longNights&&data.longPercent?{nights:+data.longNights,percent:+data.longPercent}:null,amenities:values.getAll('amenities')}})+'<p>После сохранения откроется раздел фотографий. Объявление отправляется на проверку отдельно.</p>';
+   preview.innerHTML='<h3>Как увидит гость</h3>'+info({photos:h.photos,title:data.title,description:data.description,city:data.city,price:+data.price,kind:data.kind,capacity:data.capacity,details:{included:+data.included,perExtra:+data.perExtra,specialNights:[1,2].map(i=>({start:data['specialStart'+i],end:data['specialEnd'+i],min:+data['specialMin'+i]})).filter(x=>x.start&&x.end&&x.min),arrival:data.arrival,departure:data.departure,deposit:+data.deposit,receiver:data.receiver,refundHours:+data.refundHours,quiet:data.quiet,age:+data.age,smoking:data.smoking,rules:data.rules,cancelPolicy:data.cancelPolicy,pets:data.pets,children:data.children,rooms:+data.rooms,areaM2:+data.areaM2,bedCount:+data.bedCount,minNights:+data.minNights,zone:data.zone,noArrival:values.getAll('noArrival'),noDeparture:values.getAll('noDeparture'),longStay:data.longNights&&data.longPercent?{nights:+data.longNights,percent:+data.longPercent}:null,amenities:values.getAll('amenities')}})+'<p>После сохранения откроется раздел фотографий. Объявление отправляется на проверку отдельно.</p>';
    for(const img of preview.querySelectorAll('[data-photo]'))photoLoader.observe(img)
   }
   quality()
@@ -969,7 +1042,7 @@ function setupEditor(f,w){
  const save=make(tools,'Сохранить шаг',async()=>{
   save.disabled=true;
   try{
-   const inputs=[...f.querySelectorAll('input,textarea,select')].map((x,i)=>[i,x.type==='checkbox'?String(+x.checked):x.value]);
+   const inputs=stepInputs().map((x,i)=>[i,x.type==='checkbox'?String(+x.checked):x.value]);
    await call('saveStep',{home,version,inputs,step:String(index+1)});
    state.textContent='Шаг сохранён в аккаунте. Публичная карточка не менялась.'
   }catch(err){state.textContent=err.message}finally{save.disabled=false}
@@ -1021,7 +1094,7 @@ function editor(h={}){
  area('Описание без контактов и точного адреса','description',1200,h.description)+
  '<fieldset class="comforts"><legend>Удобства</legend>'+Object.entries(comforts).map(([key,title])=>
  '<label><input type="checkbox" name="amenities" value="'+key+'" '+(d.amenities?.includes(key)?'checked':'')+'>'+title+'</label>').join('')+'</fieldset>'+
- '<h3>Правила проживания</h3><div class="fields">'+field('Заезд с','arrival',d.arrival,'time')+field('Выезд до','departure',d.departure,'time')+'</div><small>Местное время объекта</small>'+
+ specialEditor(d)+'<h3>Правила проживания</h3><div class="fields">'+field('Заезд с','arrival',d.arrival,'time')+field('Выезд до','departure',d.departure,'time')+'</div><small>Местное время объекта</small>'+
  '<p>Отметьте дни недели, когда нельзя начинать или заканчивать поездку. Уже проживающие гости могут оставаться в эти дни.</p>'+
  weekRule(d,'noArrival','Без заезда')+weekRule(d,'noDeparture','Без выезда')+
  '<div class="fields">'+choice('Часовой пояс объекта','zone',zones,d.zone)+field('Минимум ночей','minNights',d.minNights||1,'number','required min="1" max="90"')+'</div>'+
@@ -1070,7 +1143,7 @@ function drawMonth(el,move=0){
   const guests=+(form?.elements.people?.value||1);
   const leaving=!owner&&endOnly;
   const allowed=!owner&&day>=today&&(leaving?
-   ((Date.parse(day)-Date.parse(start))/86400000>=(item.minNights||1)&&Date.parse(day)-Date.parse(start)<=90*86400000&&!boundaryIssue(item,start,day)&&!full(item,start,day,guests)):
+   ((Date.parse(day)-Date.parse(start))/86400000>=minFor(item,start,day)&&Date.parse(day)-Date.parse(start)<=90*86400000&&!boundaryIssue(item,start,day)&&!full(item,start,day,guests)):
    !taken&&!forbidden(item.details,'noArrival',day));
   const only=leaving&&allowed&&(taken||forbidden(item.details,'noArrival',day));
   html+=owner?'<button type="button" data-day="'+day+'" class="'+cls+'" aria-label="'+label+'" '+(day<today?'disabled':'')+'>'+cell+'</button>':!form?'<span class="'+cls+'" aria-label="'+label+'">'+cell+'</span>':'<button type="button" data-guest-day="'+day+'" class="'+(only?'checkout':cls)+'" aria-label="'+(only?day+' · только выезд':label)+'" '+(allowed?'':'disabled')+'>'+ (only?num+'<small>Выезд</small>':cell)+'</button>';
@@ -1118,14 +1191,14 @@ function channelPanel(h){
  }).join('');
  return '<h3 class="rule">Синхронизация iCal</h3><p>Каждый источник занимает отдельный канал. Сверка устаревает через 24 часа. Подтверждение заявок вручную.</p>'+
  (h.details?.units?'<p>Импорт и ручные блокировки закрывают все номера. Экспорт включает все занятые периоды.</p>':'')+
- rows+'<details><summary>Загрузить файл</summary><p>Только события на целые дни без повторов. Для обновления выберите прежний канал.</p>'+
+ rows+'<details><summary>Загрузить файл</summary><p>Поддерживаются даты и время с часовым поясом. Для событий на целые дни доступны ежедневные и еженедельные повторы с числом повторений COUNT. Исключения и сложные правила требуют выгрузки отдельными событиями. Для обновления выберите прежний канал.</p>'+
  form('import',h,select+'<input aria-label="Календарь ICS" type="file" name="file" accept=".ics" required>','Проверить файл')+'</details>'+
- '<details><summary>Добавить ссылку</summary><p>Прямая HTTPS-ссылка на ICS без перенаправлений. Поддерживаемые адреса — calendar.google.com, www.airbnb.com и www.booking.com. До первого успешного чтения проверьте даты вручную.</p>'+
+ '<details><summary>Добавить ссылку</summary><p>Прямая HTTPS-ссылка на ICS без перенаправлений. Поддерживаемые адреса — calendar.google.com, www.airbnb.com и www.booking.com. Автоматическое обновление по расписанию пока не подтверждено. Загружайте свежий файл и сверяйте даты вручную.</p>'+
  form('subscribe',h,select+'<label>Секретная ссылка iCal<input type="url" required autocomplete="off" name="url" maxlength="1800" placeholder="https://…"></label>','Поставить в очередь')+'</details>';
 }
 function calendar(h){
  const periods=h.periods||[];
- return `<details class="inventory-calendar"><summary>Календарь · ${periods.length}</summary>${monthWidget(h,true)}<p>Цены в рублях за ночь. Выезд не входит в занятые даты. Минимум ночей — ${Number(h.minNights)||1}. Пояс — ${e(zones[h.zone]||'Москва')}.</p>${periods.map(p=>`<div class="rule line">${e(p.start)} → ${e(p.finish)} ${p.source.startsWith('conflict')?'<strong>Конфликт · сверьте бронь и загрузите исправленный файл</strong>':p.source.startsWith('ics')?'iCal · канал '+(p.source.split(':')[1]||'1'):p.source.startsWith('stay')?originLabel(p)+(h.details?.units?' · номер '+Number(p.unit):''):form('unblock',h,`<input type="hidden" name="start" value="${e(p.start)}"><input type="hidden" name="finish" value="${e(p.finish)}">`,'Открыть')}</div>`).join('')}
+ return `<details class="inventory-calendar"><summary>Календарь · ${periods.length}</summary>${conflictPairs(h)}${monthWidget(h,true)}<p>Цены в рублях за ночь. Выезд не входит в занятые даты. Минимум ночей — ${Number(h.minNights)||1}. Пояс — ${e(zones[h.zone]||'Москва')}.</p>${periods.map(p=>`<div class="rule line">${e(p.start)} → ${e(p.finish)} ${p.source.startsWith('conflict')?'<strong>Конфликт · сверьте бронь и загрузите исправленный файл</strong>':p.source.startsWith('ics')?'iCal · канал '+(p.source.split(':')[1]||'1'):p.source.startsWith('stay')?originLabel(p)+(h.details?.units?' · номер '+Number(p.unit):''):form('unblock',h,`<input type="hidden" name="start" value="${e(p.start)}"><input type="hidden" name="finish" value="${e(p.finish)}">`,'Открыть')}</div>`).join('')}
  ${form('block',h,range(),'Закрыть даты')}
  ${channelPanel(h)}
  <p>Для подписки во внешнем календаре создайте ссылку. Все, у кого она есть, видят занятые даты.</p>
@@ -1232,28 +1305,57 @@ function previewChanges(diff){
   document.body.append(dialog);dialog.showModal()
  })
 }
-function parseICS(raw){
- const s=raw.replace(/\r?\n[ \t]/g,'').trim().split(/\r?\n/).map(x=>/^UID:/i.test(x)?'UID:'+x.slice(4):x.toUpperCase()).join('\n');
- const invalid=()=>{throw Error('Нужен корректный ICS с датами заезда и выезда, без времени и повторов')};
- if(!s.startsWith('BEGIN:VCALENDAR')||!s.endsWith('END:VCALENDAR'))invalid();
- const events=s.match(/^BEGIN:VEVENT\r?$[\s\S]*?^END:VEVENT\r?$/gm)||[];
- if(events.length!==(s.match(/BEGIN:VEVENT/g)||[]).length||events.length!==(s.match(/END:VEVENT/g)||[]).length)invalid();
- const slots=[];
- for(const event of events){
-  if(/^(RRULE|RDATE|EXDATE|RECURRENCE-ID)[:;]/m.test(event))invalid();
-  if(/^(STATUS:CANCELLED|TRANSP:TRANSPARENT)\r?$/m.test(event))continue;
-  const day=k=>{
-   const lines=event.split(/\r?\n/).filter(x=>x.startsWith(k));
-   const m=lines[0]?.match(/^DT(?:START|END)(?:;VALUE=DATE)?:(\d{4})(\d{2})(\d{2})$/);
-   if(!m||lines.length!==1)invalid();
-   return m.slice(1).join('-')
-  };
-  const u=event.split(/\r?\n/).filter(x=>/^UID:/i.test(x)),v=event.split(/\r?\n/).filter(x=>/^SEQUENCE:/i.test(x));
-  if(u.length>1||v.length>1||v.length&&!/^SEQUENCE:\d+$/i.test(v[0]))invalid();
-  slots.push({start:day('DTSTART'),finish:day('DTEND'),uid:u[0]?.slice(4),revision:v.length?Number(v[0].slice(9)):0})
+function parseICS(raw,zone='Europe/Moscow'){
+ const fail=()=>{throw Error('Не удалось безопасно прочитать даты или повтор. Прежняя занятость сохранена. Экспортируйте календарь с отдельными событиями.')};
+ const lines=raw.replace(/\r?\n[ \t]/g,'').trim().split(/\r?\n/);
+ if(lines.shift()?.toUpperCase()!=='BEGIN:VCALENDAR'||lines.pop()?.toUpperCase()!=='END:VCALENDAR')fail();
+ const slots=[],dayMs=86400000;
+ const shift=(d,n)=>new Date(Date.parse(d)+n*dayMs).toISOString().slice(0,10);
+ const stamp=line=>{
+  const m=line.match(/^DT(?:START|END)(?:;VALUE=(DATE|DATE-TIME)|;TZID=([^:;]+))?:(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)(Z)?)?$/i);
+  if(!m)fail();
+  const day=m[3]+'-'+m[4]+'-'+m[5];
+  if(!Number.isFinite(Date.parse(day))||shift(day,0)!==day)fail();
+  if(!m[6]){if(m[2]||m[1]==='DATE-TIME')fail();return {day,type:'date'}}
+  if(m[1]==='DATE'||m[6]>23||m[7]>59||m[8]>59||m[9]&&m[2])fail();
+  const clock=m[6]+':'+m[7]+':'+m[8];
+  const format=(timeZone,t)=>Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(t).map(x=>[x.type,x.value]));
+  const source=m[9]?'UTC':m[2]||zone;
+  const start=Date.parse(day+'T'+clock+'Z');
+  const local=t=>{const x=format(source,t);return Date.UTC(+x.year,x.month-1,+x.day,+x.hour,+x.minute,+x.second)};
+  let t=start;
+  for(let i=0;i<3;i++)t+=start-local(t);
+  if(local(t)!==start)fail();
+  const x=format(zone,t);
+  return {day:x.year+'-'+x.month+'-'+x.day,type:'time',t,clock}
+ };
+ let event=null;
+ for(const line of lines){
+  if(/^METHOD:CANCEL/i.test(line))fail();
+  if(/^BEGIN:VEVENT$/i.test(line)){if(event)fail();event=[];continue}
+  if(!/^END:VEVENT$/i.test(line)){if(event)event.push(line);continue}
+  if(!event||event.some(x=>/^(RDATE|EXDATE|EXRULE|RECURRENCE-ID|BEGIN|END)[:;]/i.test(x)))fail();
+  const one=k=>{const a=event.filter(x=>new RegExp('^'+k+'[:;]','i').test(x));if(a.length>1)fail();return a[0]||''};
+  if(/^STATUS:CANCELLED$/i.test(one('STATUS'))||/^TRANSP:TRANSPARENT$/i.test(one('TRANSP'))){event=null;continue}
+  const a=stamp(one('DTSTART')),b=stamp(one('DTEND')),rule=one('RRULE');
+  if(a.type!==b.type||b.day<a.day||a.type==='time'&&b.t<=a.t||a.type==='date'&&b.day===a.day)fail();
+  const uid=one('UID').slice(4)||a.day+'/'+b.day,revision=Number(one('SEQUENCE').slice(9)||0);
+  let count=1,step=1;
+  if(rule){
+   if(a.type!=='date'||!/^RRULE:/i.test(rule))fail();
+   const opts={};
+   for(const pair of rule.slice(6).toUpperCase().split(';')){
+    if(!/^(FREQ=(DAILY|WEEKLY)|(?:COUNT|INTERVAL)=[1-9]\d{0,2})$/.test(pair))fail();
+    const [key,v]=pair.split('=');if(key in opts)fail();opts[key]=v
+   }
+   if(!opts.FREQ||!opts.COUNT)fail();
+   count=+opts.COUNT;step=Number(opts.INTERVAL||1)*(opts.FREQ==='WEEKLY'?7:1)
+  }
+  if(count+slots.length>500)fail();
+  for(let i=0;i<count;i++)slots.push({uid:i?uid+'#'+i:uid,revision,start:shift(a.day,step*i),finish:shift(b.day,step*i+(a.day===b.day?1:0))});
+  event=null
  }
- if(!slots.length||slots.length>500)throw Error('В файле должно быть от 1 до 500 занятых периодов');
- return slots
+ if(event||!slots.length)fail();return slots
 }
 function inbox(w){
  return w.threads.map(t=>`<a class="thread" href="#messages/${+t.id}" ${thread==t.id?'aria-current="page"':''}><small>${t.partner==='Гость'?'Принимаю':'Еду'} · ${e(t.partner)} · №${+t.id} ${badge(t.unread)}</small>${e(t.title)}</a>`).join('')||'<p>Диалогов пока нет. <a class="textlink" href="#catalog">Найти жильё →</a></p>'
@@ -1566,6 +1668,7 @@ box.onsubmit=async ev=>{
   if(op==='erase'&&!confirm('Удалить фото из редактируемой версии?'))return;
   if(op==='rest'&&!confirm('Скрыть объект и закрыть неподтверждённые заявки? Действующие брони и блокировки сохранятся.'))return;
   if(op==='rate'&&!rateCheck(f,data))return;
+  if(op==='undoRate'&&!confirm('Восстановить прежние тарифы за весь период? При последующих изменениях откат будет заблокирован.'))return;
   if(op==='resetRate'){op='rate';data.price=''}
 
   if(action==='send'){
@@ -1579,7 +1682,7 @@ box.onsubmit=async ev=>{
   if(action==='import'||action==='clear'){
    op='import';
    if(data.file?.size>2000000)throw Error('Файл больше 2 МБ');
-   data.slots=data.file?parseICS(await data.file.text()):[];delete data.file;
+   data.slots=data.file?parseICS(await data.file.text(),calendars.get(+home)?.zone):[];delete data.file;
    if(action==='clear'){if(!confirm('Отключить выбранный канал и снять только его блокировки?'))return;data.clear='yes'}
    const diff=await call('previewImport',data);
    if(key!==epoch||!await previewChanges(diff)||key!==epoch)return;
@@ -1618,7 +1721,7 @@ box.onsubmit=async ev=>{
   if(op==='claim'){location.hash='review';return}
   await render(res.conflict?'Спорные даты закрыты. Сверьте их с другой площадкой.':({confirmCheckout:'Выезд подтверждён. Теперь можно оставить отзыв.',transportInterest:data.answer==='remove'?'Ответ удалён':'Ответ сохранён. Трансфер не заказан.',rateGuest:'Оценка сохранена',watchDates:'Подписка добавлена в уведомления',dropWatch:'Подписка отключена',feedback:'Отзыв отправлен на проверку',judgeReview:'Решение сохранено',replyReview:'Ответ отправлен на проверку',flagReview:'Жалоба отправлена модератору',moveRequest:'Запрос отправлен. Прежняя бронь действует.',moveDecision:data.choice==='accepted'?'Поездка перенесена':'Прежние даты сохранены',edit:'Черновик сохранён',submit:'Отправлено на проверку',review:'Решение сохранено',revoke:'Ссылка отозвана'})[op]||'Изменения сохранены');
   const card=$('#home-'+Number(home||res.home));
-  if(card?.querySelector('.uploads')&&['reorder','cover','upload','erase','rate','edit'].includes(op))card.querySelector(op==='rate'?'.pricing':'.uploads').open=true;
+  if(card?.querySelector('.uploads')&&['reorder','cover','upload','erase','rate','undoRate','edit'].includes(op))card.querySelector(['rate','undoRate'].includes(op)?'.pricing':'.uploads').open=true;
   if(card&&['block','unblock','import','revoke','subscribe','refreshChannel'].includes(op))card.querySelector('.inventory-calendar').open=true;
   (card||note).scrollIntoView({block:'nearest'})
  }catch(err){if(key===epoch){failure(err);if(action==='upload'&&button.isConnected)button.textContent='Повторить загрузку'}}

@@ -160,7 +160,7 @@
   dialog.setAttribute('aria-labelledby','party-title');
   dialog.innerHTML='<header><h2 id="party-title">Сколько гостей?</h2><button type="button" aria-label="Закрыть без изменений">×</button></header>'+
    '<div class="party-row"><button type="button" aria-label="Уменьшить число гостей">−</button><output aria-live="polite"></output><button type="button" aria-label="Увеличить число гостей">+</button></div>'+
-   '<button class="party-apply" type="button">Готово</button>';
+   '<p>Учитывайте всех гостей, включая детей. Правила проживания с детьми указаны в объявлении.</p><button class="party-apply" type="button">Готово</button>';
   document.body.append(dialog);
   const [close,minus,plus,apply]=dialog.querySelectorAll('button');
   let draft;
@@ -360,6 +360,7 @@
      label.textContent='−'+h.discountPercent+'% за срок · экономия '+(h.originalTotal-total).toLocaleString('ru')+' ₽';
      card.querySelector('p').append(label)
    }
+   if(h.extraNight)append('small','Включена доплата за гостей · '+money(h.extraNight)+' за ночь до скидки');
    card.dataset.price=total;
    if(h.stars>0)card.dataset.stars=h.stars;
    if(el('options')){
