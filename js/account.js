@@ -30,9 +30,9 @@
     const signup=view==='signup', recover=view==='recover';
     if(signup)legacy=false;
     const title=signup?'Создать аккаунт':recover?'Восстановить доступ':'Войти';
-    const intro=booking?'После входа вернём вас к выбранным датам. Заявку вы подтвердите отдельно.':hosting?'Для размещения жилья нужен аккаунт. В нём же можно бронировать поездки.':'Один аккаунт для поездок и сдачи жилья.';
+    const intro=query.get('ask')==='1'?'После входа откроем переписку по этому жилью.':booking?'После входа вернём вас к выбранным датам. Заявку вы подтвердите отдельно.':hosting?'Для размещения жилья нужен аккаунт. В нём же можно бронировать поездки.':'Один аккаунт для поездок и сдачи жилья.';
     const identity=legacy?'<label>Прежний логин<input required name="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30"></label>':mobile;
-    panel.innerHTML=`<h1>${recover?title:hosting?'Сдать жильё':booking?'Продолжить бронь':'Моя Простория'}</h1>
+    panel.innerHTML=`<h1>${recover?title:hosting?'Сдать жильё':query.get('ask')==='1'?'Вопрос хозяину':booking?'Продолжить бронь':'Моя Простория'}</h1>
       <p>${recover?'Введите резервный код, который вы сохранили при регистрации или смене пароля.':intro}</p>
       <div class="switch"><button data-view="signin" aria-pressed="${view==='signin'}">Вход</button>
       <button data-view="signup" aria-pressed="${signup}">Регистрация</button></div>
@@ -109,7 +109,7 @@
         const q=new URLSearchParams(location.search);
         if(['me','signin'].includes(action)&&/^[1-9][0-9]{0,8}$/.test(q.get('home'))){
           const back=new URLSearchParams();
-          for(const k of ['home','start','finish','people','early'])if(q.has(k))back.set(k,q.get(k));
+          for(const k of ['home','city','start','finish','people','early','ask','prior'])if(q.has(k))back.set(k,q.get(k));
           location.replace('/hub?'+back+'#catalog');return
         }
         const next=q.get('next')||(hosting?'manage':'');

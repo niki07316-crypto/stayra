@@ -93,6 +93,7 @@ function offer(h,start,finish,people,n){
  }
  quotes.set(+h.id,{quote,total:String(total),start,finish,people:String(people)});
  return `<div class="offer"><strong>Итого за ${n} ноч. — ${money(total)}</strong><small>${shortDate(start)} — ${shortDate(finish)} · гостей — ${+people}</small>
+ <p>${h.details?.deposit==null?'Уточните залог у хозяина':h.details.deposit?'Возвратный залог отдельно · '+money(h.details.deposit):'Без залога'}</p>
  ${savings(pct,gross,total)}${breakdown(quote)}${h.licenseBps?splitLicense(total*100,h.licenseBps):`<p>После согласия хозяина через ЮKassa — ${money(Math.round(total*9)/100)}. При заселении хозяину — ${money(total-Math.round(total*9)/100)}. Плата 9% входит в итог. Точный расчёт и условия появятся до отправки заявки.</p>`}
  ${form('reserve',h,field('Ранний заезд · по желанию','early',new URLSearchParams(location.search).get('early')||'','time','')+'<small>По местному времени. Дождитесь отдельного ответа хозяина.</small>','Проверить и отправить',true)}</div>`
 }
@@ -203,16 +204,18 @@ function earlyRequest(r){
  return '<p>Запрос на заезд в '+time+' · без согласования заезд с '+regular+'</p>'+
  (+r.owner&&r.state==='approved'&&r.group==='upcoming'?'<div class="line">'+reply('yes','Разрешить в '+time)+reply('no','Оставить '+regular)+'</div>':'')
 }
-function confirmOffer(terms,fresh){
+function confirmOffer(terms,fresh,guest){
  const s=fresh.snapshot;
  const diff=Object.entries(s.dailyMinor).filter(([day,n])=>n!==terms.quote[day]*100);
- const changed=diff.length>0;
+ const prior=new URLSearchParams(location.search).get('prior');
+ const changed=diff.length>0||(/^[1-9]\d{0,10}$/.test(prior)&&Number(prior)!==s.totalMinor/100);
  const dialog=document.createElement('dialog');
  dialog.className='ics-preview offer-check';
  dialog.setAttribute('aria-labelledby','offer-title');
  dialog.innerHTML='<form method="dialog"><h2 id="offer-title" tabindex="-1" autofocus>'+(changed?'Стоимость изменилась':'Проверьте заявку')+'</h2>'+
+ '<p>Заявка от '+e(guest.nickname||'гостя')+' · '+e(guest.login||'')+'</p>'+
  '<p>'+shortDate(s.start)+' — '+shortDate(s.finish)+' · гостей — '+Number(s.people)+'</p>'+
- (changed?'<p>Было '+money(terms.total)+'</p>'+diff.map(([day,n])=>'<p>'+shortDate(day)+' · '+money(terms.quote[day])+' → '+money(n/100)+'</p>').join(''):'')+
+ (changed?'<p>Было '+money(diff.length?terms.total:prior)+'</p>'+diff.map(([day,n])=>'<p>'+shortDate(day)+' · '+money(terms.quote[day])+' → '+money(n/100)+'</p>').join(''):'')+
  savings(s.discountPercent,s.originalMinor/100,s.totalMinor/100)+
  '<strong>Итого за весь срок · '+money(s.totalMinor/100)+'</strong>'+
  paymentTerms(s)+(s.early?'<p>Запрос на заезд в '+e(s.early)+'. Требуется отдельное согласие хозяина.</p>':'')+
@@ -574,7 +577,7 @@ const normalizeCity=value=>value.trim().toLowerCase().replaceAll('ё','е').repl
 function results({city='',capacity=1,start,finish,home}={}){
  if((start||finish)&&(!start||!finish||start>=finish))throw Error('Выберите заезд и более поздний выезд');
  const nights=(Date.parse(finish)-Date.parse(start))/86400000;
- $('#results').innerHTML=homes.filter(h=>(!home||String(h.id)===home)&&normalizeCity(h.city).includes(normalizeCity(city))&&h.capacity>=+capacity&&(!start||(start>=(h.today||Stayra.TODAY)&&!boundaryIssue(h,start,finish)&&nights>=(h.minNights||1)&&!full(h,start,finish,capacity)))).map(h=>`<article class="panel">${info(h)}${comments(h)}${offer(h,start,finish,capacity,nights)}<details><summary>Посмотреть календарь</summary>${monthWidget(h)}</details><details><summary>Написать хозяину</summary>${form('send',h,area('Сообщение','text',1000,start?`Здравствуйте! Можно остановиться с ${start} по ${finish}? Гостей — ${capacity}.`:''),'Отправить',true)}</details></article>`).join('')||
+ $('#results').innerHTML=homes.filter(h=>(!home||String(h.id)===home)&&normalizeCity(h.city).includes(normalizeCity(city))&&h.capacity>=+capacity&&(!start||(start>=(h.today||Stayra.TODAY)&&!boundaryIssue(h,start,finish)&&nights>=(h.minNights||1)&&!full(h,start,finish,capacity)))).map(h=>`<article class="panel">${info(h)}${comments(h)}${offer(h,start,finish,capacity,nights)}<details><summary>Посмотреть календарь</summary>${monthWidget(h)}</details><a href="/hub?home=${Number(h.id)}&amp;ask=1#catalog">Написать хозяину</a></article>`).join('')||
  '<article class="panel"><h2>'+(homes.length?'Нет подходящих вариантов':'Пока нет опубликованных объектов')+'</h2><p>Здесь появится жильё после модерации.</p></article>'
 }
 function termsBlock(d={},version){
@@ -637,7 +640,7 @@ function neighborhood(h){
  }
  const date=new Intl.DateTimeFormat('ru-RU',{timeZone:zones[h.details?.zone]?h.details.zone:'Europe/Moscow',day:'numeric',month:'long'}).format(new Date());
  const weather=slug?'<p>'+link('https://yandex.ru/pogoda/ru/'+slug,'Почасовой прогноз на сегодня, '+date,'Яндекс Погода получит название города.')+'</p><small>Прогноз по городу на сегодня. Местное время и обновления показаны в Яндекс Погоде. Даты поездки не передаются.</small>':'<p>Для этого города нет прямой ссылки на прогноз. '+link('https://yandex.ru/pogoda/','Выбрать город в Яндекс Погоде','Откроется Яндекс Погода без данных о жилье.')+'</p>';
- return '<section class="neighborhood"><h3>Район и погода · '+e(city)+'</h3>'+region+weather+'</section>'
+ return '<section class="neighborhood"><h3>Район и погода · '+e(city)+'</h3><p>'+e([h.details?.district,h.details?.region,city].filter(Boolean).join(' · '))+'</p>'+region+weather+'</section>'
 }
 box.addEventListener('click',ev=>{
  const a=ev.target.closest('a[data-outside]');
@@ -646,7 +649,7 @@ box.addEventListener('click',ev=>{
 async function similarHomes(h,q,section){
  const key=epoch;
  const fields={similar:String(h.id),people:q.get('people')||'1'};
- for(const k of ['start','finish','kind','low','high','pets','rooms','bbox',...Object.keys(comforts)])
+ for(const k of ['start','finish','kind','low','high','pets','rooms','beds','bedCount','children','region','district','bbox',...Object.keys(comforts)])
   if(q.get(k))fields[k]=q.get(k);
  const dated=!!fields.start;
  if(dated!==!!fields.finish)return;
@@ -659,8 +662,7 @@ async function similarHomes(h,q,section){
   section.innerHTML='<h2>Похожее жильё · '+e(h.city)+'</h2><p>'+
    (dated?shortDate(fields.start)+' — '+shortDate(fields.finish):'Базовая цена без выбора дат')+' · гостей — '+Number(fields.people)+'</p><div class="similar-grid"></div>';
   for(const item of items){
-   const url=new URLSearchParams(q);
-   url.set('home',item.id);
+   const url=publicTrip(item,q);
    url.delete('favs');url.delete('recent');
    const card=document.createElement('article');
    card.className='panel';
@@ -676,6 +678,78 @@ async function similarHomes(h,q,section){
   section.querySelector('button').onclick=()=>similarHomes(h,q,section)
  }
 }
+const sleepTypes={single:'Односпальные кровати',double:'Двуспальные кровати',sofa:'Диваны',bunk:'Двухъярусные кровати',mixed:'Разные кровати'};
+function sleepingRow(room,i){
+ return '<div class="fields"><label>Комната '+(i+1)+'<select data-bed>'+Object.entries(sleepTypes).map(([v,label])=>'<option value="'+v+'" '+(v===room.type?'selected':'')+'>'+label+'</option>').join('')+'</select></label><label>Мест<input type="number" data-places required min="1" max="50" value="'+Number(room.places||1)+'"></label></div>'
+}
+function roomEditor(d){
+ return '<fieldset class="room-editor"><legend>Планировка</legend><label><input type="checkbox" data-plan '+(d.roomPlan?.length?'checked':'')+'> Указать кровати по комнатам</label><div data-rows>'+(d.roomPlan||[]).map(sleepingRow).join('')+'</div><small>Сумма мест по комнатам должна совпадать с числом спальных мест.</small></fieldset>'
+}
+box.addEventListener('change',ev=>{
+ const f=ev.target.closest('form[data-action=edit]');
+ if(!f||!ev.target.matches('[data-plan],[name=rooms]'))return;
+ const rows=f.querySelector('[data-rows]'),n=f.querySelector('[data-plan]').checked?Math.min(50,Math.max(1,+f.elements.rooms.value)):0;
+ while(rows.children.length>n)rows.lastElementChild.remove();
+ for(let i=rows.children.length;i<n;i++)rows.insertAdjacentHTML('beforeend',sleepingRow({},i))
+});
+function publicTrip(h,q){
+ const out=new URLSearchParams({home:String(h.id)});
+ for(const key of ['start','finish'])if(/^\d{4}-\d{2}-\d{2}$/.test(q.get(key)))out.set(key,q.get(key));
+ if(/^[1-9]\d?$/.test(q.get('people')))out.set('people',q.get('people'));
+ return out
+}
+function tripTools(h,q,invalid){
+ const share=$('#share-trip'),message=$('#share-info');
+ const point=h.details?.point;
+ if(Array.isArray(point)&&point.length===2&&point.every(Number.isFinite)){
+  const locate=document.createElement('button'),note=document.createElement('p');
+  locate.type='button';locate.textContent='Расстояние от меня';note.role='status';
+  note.textContent='Ориентир хозяина · примерно '+point.map(x=>x.toFixed(2)).join(', ')+'. Точный адрес скрыт.';
+  box.querySelector('.neighborhood').append(locate,note);
+  locate.onclick=()=>{
+   const fallback=()=>{note.textContent='Не удалось определить местоположение. Ориентир хозяина · '+point.join(', ');locate.disabled=false};
+   if(!navigator.geolocation)return fallback();
+   locate.disabled=true;note.textContent='Определяем расстояние…';
+   navigator.geolocation.getCurrentPosition(({coords:c})=>{
+    const rad=Math.PI/180;
+    const a=Math.sin((point[0]-c.latitude)*rad/2)**2+Math.cos(c.latitude*rad)*Math.cos(point[0]*rad)*Math.sin((point[1]-c.longitude)*rad/2)**2;
+    const km=12742*Math.asin(Math.sqrt(Math.min(1,a)));
+    note.textContent=(km<1?'Менее 1': 'Около '+Math.round(km))+' км по прямой от местоположения устройства до примерной точки хозяина. Расчёт на устройстве.';
+    locate.disabled=false
+   },fallback,{timeout:8000,maximumAge:60000})
+  }
+ }
+ const safe=publicTrip(h,q);
+ share.onclick=async()=>{
+  const text=location.origin+'/hub?'+safe+'#catalog';
+  try{await navigator.clipboard.writeText(text);message.textContent='Ссылка скопирована'}
+  catch{const input=document.createElement('input');input.readOnly=true;input.value=text;input.setAttribute('aria-label','Ссылка на жильё');message.replaceChildren(input);input.select()}
+ };
+ const ask=$('#ask-host');
+ const link=new URLSearchParams(safe);link.set('ask','1');link.set('city',h.city);
+ ask.querySelector('a').href='/account?'+link;
+ if(q.get('ask')==='1'){ask.open=true;ask.scrollIntoView({block:'center'})}
+ if(!invalid){
+  const button=document.createElement('button');button.type='button';button.className='trip-total';
+  button.textContent=money(quotes.get(+h.id).total)+' за весь срок · К расчёту';
+  button.onclick=()=>$('#summary').scrollIntoView({block:'center'});
+  box.querySelector('.detail-grid').append(button)
+ }
+}
+function connectHost(state){
+ const ask=$('#ask-host');if(!ask)return;
+ const t=state.threads?.find(x=>+x.home===+ask.dataset.id&&x.partner==='Хозяин');
+ const link=ask.querySelector('a');
+ if(t){link.href='#messages/'+Number(t.id);link.textContent='Открыть переписку';return}
+ link.hidden=true;ask.querySelector('form').hidden=false
+}
+function guestDate(b){
+ const month=b.closest('.month'),h=calendars.get(+month.dataset.key),f=box.querySelector('[data-action=reprice]');
+ if(!f)return;const a=f.elements.start,z=f.elements.finish,d=b.dataset.guestDay;
+ if(!a.value||z.value||d<=a.value){a.value=d;z.value='';a.dispatchEvent(new Event('input',{bubbles:true}));drawMonth(month);return}
+ z.value=d;f.requestSubmit()
+}
+
 function listing(h,q){
  if(!h){
   box.innerHTML='<section class="panel"><h2>Предложение недоступно</h2><a href="/search">К поиску жилья</a></section>';
@@ -686,7 +760,7 @@ function listing(h,q){
  const n=(Date.parse(b)-Date.parse(a))/86400000;
  const invalid=!a||!b||!Number.isInteger(n)||n<(h.minNights||1)||n>90||a<h.today||
    !/^[1-9]\d?$/.test(guests)||+guests>h.capacity||boundaryIssue(h,a,b)||full(h,a,b,guests);
- const back=new URLSearchParams(q);back.delete('home');
+ const back=new URLSearchParams(q);for(const field of ['home','ask','prior','early','token','stay'])back.delete(field);
  const controls=field('Заезд','start',a,'date','required min="'+e(h.today||Stayra.TODAY)+'"')+
  field('Выезд','finish',b,'date','required min="'+e(h.today||Stayra.TODAY)+'"')+
  field('Всего гостей','people',guests,'number','required min="1" max="'+Number(h.capacity)+'"');
@@ -694,9 +768,10 @@ function listing(h,q){
  box.innerHTML='<a class="textlink" href="/search?'+e(back.toString())+'">← Вернуться к поиску</a>'+
  '<div class="detail-grid"><article class="panel" id="results">'+info(h)+neighborhood(h)+comments(h)+
  '<details><summary>Посмотреть календарь</summary>'+monthWidget(h)+'</details>'+
- '<details><summary>Написать хозяину</summary>'+form('send',h,area('Сообщение','text',1000),'Отправить',true)+'</details></article>'+
+ '<button type="button" id="share-trip">Скопировать ссылку</button><span id="share-info" role="status"></span><details id="ask-host" data-id="'+Number(h.id)+'"><summary>Написать хозяину</summary><a class="textlink">Войти и задать вопрос</a>'+form('send',h,area('Сообщение','text',1000),'Отправить',true)+'</details></article>'+
  '<aside class="panel"><h2>Ваша поездка</h2>'+form('reprice',h,controls,'Проверить даты')+
  '<div id="summary">'+next+'</div></aside></div>';
+ $('#ask-host form').hidden=true;tripTools(h,q,invalid);
  Saved.recent(h.id);box.querySelector('#results').prepend(Saved.button(h.id));
  const edit=box.querySelector('[data-action=reprice]');
  if(location.hash==='#catalog/repeat'&&!a&&!b){
@@ -707,7 +782,7 @@ function listing(h,q){
  const suggestions=document.createElement('section');
  suggestions.className='similar';suggestions.setAttribute('aria-live','polite');box.append(suggestions);
  similarHomes(h,q,suggestions);
- edit.oninput=()=>{suggestions.remove();quotes.delete(+h.id);$('#summary').textContent='Проверьте даты, чтобы обновить стоимость.'};
+ edit.oninput=()=>{box.querySelector('.trip-total')?.remove();suggestions.remove();quotes.delete(+h.id);$('#summary').textContent='Проверьте даты, чтобы обновить стоимость.'};
 }
 function catalog(){
  box.innerHTML='<section class="panel">'+form('filter',null,'<div class="fields">'+field('Город','city','','text','placeholder="Вся Россия"')+field('Гости','capacity',1,'number','required min="1" max="50"')+'</div>'+range(''),'Найти жильё',true)+'</section><p>Выберите даты для расчёта стоимости и отправки заявки. Не переводите предоплату напрямую.</p><div class="grid-hub" id="results"></div>';
@@ -725,6 +800,7 @@ const comforts={wifi:'Wi-Fi',kitchen:'Кухня',parking:'Парковка',ac:
 const petLabels={unknown:'Нужно уточнить',yes:'Можно',no:'Нельзя'};
 function publicDetails(d={},version){
  const lines=[
+ ...(d.roomPlan||[]).map((r,i)=>'Комната '+(i+1)+' · '+sleepTypes[r.type]+' · мест '+r.places),
  ...[['noArrival','Без заезда'],['noDeparture','Без выезда']].map(([key,title])=>d[key]?.length&&title+' — '+d[key].map(x=>weekdays[x-1]).join(', ')),
  d.units?.length&&'Номеров — '+d.units.length+' · цена за один номер',
  d.longStay&&'Скидка '+d.longStay.percent+'% от '+d.longStay.nights+' ночей',
@@ -751,6 +827,7 @@ function editor(h={}){
  '<small>Район на карте · необязательно. Укажите ориентир рядом с жильём. Координаты будут округлены до сотых и видны всем.</small><div class="fields">'+field('Широта','mapLat',d.point?.[0],'text','inputmode="decimal"')+field('Долгота','mapLon',d.point?.[1],'text','inputmode="decimal"')+'</div>'+
  '<div class="fields">'+field('Кроватей','bedCount',d.bedCount??'','number','min="1" max="50"')+field('Площадь, м²','areaM2',d.areaM2??'','number','min="1" max="10000"')+'</div>'+
  '<div class="fields">'+count('Комнат','rooms',d.rooms)+count('Спальных мест','beds',d.beds)+'</div>'+
+ roomEditor(d)+
  '<div class="fields">'+count('Максимум гостей','capacity',h.capacity||2)+field('Цена за ночь, ₽','price',h.price,'number','required min="1" max="9999999"')+'</div>'+
  '<details class="unit-config" '+(d.units?'open':'')+'><summary>Несколько номеров в отеле</summary><p>Одна строка на отель. Укажите вместимость каждого номера по порядку через запятую, до 30 номеров. Общая цена за один номер. В поле «Максимум гостей» укажите наибольшую вместимость.</p>'+
  field('Вместимость номеров','unitList',(d.units||[]).join(', '),'text','placeholder="2, 2, 4" maxlength="120"')+'</details>'+
@@ -789,7 +866,7 @@ function drawMonth(el,move=0){
  first.setUTCDate(1);first.setUTCMonth(first.getUTCMonth()+month);
  const title=first.toLocaleDateString('ru',{month:'long',year:'numeric',timeZone:'UTC'});
  const periods=item.periods||[], owner=el.dataset.owner==='1';
- const form=el.parentElement.querySelector('[data-action=block]');
+ const form=owner?el.parentElement.querySelector('[data-action=block]'):box.querySelector('[data-action=reprice]');
  const start=form?.elements.start.value,finish=form?.elements.finish.value;
  let html='<div class="month-head"><button type="button" aria-label="Предыдущий месяц" data-move="-1" '+(month<=0?'disabled':'')+'>‹</button><strong aria-live="polite">'+title+'</strong><button type="button" aria-label="Следующий месяц" data-move="1" '+(month>=36?'disabled':'')+'>›</button></div><div class="days">';
  for(const label of ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'])html+='<small>'+label+'</small>';
@@ -805,11 +882,17 @@ function drawMonth(el,move=0){
   const cell=num+(restriction?'<small class="boundary" title="'+restriction+'">•</small>':'')+(!taken&&day>=today?'<small class="night-price">'+price+'</small>':'');
   const label=day+' · '+money(price)+(taken?' занято':picked?' выбрано':' свободно')+(restriction?' · '+restriction:'');
   const endOnly=start&&!finish&&day>start;
-  html+=owner?'<button type="button" data-day="'+day+'" class="'+cls+'" aria-label="'+label+'" '+(day<today||taken&&!endOnly?'disabled':'')+'>'+cell+'</button>':'<span class="'+cls+'" aria-label="'+label+'">'+cell+'</span>';
+  const guests=+(form?.elements.people?.value||1);
+  const leaving=!owner&&endOnly;
+  const allowed=!owner&&day>=today&&(leaving?
+   ((Date.parse(day)-Date.parse(start))/86400000>=(item.minNights||1)&&Date.parse(day)-Date.parse(start)<=90*86400000&&!boundaryIssue(item,start,day)&&!full(item,start,day,guests)):
+   !taken&&!forbidden(item.details,'noArrival',day));
+  const only=leaving&&allowed&&(taken||forbidden(item.details,'noArrival',day));
+  html+=owner?'<button type="button" data-day="'+day+'" class="'+cls+'" aria-label="'+label+'" '+(day<today||taken&&!endOnly?'disabled':'')+'>'+cell+'</button>':!form?'<span class="'+cls+'" aria-label="'+label+'">'+cell+'</span>':'<button type="button" data-guest-day="'+day+'" class="'+(only?'checkout':cls)+'" aria-label="'+(only?day+' · только выезд':label)+'" '+(allowed?'':'disabled')+'>'+ (only?num+'<small>Выезд</small>':cell)+'</button>';
   first.setUTCDate(num+1)
  }
  const limitText=[['noArrival','без заезда'],['noDeparture','без выезда']].map(([k,t])=>item.details?.[k]?.length?t+' — '+item.details[k].map(x=>weekdays[x-1]).join(', '):'').filter(Boolean).join('. ');
- el.innerHTML=html+'</div>'+(limitText?'<p>• '+limitText+'</p>':'')+'<small>Зачёркнутые ночи заняты. '+(owner?(start&&!finish?'Укажите дату выезда.':'Выберите заезд и выезд.'):'Выезд возможен в первый занятый день, если разрешён правилами.')+'</small>'
+ el.innerHTML=html+'</div>'+(limitText?'<p>• '+limitText+'</p>':'')+'<small>Зачёркнутые ночи заняты. '+(owner?(start&&!finish?'Укажите дату выезда.':'Выберите заезд и выезд.'):'Минимум ночей — '+(item.minNights||1)+'. Даты подтверждает хозяин. '+(start&&!finish?'Выберите выезд.':'Выберите заезд.'))+'</small>'
 }
 box.addEventListener('toggle',ev=>{
  const el=ev.target.querySelector(':scope > .month');
@@ -1057,7 +1140,7 @@ async function render(message='',navigation=false){
   if(page==='catalog'){
    homes=w.homes;catalog();
    const user=await call('me');
-   if(key===epoch&&user.user){const state=await call('workspace');if(key===epoch){tabs(state);watchControls(state)}}
+   if(key===epoch&&user.user){const state=await call('workspace');if(key===epoch){tabs(state);watchControls(state);connectHost(state)}}
   }
   if(page==='finance')finances(w);
   if(page==='manage')manage(w);
@@ -1140,6 +1223,7 @@ box.onclick=async ev=>{
    const el=b.closest('.month');drawMonth(el,+b.dataset.move);
    el.querySelector('[data-move="'+b.dataset.move+'"]').focus({preventScroll:true});return
   }
+  if(b.dataset.guestDay)return guestDate(b);
   if(b.dataset.day)return selectDay(b.closest('.month'),b);
   if(b.hasAttribute('data-retry')||b.hasAttribute('data-refresh-help'))return render();
   if(b.id==='older'){const data=await call('chat',{thread,before:b.dataset.before});if(key===epoch)showChat(data,true)}
@@ -1151,6 +1235,9 @@ box.onsubmit=async ev=>{
  const f=ev.target,key=epoch,{action,home,version}=f.dataset;
  const data={home,version,...Object.fromEntries(new FormData(f))};
  if(action==='edit'){
+  const plan=[...f.querySelectorAll('[data-rows] .fields')].map(row=>({type:row.querySelector('select').value,places:+row.querySelector('input').value}));
+  if(plan.length&&(plan.length!==+data.rooms||plan.reduce((sum,r)=>sum+r.places,0)!==+data.beds||+data.beds>+data.capacity)){tell('Проверьте число комнат, сумму спальных мест и вместимость.',true);return}
+  data.roomPlan=JSON.stringify(plan);
   data.units=data.unitList.trim()?data.unitList.split(',').map(x=>x.trim()):[];
   delete data.unitList
  }
@@ -1206,14 +1293,16 @@ box.onsubmit=async ev=>{
    try{fresh=await call('quote',{home,early:data.early,start:terms.start,finish:terms.finish,people:terms.people})}
    catch(err){
     if(err.status!==401||key!==epoch)throw err;
-    const back=new URLSearchParams({home,early:data.early,start:terms.start,finish:terms.finish,people:terms.people});
+    const back=new URLSearchParams({home,city:homes.find(x=>+x.id===+home)?.city||'',prior:terms.total,early:data.early,start:terms.start,finish:terms.finish,people:terms.people});
     location.assign('/account?'+back);return
    }
    if(key!==epoch)return;
    tell();
    const s=fresh.snapshot;
    if(+version!==s.version)throw Error('Условия проживания изменились. Обновите страницу и проверьте правила.');
-   if(!await confirmOffer(terms,fresh)||key!==epoch)return;
+   const profile=await call('me');
+   if(key!==epoch||!profile.user)throw Error('Сеанс завершён. Войдите заново.');
+   if(!await confirmOffer(terms,fresh,profile.user)||key!==epoch)return;
    if(s.settlement?.licenseDemo||s.settlement?.licenseLive)data.acceptLicense=s.settlement.version;
    Object.assign(data,terms,{offer:fresh.offer,total:String(s.totalMinor/100),
     quote:Object.fromEntries(Object.entries(s.dailyMinor).map(([d,n])=>[d,n/100]))})
