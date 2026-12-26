@@ -37,6 +37,9 @@ function expandRail(open){
  rail.setAttribute('aria-expanded',String(open));
  rail.parentElement.classList.toggle('expanded',open);
 }
+for(const type of ['pointerdown','focusin'])document.addEventListener(type,event=>{
+ if(rail.getAttribute('aria-expanded')==='true'&&!rail.parentElement.contains(event.target))expandRail(false)
+});
 rail.onclick=()=>expandRail(rail.getAttribute('aria-expanded')!=='true');
 rail.parentElement.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&rail.getAttribute('aria-expanded')==='true'){expandRail(false);rail.focus()}
