@@ -37,7 +37,7 @@
  async function sync(){
   const guest=local(),add=guest.filter(x=>!external(x)).join(',');
   const data=await request({add});
-  account=data.account;
+  account=data.account;folderBar(data);
   scope=account?(data.historyScope||''):'guest';
   if(account&&add)store(key,guest.filter(external));
   ids=account?[...guest.filter(external),...data.ids.map(String)]:guest;
@@ -80,7 +80,59 @@
   };
   queueMicrotask(refresh);return b
  }
- const list=()=>mode==='recent'?clean(historyData().recent):ids;
- window.Saved={clearHistory,hasRecent:()=>historyData().recent.length>0,last:()=>historyData().query,remember:query=>writeHistory({query}),account:()=>account,favorites:()=>ids.slice(),mode,button,ready,sync,recent,list,refresh};
+ let folders=[],selected;
+ const contains=(f,id)=>String(f.members||'').split(',').includes(String(id));
+ const list=()=>mode==='recent'?clean(historyData().recent):mode==='favs'&&selected?ids.filter(id=>contains(selected,id)):ids;
+ async function change(control,action,fields){
+  control.disabled=true;
+  try{
+   const data=await request({folderAction:action,...fields});
+   if(!data.account||!data.folders)throw Error('Обновите страницу и войдите в аккаунт');
+   if(action==='create')openFolder(data.folders.find(f=>f.title===fields.title)?.id);
+   else if(action==='delete')openFolder();
+   else location.reload()
+  }catch(err){alert(err.message);control.disabled=false;control.value=''}
+ }
+ function openFolder(id){
+  const u=new URL(location.href);
+  if(id)u.searchParams.set('folder',id);else u.searchParams.delete('folder');
+  location.assign(u.href)
+ }
+ function folderMenu(card,id){
+  if(mode!=='favs'||!folders.length)return;
+  const menu=document.createElement('select');
+  menu.className='folder-select';menu.setAttribute('aria-label','Папки избранного');
+  menu.add(new Option('Управлять папками',''));
+  for(const f of folders)menu.add(new Option((contains(f,id)?'Убрать из «':'Добавить в «')+f.title+'»',f.id));
+  menu.onchange=()=>{
+   const f=folders.find(f=>String(f.id)===menu.value);
+   if(f)change(menu,contains(f,id)?'exclude':'include',{folder:menu.value,home:String(id)})
+  };
+  card.append(menu)
+ }
+ function folderBar(data){
+  const note=document.getElementById('saved-note');
+  if(mode!=='favs'||!data.account||!data.folders)return;
+  folders=data.folders;selected=folders.find(f=>String(f.id)===query.get('folder'));
+  if(!note){document.addEventListener('DOMContentLoaded',()=>folderBar(data),{once:true});return}
+  document.getElementById('folder-bar')?.remove();
+  const bar=document.createElement('div');bar.id='folder-bar';
+  bar.innerHTML='<select aria-label="Показать папку"><option value="">Всё избранное</option></select><button type="button">＋ Новая папка</button>';
+  const [menu,add]=bar.children;
+  for(const f of folders)menu.add(new Option(f.title,f.id,false,f===selected));
+  menu.onchange=()=>openFolder(menu.value);
+  add.onclick=()=>{
+   const title=prompt('Название папки · до 40 символов')?.trim();
+   if(title)change(add,'create',{title})
+  };
+  if(selected){
+   const del=document.createElement('button');del.type='button';del.textContent='Удалить папку';
+   del.onclick=()=>{if(confirm('Удалить папку? Жильё останется в избранном.'))change(del,'delete',{folder:String(selected.id)})};
+   bar.append(del)
+  }
+  note.parentElement.after(bar)
+ }
+
+ window.Saved={folderMenu,clearHistory,hasRecent:()=>historyData().recent.length>0,last:()=>historyData().query,remember:query=>writeHistory({query}),account:()=>account,favorites:()=>ids.slice(),mode,button,ready,sync,recent,list,refresh};
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 })();

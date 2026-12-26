@@ -252,3 +252,11 @@ html:has(.viewer[open]){overflow:hidden}
  .hub .chat-return{display:inline-flex;align-items:center;min-height:44px}
  .hub .chat-layout>section{padding:14px}
 }
+
+.hub-filter,#folder-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0}
+.hub-filter input,.hub-filter select,#folder-bar select,#folder-bar button,.folder-select{box-sizing:border-box;min-width:0;max-width:100%;min-height:44px;background:white;color:#232323;border:1px solid #bbb;border-radius:12px;padding:10px 14px;font:inherit}
+.hub-filter input{flex:1 1 240px}
+.folder-select{grid-column:1/-1;width:100%;position:relative;z-index:2}
+.hub-filter :focus-visible,#folder-bar :focus-visible,.folder-select:focus-visible{outline:3px solid #a43515;outline-offset:2px}
+.grid-hub article[hidden],.support-card[hidden]{display:none!important}
+[data-notice].panel{border:0;border-top:1px solid #ddd;border-radius:0;box-shadow:none;padding:14px 0}

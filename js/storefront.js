@@ -8,6 +8,9 @@
  const collection=Saved.mode;
  if(collection){
   const hidden=document.createElement('input');hidden.type='hidden';hidden.name=collection;hidden.value='1';form.append(hidden);
+  if(collection==='favs'&&/^\d+$/.test(params.get('folder'))){
+   const f=hidden.cloneNode();f.name='folder';f.value=params.get('folder');form.append(f)
+  }
   const link=document.createElement('a');link.href='/search';link.textContent='Весь каталог';el('saved-note').before(link);
  }
  Saved.refresh();
@@ -373,7 +376,7 @@
     const small=document.createElement('small');small.className='comfort-summary';small.textContent=deposit(h);card.querySelector('p').append(small);
     compareHome(card,h,url)
    }
-   card.dataset.home=h.id;if(h.point)card.dataset.point=h.point.join(',');el('cards').append(card);card.append(Saved.button(h.id));
+   card.dataset.home=h.id;if(h.point)card.dataset.point=h.point.join(',');el('cards').append(card);card.append(Saved.button(h.id));Saved.folderMenu(card,h.id);
  }
  let bbox,controller;
  let generation=0,next=null,active;
@@ -434,7 +437,7 @@
      state('Проверяем предложения…');
    }else el('message').textContent='Загружаем следующие варианты…';
    try{
-     const payload={...q};if(!payload.bedCount)delete payload.bedCount;if(!payload.beds)delete payload.beds;delete payload.favs;delete payload.recent;
+     const payload={...q};if(!payload.bedCount)delete payload.bedCount;if(!payload.beds)delete payload.beds;delete payload.folder;delete payload.favs;delete payload.recent;
      if(collection){
        if(!await Saved.ready&&collection==='favs')await Saved.sync();
        if(key!==generation)return;

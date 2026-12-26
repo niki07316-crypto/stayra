@@ -366,11 +366,30 @@ function helpForm(stay,tid){
  form('report',null,topic+area('Опишите ситуацию','text',800),'Отправить обращение',true)+'</details>';
 }
 function tripLinks(r){
+ const event=!+r.owner&&r.state==='approved'&&r.group!=='past'&&(!r.license||r.license.phase==='paid')&&+r.accessUntil>+r.arriveAt?
+ '<button data-event="'+Number(r.id)+'" data-begin="'+Number(r.arriveAt)+'" data-end="'+Number(r.accessUntil)+'">В календарь · ICS</button>':'';
  const repeat=!+r.owner&&r.state==='approved'&&r.group==='past'?
   '<a class="primary repeat-trip" href="/hub?home='+Number(r.home)+'#catalog/repeat">Выбрать новые даты</a>':'';
  const cases=(r.myCases||[]).map(c=>'<a class="textlink" href="#help/'+Number(c.id)+'">'+
   e(topics[c.topic])+' · №'+Number(c.id)+' · '+({closed:'закрыто',active:'в работе',new:'зарегистрировано'})[c.status]+' →</a>').join('');
- return cases||repeat?'<div class="trip-links">'+repeat+cases+'</div>':''
+ return event||cases||repeat?'<div class="trip-links">'+event+repeat+cases+'</div>':''
+}
+function filters(items,labels,placeholder){
+ if(!items.length)return;
+ const bar=document.createElement('section');
+ bar.className='panel hub-filter';
+ bar.innerHTML='<input type="search" aria-label="'+placeholder+'" placeholder="'+placeholder+'"><select aria-label="Статус"><option value="">Все статусы</option>'+optionsFor(labels)+'</select><small role="status"></small>';
+ const [q,status,out]=bar.children;
+ function update(){
+  const term=q.value.trim().toLowerCase().replace(/^№\s*/,'');
+  let n=0;
+  for(const [card,title,state] of items){
+   card.hidden=!!(status.value&&state!==status.value)||!title.toLowerCase().includes(term);
+   if(!card.hidden)n++
+  }
+  out.textContent=n?'Найдено · '+n:'Совпадений нет. Измените поиск или статус.'
+ }
+ q.oninput=status.onchange=update;box.prepend(bar);update()
 }
 function helpDesk(cases){
  box.innerHTML='<section class="stack"><div class="line"><a class="textlink" href="#stays">К поездкам</a><button data-refresh-help>Обновить</button></div>'+
@@ -378,11 +397,12 @@ function helpDesk(cases){
  (cases.map(c=>{
   const own=+c.own,fields=hidden('ticket',c.id);
   const state=c.closed?'Закрыто':c.taken?'В работе':'Зарегистрировано';
-  const actions=own||c.closed?'':!c.taken?form('takeCase',null,fields,'Взять в работу',true):+c.assigned?
+  const actions=own&&c.closed?'<details><summary>Открыть повторно</summary>'+form('reopenCase',null,fields+area('Что осталось решить?','text',800),'Отправить дополнение')+'</details>':own||c.closed?'':!c.taken?form('takeCase',null,fields,'Взять в работу',true):+c.assigned?
    form('closeCase',null,fields+'<label>Итог<select name="outcome" required><option value="">Выберите итог</option>'+optionsFor(outcomes)+'</select></label>'+area('Ответ автору','answer',800),'Ответить и закрыть',true):'<p>У другого оператора</p>';
   return `<article class="panel support-card" data-ticket="${+c.id}">
   <small class="tag">${state}</small> <small>${own?'Моё обращение':'Входящее'} №${+c.id}</small>
-  <h2>${topics[c.topic]}</h2><p>${e(c.title)} · объект №${+c.home}</p>
+  <h2>${!c.closed&&['keys','noShow'].includes(c.topic)?'Срочно · ':''}${topics[c.topic]}</h2>
+  ${c.history?.length?'<details><summary>История решений · '+c.history.length+'</summary>'+c.history.map(x=>'<p>'+date(x.created)+' · '+e(x.body)+'</p><p>'+date(x.closed)+' · '+e(outcomes[x.outcome])+' · '+e(x.answer)+'</p>').join('')+'</details>':''}<p>${e(c.title)} · объект №${+c.home}</p>
   <small>${c.stay?'Поездка №'+Number(c.stay):'Диалог №'+Number(c.thread)+(c.message?' · сообщение №'+Number(c.message):'')}</small>
   ${own&&c.stay?'<a class="textlink" href="#'+(c.tripPage==='incoming'?'incoming':'stays')+'/'+Number(c.stay)+'">Открыть бронь →</a>':''}
   ${!own&&c.payoutReason?'<p>'+({held:'Выплата заблокирована до решения всех обращений по брони.',review:'Нужна отдельная сверка. Выплата не разрешена.',disabled:'Выплаты отключены.'})[c.payoutReason]+'</p>':''}
@@ -391,10 +411,10 @@ function helpDesk(cases){
   ${c.closed?'<h3>'+outcomes[c.outcome]+'</h3><p class="copy">'+e(c.answer)+'</p><small>Закрыто '+date(c.closed)+'</small>':''}
   ${actions}${own?'':'<p><a class="textlink" href="#review">К модерации жилья</a></p>'}</article>`
  }).join('')||'<article class="panel">Обращений пока нет</article>')+'</section>';
+ filters(cases.map(c=>[box.querySelector('[data-ticket="'+Number(c.id)+'"]'),c.id+' '+c.title,c.closed?'closed':'open']),{open:'Открытые',closed:'Архив решений'},'Номер обращения или жильё');
  const ticket=location.hash.split('/')[1];
  if(/^[1-9][0-9]*$/.test(ticket)){
   const card=box.querySelector('[data-ticket="'+ticket+'"]');
-  if(!card)tell('Эта поездка недоступна в текущем профиле.');
     if(card){card.tabIndex=-1;card.focus();card.scrollIntoView({block:'center'})}
   else tell('Обращение недоступно',true);
  }
@@ -418,7 +438,7 @@ function transferSummary(w){
 }
 function downloadText(name,body,type='text/plain'){
  const link=document.createElement('a');
- link.href=URL.createObjectURL(new Blob(['\ufeff',body],{type:type+';charset=utf-8'}));
+ link.href=URL.createObjectURL(new Blob([type==='text/calendar'?'':'\ufeff',body],{type:type+';charset=utf-8'}));
  link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
 function businessDraft(r,data){
@@ -501,6 +521,16 @@ function englishTerms(d,version){
  return '<details lang="en" class="translation"><summary>English · Stay terms</summary><small>EN v1'+(version?' · '+e(version.slice(0,12)):'')+' · Reference translation. The Russian original applies. Host notes remain in Russian.</small>'+lines.map(x=>'<p>'+e(x)+'</p>').join('')+'</details>'
 }
 
+function overlap(w,r){
+ const h=w.mine.find(x=>+x.id===+r.home);
+ if(!h?.periods)return '<p>Проверьте доступность в календаре жилья.</p>';
+ const others=w.stays.filter(x=>+x.owner&&x.home==r.home&&x.id!=r.id&&x.state==='pending'&&x.start<r.finish&&x.finish>r.start);
+ const conflicts=h.periods.filter(x=>x.start<r.finish&&x.finish>r.start);
+ return '<details '+(conflicts.length||others.length?'open':'')+'><summary>Календарь · '+(full(h,r.start,r.finish,r.people)?'есть конфликт':others.length?'есть другие заявки':'есть место')+'</summary>'+
+ conflicts.map(x=>'<p>Занято · '+shortDate(x.start)+' — '+shortDate(x.finish)+'</p>').join('')+
+ others.map(x=>'<p><a class="textlink" href="#incoming/'+Number(x.id)+'">Заявка №'+Number(x.id)+' · '+shortDate(x.start)+' — '+shortDate(x.finish)+'</a></p>').join('')+
+ '<small>Сверьте даты с внешними календарями до подтверждения.</small></details>'
+}
 function reservations(w){
  const incoming=page==='incoming';
  const stays=(w.stays||[]).filter(r=>!!+r.owner===incoming);
@@ -512,7 +542,8 @@ function reservations(w){
   <small>${r.state==='approved'&&(!r.license||r.license.phase==='paid')?'Бронь':'Заявка'} №${+r.id}${owner&&r.unit?' · Единица №'+Number(r.unit):''}</small><h2>${e(r.title)}</h2>
   <p>${shortDate(r.start)} — ${shortDate(r.finish)} · гости — ${+r.people}</p>
   ${['declined','expired','changed','cancelled'].includes(r.state)?'<p>К оплате ничего нет.</p>'+(owner?'':'<a class="textlink" href="/search?'+new URLSearchParams({start:r.start,finish:r.finish,people:r.people})+'">Найти другое жильё на те же даты →</a>'):`<strong class="list-price">${money(r.totalMinor==null?r.total:r.totalMinor/100)}</strong>${breakdown(JSON.parse(r.quote))}`}
-  ${owner&&r.hostMinor!=null?'<p><b>К получению от гостя · '+money(r.hostMinor/100)+'</b><br><small>Расчёт по условиям брони. Получение денег не подтверждено.</small></p>':''}
+  ${owner&&pending?overlap(w,r):''}
+  ${owner&&(pending||r.state==='approved')&&r.hostMinor!=null?'<p><b>К получению от гостя · '+money(r.hostMinor/100)+'</b><br><small>Расчёт по условиям брони. Получение денег не подтверждено.</small></p>':''}
   ${partyLabel(r.snapshot)}
   ${earlyRequest(r)}
   ${!r.license||r.license.phase==='paid'&&!r.license.refundedMinor?movePanel(r):''}
@@ -1038,19 +1069,39 @@ function today(w){
  const active=w.stays.filter(r=>r.state==='pending'||r.state==='approved'&&['upcoming','current'].includes(r.group));
  const rank=r=>+r.owner&&(r.state==='pending'||r.move?.status==='pending')?0:r.group==='current'?1:2;
  active.sort((a,b)=>rank(a)-rank(b)||(rank(a)===0?a.expires-b.expires:a.start.localeCompare(b.start))||a.id-b.id);
- const cards=active.map(r=>{
+ const tile=r=>{
   const host=!!+r.owner,pending=r.state==='pending';
   return `<article class="panel"><small class="tag ${host?'live':''}">${host?'Принимаю':'Еду'}</small>
    <h2>${e(r.title)}</h2><p>${shortDate(r.start)} — ${shortDate(r.finish)}</p>
    <p>${pending?(host?'Ответить до ':'Ожидаем ответ до ')+date(r.expires)+' по вашему времени':stayLabel(r)}</p>
    <a class="textlink" href="#${host?'incoming':'stays'}/${+r.id}">${host&&r.move?.status==='pending'?'Рассмотреть перенос':pending&&host?'Рассмотреть заявку':host?'Открыть бронь':'Открыть поездку'} →</a></article>`
- }).join('');
+ };
+ const events=[];
+ for(const r of active.filter(x=>+x.owner)){
+  if(r.state==='pending')events.push([r.start,'Новая заявка',r]);
+  else{
+   if(r.move?.status==='pending')events.push([r.start,'Запрос переноса',r]);
+   if(r.group!=='current')events.push([r.start,'Заезд',r]);
+   events.push([r.finish,'Выезд',r])
+  }
+ }
+ const days=new Map();
+ for(const [day,label,r] of events.sort((a,b)=>a[0].localeCompare(b[0]))){
+  if(!days.has(day))days.set(day,[]);
+  days.get(day).push('<div><h3>'+label+'</h3>'+tile(r)+'</div>')
+ }
+ const urgent=active.filter(r=>+r.owner&&(r.state==='pending'||r.move?.status==='pending'));
+ const mine=active.filter(r=>!+r.owner);
+ const cards=(urgent.length?'<article class="panel"><h2>Требуют ответа</h2>'+urgent.map(r=>'<p><a class="textlink" href="#incoming/'+Number(r.id)+'">'+e(r.title)+' · '+(r.state==='pending'?date(r.expires):'перенос')+'</a></p>').join('')+'</article>':'')+
+ [...days].map(([day,items])=>'<section><h2>'+shortDate(day)+'</h2><div class="grid-hub">'+items.join('')+'</div></section>').join('')+
+ (mine.length?'<section><h2>Мои путешествия</h2><div class="grid-hub">'+mine.map(tile).join('')+'</div></section>':'');
  const draft=w.mine.some(h=>h.status==='draft');
- box.innerHTML='<div class="grid-hub">'+(cards||'<article class="panel"><h2>Нет активных поездок и заявок</h2><a class="textlink" href="/">Найти жильё →</a></article>')+
+ box.innerHTML='<div class="stack">'+(cards||'<article class="panel"><h2>Нет активных поездок и заявок</h2><a class="textlink" href="/">Найти жильё →</a></article>')+
  (w.mode==='host'||w.mine.length?'<article class="panel"><h2>Моё жильё</h2><a class="textlink" href="#manage">'+(draft?'Продолжить объявление':w.mine.length?'Цены и календари':'Добавить жильё')+' →</a></article>':'')+'</div>'
 }
 function manage(w){
- box.innerHTML=(w.mode==='host'?'<details class="panel" '+(!w.mine.length?'open':'')+'><summary>＋ Добавить жильё</summary>'+editor()+'</details>':'<section class="panel"> <h2>Принимайте гостей</h2><p>В этом же аккаунте можно путешествовать и сдавать жильё. Объявление появится в поиске только после проверки.</p><button class="primary" data-enable-host>Подключить сдачу жилья</button></section>')+'<div class="grid-hub">'+w.mine.map(h=>card(h,false)).join('')+'</div>'
+ box.innerHTML=(w.mode==='host'?'<details class="panel" '+(!w.mine.length?'open':'')+'><summary>＋ Добавить жильё</summary>'+editor()+'</details>':'<section class="panel"> <h2>Принимайте гостей</h2><p>В этом же аккаунте можно путешествовать и сдавать жильё. Объявление появится в поиске только после проверки.</p><button class="primary" data-enable-host>Подключить сдачу жилья</button></section>')+'<div class="grid-hub">'+w.mine.map(h=>card(h,false)).join('')+'</div>';
+ filters(w.mine.map(h=>[box.querySelector('#home-'+Number(h.id)),h.title+' '+h.id,h.status||'draft']),statuses,'Название или номер жилья')
 }
 function previewChanges(diff){
  return new Promise(resolve=>{
@@ -1098,11 +1149,19 @@ function inbox(w){
 const tripRoutes=new Map();
 function alertLink(text){
  const id=String(text).match(/^(?:Бронь |Заявка )?№(\d+)\b/)?.[1];
+ const ticket=String(text).match(/^(?:Обращение|Повторное обращение|Ответ по обращению|Новое обращение ·|Нет ключей ·) №(\d+)/)?.[1];
+ if(ticket)return '<a class="textlink" href="#help/'+ticket+'">К обращению №'+ticket+'</a>';
  return tripRoutes.has(id)?'<a class="textlink" href="'+tripRoutes.get(id)+'">Открыть №'+id+'</a>':''
 }
-function alertRows(alerts){
- return alerts.map(a=>`<article class="panel" data-notice="${+a.id}"><small>${date(a.created)} ${+a.seen?'':' · Новое'}</small><h3>${e(a.body)}</h3>${alertLink(a.body)}</article>`).join('')+
- (alerts.length===100?'<button data-alerts-before="'+Number(alerts.at(-1).id)+'">Показать более ранние</button>':'')
+function alertRows(alerts,pageSize=alerts.length){
+ const groups=new Map();
+ for(const a of alerts){
+  const key=alertLink(a.body)||'Другие события';
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(a)
+ }
+ return [...groups].map(([key,rows])=>'<section class="panel"><h3>'+key+'</h3>'+rows.map(a=>`<article class="panel" data-notice="${+a.id}"><small>${date(a.created)} ${+a.seen?'':' · Новое'}</small><h3>${e(a.body)}</h3></article>`).join('')+'</section>').join('')+
+ (pageSize===100?'<button data-alerts-before="'+Number(alerts.at(-1).id)+'">Показать более ранние</button>':'')
 }
 function watchControls(w){
  const slot=box.querySelector('[data-watch-slot]');
@@ -1118,9 +1177,11 @@ function watchList(w){
  if(!w.watches?.length)return '';
  return '<section class="panel"><h2>Следим за датами</h2>'+w.watches.map(x=>'<div class="rule"><a class="textlink" href="/hub?'+e(new URLSearchParams({home:x.home,start:x.start,finish:x.finish,people:x.people}).toString())+'#catalog">'+e(x.title)+'</a><p>'+shortDate(x.start)+' — '+shortDate(x.finish)+' · гостей '+Number(x.people)+'</p>'+form('dropWatch',null,hidden('watch',x.id),'Отписаться')+'</div>').join('')+'</section>'
 }
+let noticeList=[];
 function notices(w){
+ noticeList=w.alerts;
  tripRoutes.clear();for(const r of w.stays||[])tripRoutes.set(String(r.id),'#'+(+r.owner?'incoming':'stays')+'/'+Number(r.id));
- return watchList(w)+(w.unread?form('ack',null,hidden('upto',w.alerts[0].id),'Отметить все прочитанными'):'')+alertRows(w.alerts)||'<p>Новых событий пока нет</p>'
+ return '<details class="panel"><summary>Настройки связи</summary><p>Заявки, изменения поездок и ответы поддержки всегда видны в кабинете. Внешние рассылки отключены.</p>'+form('muteOffers',null,hidden('mute',w.muteOffers?'0':'1'),w.muteOffers?'Снять запрет на рекламные предложения':'Запретить рекламные предложения')+'</details>'+watchList(w)+(w.unread?form('ack',null,hidden('upto',w.alerts[0].id),'Отметить все прочитанными'):'')+'<div class="stack" data-events>'+(alertRows(w.alerts)||'<p>Новых событий пока нет</p>')+'</div>'
 }
 function showChat(data,older=false){
  const el=$('#messages'), rows=data.messages;
@@ -1234,12 +1295,19 @@ async function render(message='',navigation=false){
 box.onclick=async ev=>{
  const b=ev.target,key=epoch;
  try{
+  if(b.dataset.event){
+   const stamp=ms=>new Date(ms).toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+   const id=Number(b.dataset.event);
+   const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Prostoria//Trips//RU','BEGIN:VEVENT','UID:stay-'+id+'@stayra.ru','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(b.dataset.begin*1000),'DTEND:'+stamp(b.dataset.end*1000),'SUMMARY:Простория · поездка','URL:https://stayra.ru/hub#stays/'+id,'END:VEVENT','END:VCALENDAR',''];
+   downloadText('trip-'+id+'.ics',lines.join('\r\n'),'text/calendar');return
+  }
   if(b.dataset.alertsBefore){
    b.disabled=true;
    try{
     const older=await call('olderAlerts',{before:b.dataset.alertsBefore});
     if(key!==epoch||!b.isConnected)return;
-    b.insertAdjacentHTML('beforebegin',alertRows(older.alerts));
+    noticeList=noticeList.concat(older.alerts);
+    b.parentElement.innerHTML=alertRows(noticeList,older.alerts.length);
     const first=box.querySelector('[data-notice="'+Number(older.alerts[0]?.id)+'"]');
     b.remove();if(first){first.tabIndex=-1;first.focus()}else tell('Это все уведомления')
    }finally{b.disabled=false}
@@ -1459,7 +1527,7 @@ async function refreshWorkspace(){
   if(['incoming','stays'].includes(page)&&!box.contains(document.activeElement)&&!box.querySelector('details[open]'))reservations(w);
   if(page==='notices'){
    const first=box.querySelector('[data-notice]');
-   if(+first?.dataset.notice!==+w.alerts[0]?.id||(!first&&w.alerts.length)){
+   if(Number(first?.dataset.notice||0)!==Number(w.alerts[0]?.id||0)){
     if(box.contains(document.activeElement)||box.querySelectorAll('[data-notice]').length>100){
      if(!box.querySelector('[data-refresh-help]'))box.insertAdjacentHTML('afterbegin','<button data-refresh-help>Показать новые уведомления</button>');
     }else box.innerHTML='<div class="stack">'+notices(w)+'</div>';
