@@ -1,4 +1,19 @@
 'use strict';
+{
+ const guides={
+  krasnoyarsk:['Красноярск','Закат на Енисее','От Театральной площади спуститесь к Коммунальному мосту. Пройдите по набережной Енисея и встретьте закат у воды.','/img/krasnoyarsk.webp'],
+  nn:['Нижний Новгород','Над Волгой и Окой','Начните у стен кремля. От памятника Чкалову полюбуйтесь Стрелкой, а затем спуститесь по Чкаловской лестнице на Нижне-Волжскую набережную.','/img/nn.jpg'],
+  vladivostok:['Владивосток','Над Золотым Рогом','От площади Борцов Революции направляйтесь к Корабельной набережной. Остановитесь у причалов, чтобы рассмотреть Золотой мост над бухтой.','/img/vladivostok.webp'],
+  kaliningrad:['Калининград','Остров Канта','От Рыбной деревни перейдите по Медовому мосту на остров Канта. Обойдите собор и прогуляйтесь по аллеям вдоль Преголи.','/img/kaliningrad.jpg'],
+  volgograd:['Волгоград','Вечер на Волге','Пройдите по Аллее Героев до Центральной набережной. Спуститесь по широкой лестнице и прогуляйтесь вдоль Волги до речного вокзала.','/img/volgograd.webp'],
+  kzn:['Казань','От Кремля к Казанке','Начните утро у мечети Кул-Шариф. Прогуляйтесь по Кремлёвской набережной, а на закате посмотрите на Кремль с другого берега Казанки.','/img/kazan.jpg'],
+  sp:['Санкт-Петербург','Петербург у воды','От Исаакиевской площади выйдите к Неве. Пройдите вдоль набережной к Эрмитажу и сверните к Мойке, чтобы увидеть город с маленьких мостов.','/img/spb.jpg'],
+  coast:['Сочи','К морю на выходные','Начните с прогулки у Морского вокзала. После обеда смените набережную на тенистые дорожки Дендрария.','/img/coast.webp'],
+  moscow:['Москва','От Красной площади к реке','Посмотрите на купола собора Василия Блаженного и спуститесь к Зарядью. С Парящего моста открывается вид на Москву-реку и высотку на Котельнической набережной.','/img/moscow.jpg'],
+  nsk:['Новосибирск','Прогулка вдоль Оби','От станции «Речной вокзал» спуститесь на Михайловскую набережную. Пройдите вдоль реки до парка «Городское начало» и найдите пролёт первого железнодорожного моста.','/img/novosibirsk.webp'],
+  ekb:['Екатеринбург','Вечер у Городского пруда','Начните с Плотинки и пройдите по набережной Рабочей Молодёжи. На закате посмотрите, как в воде отражаются огни противоположного берега.','/img/ekaterinburg.webp']
+ };
+
 (()=>{
  const el=id=>document.getElementById(id);
  const form=el('search-form'), params=new URLSearchParams(location.search);
@@ -267,7 +282,42 @@ function counted(n,one,few,many){
  });
  form.noValidate=true;
  validate();
+ function alternatives(q,cities){
+   const box=el('next-search');
+   const guide=Object.values(guides).find(g=>norm(g[0])===norm(q.city||''));
+   const absent=guide&&!cities.some(c=>norm(c)===norm(guide[0]));
+   state(absent?'В этом городе пока нет объявлений':'Нет подходящих вариантов',
+    absent?'Можно проверить другие города с теми же датами и числом гостей.':'Попробуйте изменить даты, бюджет или число гостей.');
+   if(!box)return;
+   if(absent)picks.replaceChildren();
+   box.hidden=false;
+   const actions=add(box,'div','');
+   const tip=add(box,'div','');
+   tip.className='route-tip';
+   tip.hidden=!guide;
+   const body=add(tip,'div','');
+   if(guide){
+    const pic=add(tip,'img','');
+    pic.alt='';pic.src=guide[3];pic.onerror=()=>pic.remove();
+    add(body,'small','Идея для поездки · '+guide[0]);
+    add(body,'h3',guide[1]);
+    add(body,'p',guide[2]);
+   }
+
+   const action=(title,fn)=>{
+    const btn=add(actions,'button',title);btn.type='button';btn.onclick=fn;
+   };
+   const other=[...el('towns').querySelectorAll('a')].slice(1).filter(a=>norm(a.textContent)!==norm(q.city||''));
+   const filtered=[...el('filters').querySelectorAll('input,select')].some(e=>e.type==='checkbox'?e.checked:e.value!=='');
+   if(!absent&&filtered)action('Сбросить фильтры',()=>el('reset').click());
+   if(!absent&&q.start)action('Изменить даты',()=>start.focus());
+   if(other.length===1)action('Проверить · '+other[0].textContent,()=>other[0].click());
+   if(other.length>1)action('Все города',()=>el('towns').querySelector('a').click());
+   action('Изменить город',()=>{city.focus();city.select()});
+ }
  function state(title,detail='',retry=false){
+   const box=el('next-search');
+   if(box){box.hidden=true;box.replaceChildren()}
    if(el('place-index'))el('place-index').hidden=true;
    el('heading').textContent=title;
    el('message').textContent=detail;
@@ -516,7 +566,7 @@ function counted(n,one,few,many){
      }
      if(q.bbox&&!homes.length&&el('examples').hidden){state('В этой области ничего не найдено','Расширьте карту или снимите ограничение.');return}
      if(!homes.length&&!el('examples').hidden){state('Найдено вариантов — '+el('samples').childElementCount,'Свободные даты подтверждает хозяин.');return}
-     if(!homes.length){state('Нет подходящих вариантов','Попробуйте изменить даты, бюджет или число гостей.');return}
+     if(!homes.length&&!append){alternatives(q,result.cities.concat(published.map(h=>h.city)));return}
      el('heading').textContent='Найдено вариантов — '+(result.count+el('samples').childElementCount);
      if(!append&&!collection)window.pathStats?.search();
      const seen=new Set(Array.from(el('cards').children,c=>c.dataset.home));
@@ -623,6 +673,13 @@ function counted(n,one,few,many){
    img.src='/img/'+file;
    return layer;
   });
+  const destination=control.querySelector('.scene-city');
+  destination.onclick=()=>{
+   const key=Object.keys(guides).find(k=>guides[k][0]===slides[n][0]);
+   document.querySelector('[data-story="'+key+'"]')?.click();
+  };
+  destination.onfocus=sync;
+  destination.onblur=()=>queueMicrotask(sync);
   control.hidden=false;
   const bar=document.createElement('b');
   bar.setAttribute('aria-hidden','true');
@@ -632,7 +689,7 @@ function counted(n,one,few,many){
    toggle.classList.toggle('stopped',stopped);
    toggle.setAttribute('aria-label',stopped?'Запустить слайд-шоу':'Остановить слайд-шоу');
    label.setAttribute('aria-live',stopped?'polite':'off');
-   if(stopped||document.hidden||dialog.open||!visible||hero.querySelector('#search-form:focus-within'))clock.pause();
+   if(stopped||document.hidden||document.activeElement===destination||dialog.open||!visible||hero.querySelector('#search-form:focus-within'))clock.pause();
    else clock.play();
   }
   function change(step){
@@ -656,7 +713,7 @@ function counted(n,one,few,many){
   }
   clock.onfinish=()=>{if(clock.playState==='finished')change(1)};
   toggle.onclick=()=>{stopped=!stopped;sync()};
-  control.querySelectorAll('button:not(.scene-toggle)').forEach((btn,j)=>btn.onclick=()=>change(j?1:-1));
+  control.querySelectorAll('button:not(.scene-toggle,.scene-city)').forEach((btn,j)=>btn.onclick=()=>change(j?1:-1));
   dialog.addEventListener('close',sync);
   new MutationObserver(sync).observe(dialog,{attributes:true,attributeFilter:['open']});
   document.addEventListener('visibilitychange',sync);
@@ -666,19 +723,6 @@ function counted(n,one,few,many){
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(hero);
   sync();
  }
- const guides={
-  krasnoyarsk:['Красноярск','Закат на Енисее','От Театральной площади спуститесь к Коммунальному мосту. Пройдите по набережной Енисея и встретьте закат у воды.'],
-  nn:['Нижний Новгород','Над Волгой и Окой','Начните у стен кремля. От памятника Чкалову полюбуйтесь Стрелкой, а затем спуститесь по Чкаловской лестнице на Нижне-Волжскую набережную.'],
-  vladivostok:['Владивосток','Над Золотым Рогом','От площади Борцов Революции направляйтесь к Корабельной набережной. Остановитесь у причалов, чтобы рассмотреть Золотой мост над бухтой.'],
-  kaliningrad:['Калининград','Остров Канта','От Рыбной деревни перейдите по Медовому мосту на остров Канта. Обойдите собор и прогуляйтесь по аллеям вдоль Преголи.'],
-  volgograd:['Волгоград','Вечер на Волге','Пройдите по Аллее Героев до Центральной набережной. Спуститесь по широкой лестнице и прогуляйтесь вдоль Волги до речного вокзала.'],
-  kzn:['Казань','От Кремля к Казанке','Начните утро у мечети Кул-Шариф. Прогуляйтесь по Кремлёвской набережной, а на закате посмотрите на Кремль с другого берега Казанки.'],
-  sp:['Санкт-Петербург','Петербург у воды','От Исаакиевской площади выйдите к Неве. Пройдите вдоль набережной к Эрмитажу и сверните к Мойке, чтобы увидеть город с маленьких мостов.'],
-  coast:['Сочи','К морю на выходные','Начните с прогулки у Морского вокзала. После обеда смените набережную на тенистые дорожки Дендрария.'],
-  moscow:['Москва','От Красной площади к реке','Посмотрите на купола собора Василия Блаженного и спуститесь к Зарядью. С Парящего моста открывается вид на Москву-реку и высотку на Котельнической набережной.'],
-  nsk:['Новосибирск','Прогулка вдоль Оби','От станции «Речной вокзал» спуститесь на Михайловскую набережную. Пройдите вдоль реки до парка «Городское начало» и найдите пролёт первого железнодорожного моста.'],
-  ekb:['Екатеринбург','Вечер у Городского пруда','Начните с Плотинки и пройдите по набережной Рабочей Молодёжи. На закате посмотрите, как в воде отражаются огни противоположного берега.']
- };
  const form=document.querySelector('#search-form'),city=form.elements.city,more=document.querySelector('.more-filters');
  document.querySelectorAll('[data-story]').forEach(btn=>btn.onclick=()=>{
   const [place,title,copy]=guides[btn.dataset.story];
@@ -687,7 +731,8 @@ function counted(n,one,few,many){
   dialog.querySelector('p').textContent=copy;
   const available=[...document.querySelectorAll('#towns a')].some(a=>a.textContent===place);
   const cta=dialog.querySelector('.choose');
-  cta.textContent=available?'Найти жильё · '+place:'Проверить предложения · '+place;
+  dialog.querySelector('small').textContent='Идея для поездки · '+place;
+  cta.textContent=available?'Найти жильё':'Проверить жильё';
   cta.onclick=()=>{
    dialog.close();city.value=place;city.dispatchEvent(new Event('input',{bubbles:true}));form.requestSubmit()
   };
@@ -703,3 +748,5 @@ function counted(n,one,few,many){
   new MutationObserver(()=>{if(more.querySelector('[aria-invalid=true]'))more.open=true;sync()}).observe(more.querySelector('.refine'),{attributes:true,childList:true,subtree:true})
  }
 })();
+
+}
