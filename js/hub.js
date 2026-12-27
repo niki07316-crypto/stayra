@@ -208,8 +208,8 @@ function offer(h,start,finish,people,n){
  }
  quotes.set(+h.id,{quote,total:String(total),start,finish,people:String(people)});
  return `<div class="offer"><strong>Итого за ${counted(n,"ночь","ночи","ночей")} — ${money(total)}</strong><small>${shortDate(start)} — ${shortDate(finish)} · ${counted(+people,"гость","гостя","гостей")}</small>
- <p>${h.details?.deposit==null?'Уточните залог у хозяина':h.details.deposit?'Возвратный залог отдельно · '+money(h.details.deposit):'Без залога'}</p>
- ${extraFor(h,people)?'<p>Включена доплата за гостей · '+money(extraFor(h,people))+' за ночь до скидки</p>':''}${savings(pct,gross,total)}${breakdown(quote)}${h.licenseBps?splitLicense(Math.round(total*100),h.licenseBps):`<p>После согласия хозяина через ЮKassa — ${money(Math.round(total*9)/100)}. При заселении хозяину — ${money(total-Math.round(total*9)/100)}. Плата 9% входит в итог. Точный расчёт и условия появятся до отправки заявки.</p>`}
+ ${extraFor(h,people)?'<p>Включена доплата за гостей · '+money(extraFor(h,people))+' за ночь до скидки</p>':''}${savings(pct,gross,total)}${breakdown(quote)}
+ ${h.licenseBps?splitLicense(Math.round(total*100),h.licenseBps):guestBudget(total,h.details?.deposit)}
  ${form('reserve',h,composition(h,people)+field('Ранний заезд · по желанию','early',routeQuery().get('early')||'','time','')+'<small>По местному времени. Дождитесь отдельного ответа хозяина.</small>','Проверить и отправить',true)}</div>`
 }
 const licenseNames={request:'Заявка на рассмотрении',due:'Резерв · ожидает оплаты',reported:'Проверяем перевод',paid:'Оплата подтверждена',check_cancel:'Отмена · проверяем перевод',return_due:'Ожидается возврат',returned:'Возврат выполнен',void:'Резерв закрыт'};
@@ -468,7 +468,7 @@ function filters(items,labels,placeholder){
 }
 function helpDesk(cases){
  box.innerHTML='<section class="stack"><div class="line"><a class="textlink" href="#stays">К поездкам</a><button data-refresh-help>Обновить</button></div>'+
- '<p>Для обращения откройте подтверждённую поездку или переписку. Ответ появится здесь и в уведомлениях.</p>'+
+ incidentGuide()+'<p>Для обращения откройте подтверждённую поездку или переписку. Ответ появится здесь и в уведомлениях.</p>'+
  (cases.map(c=>{
   const own=+c.own,fields=hidden('ticket',c.id);
   const state=c.closed?'Закрыто':c.taken?'В работе':'Зарегистрировано';
@@ -1407,6 +1407,44 @@ function card(h,review){
  ${review?decisionForm(h):h.status==='resting'?form('resume',h,'','Возобновить показ',true)+calendar(h):h.status==='paused'?'<p>Новые заявки недоступны до повторной проверки. Подтверждённые поездки сохранены.</p>'+calendar(h):
  `${revision}<div class="line">${live?form('rest',h,'','Поставить на паузу'):''}${h.version&&!live&&!pending?form('submit',h,'','На проверку',true):''}${h.version&&!h.proposal&&h.status!=='archived'?form('archive',h,'','В архив'):''}</div><details><summary>Редактировать</summary><p>${live?'Правки проходят проверку отдельно.':'Сохранение вернёт объявление в черновики.'}</p>${editor(edit)}</details>${h.version?uploads(edit)+pricing(h):""}${calendar(h)}`}</article>`
 }
+function guestBudget(total,deposit){
+ const cents=Math.round(total*100),fee=Math.floor((cents*900+5000)/10000);
+ const row=(label,value)=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>';
+ return '<section class="trip-budget"><h3>Когда и сколько платить</h3><dl>'+
+ row('При отправке заявки',money(0))+row('После согласия хозяина · ЮKassa',money(fee/100))+
+ row('Хозяину при заселении',money((cents-fee)/100))+
+ row('Возвратный залог отдельно',deposit==null?'Уточните у хозяина':money(+deposit))+
+ '</dl><small>Плата Простории 9% уже входит в итог. Предварительный расчёт. Проверьте сумму и условия перед отправкой заявки.</small></section>'
+}
+function hostDigest(w){
+ const now=+w.serverTime||Math.floor(clockNow()/1000);
+ const trips=w.stays.filter(r=>+r.owner===1);
+ const rows=[7,30].map(days=>{
+  const since=now-days*86400;
+  const count=state=>trips.filter(r=>(r.history||[]).some(ev=>ev.state===state&&+ev.created>=since&&+ev.created<=now)).length;
+  return [count('pending'),count('approved'),count('cancelled')]
+ });
+ const labels=['Получено заявок','Согласовано хозяином','Отменено'];
+ return '<section class="panel host-digest"><h2>Мои объекты</h2><table><caption>События за последние 7 и 30 дней</caption><thead><tr><th scope="col">Событие</th><th scope="col">7 дней</th><th scope="col">30 дней</th></tr></thead><tbody>'+
+ labels.map((label,i)=>'<tr><th scope="row">'+label+'</th><td>'+rows[0][i]+'</td><td>'+rows[1][i]+'</td></tr>').join('')+
+ '</tbody></table><small>Каждая заявка учитывается один раз в каждой строке по дате события. Согласование ещё не означает оплату.</small><p>В поиске · '+w.mine.filter(h=>h.status==='live').length+' из '+w.mine.length+'</p><a class="textlink" href="#incoming">К заявкам гостей →</a></section>'
+}
+function hostGuide(w){
+ const ready=w.mine.some(h=>h.status==='live');
+ return '<details class="panel host-guide" '+(!w.mine.length?'open':'')+'><summary>Как принять первого гостя</summary><ol>'+
+ '<li><b>Добавьте жильё.</b> Укажите цену за ночь, правила, адрес и фотографии. Проверьте предпросмотр и отправьте объявление на проверку.</li>'+
+ '<li><b>Закройте занятые ночи.</b> В календаре нужного объекта укажите заезд и выезд, затем нажмите «Закрыть даты». День выезда останется свободным.</li>'+
+ '<li><b>Проверьте заявку.</b> Сверьте все календари, состав гостей и сумму. Подтверждайте только свободные даты. Проверьте статус брони после ответа.</li></ol>'+
+ (ready?'<a class="textlink" href="#incoming">Заявки гостей →</a>':'<small>Публикация откроет приём заявок. Проверяйте уведомления в кабинете.</small>')+'</details>'
+}
+function incidentGuide(){
+ return '<details class="panel host-guide"><summary>Что делать при сбое</summary><ol>'+
+ '<li>При ошибке оплаты откройте <a class="textlink" href="#stays">поездку</a> и проверьте статус. Не платите повторно до сверки.</li>'+
+ '<li>Если вы хозяин и даты неверны, откройте <a class="textlink" href="#manage">моё жильё</a>. «Поставить на паузу» скроет объект и закроет неподтверждённые заявки. Действующие брони сохранятся.</li>'+
+ '<li>В подтверждённой поездке выберите «Помощь с поездкой». Для проблемы с объявлением откройте жалобу в карточке. Если сайт недоступен, используйте <a class="textlink" href="/details">контакты сервиса</a>.</li></ol>'+
+ '<p>Укажите время, действие и код ошибки. Не отправляйте пароль, коды входа, данные карт, документы или код от двери.</p></details>'
+}
+
 function today(w){
  const active=w.stays.filter(r=>r.state==='pending'||r.state==='approved'&&['upcoming','current'].includes(r.group));
  const rank=r=>+r.owner&&(r.state==='pending'||r.move?.status==='pending')?0:r.group==='current'?1:2;
@@ -1438,7 +1476,7 @@ function today(w){
  [...days].map(([day,items])=>'<section><h2>'+shortDate(day)+'</h2><div class="grid-hub">'+items.join('')+'</div></section>').join('')+
  (mine.length?'<section><h2>Мои путешествия</h2><div class="grid-hub">'+mine.map(tile).join('')+'</div></section>':'');
  const draft=w.mine.some(h=>h.status==='draft');
- box.innerHTML='<div class="stack">'+(cards||'<article class="panel"><h2>Нет активных поездок и заявок</h2><a class="textlink" href="/">Найти жильё →</a></article>')+
+ box.innerHTML='<div class="stack">'+(w.mode==='host'||w.mine.length?hostDigest(w):'')+(cards||'<article class="panel"><h2>Нет активных поездок и заявок</h2><a class="textlink" href="/">Найти жильё →</a></article>')+
  (w.mode==='host'||w.mine.length?'<article class="panel"><h2>Моё жильё</h2><a class="textlink" href="#manage">'+(draft?'Продолжить объявление':w.mine.length?'Цены и календари':'Добавить жильё')+' →</a></article>':'')+'</div>'
 }
 function counted(n,one,few,many){
@@ -1490,6 +1528,7 @@ function manage(w){
  box.innerHTML=(w.mode==='host'?'<details class="panel" '+(!w.mine.length?'open':'')+'><summary>＋ Добавить жильё</summary>'+editor()+'</details>':'<section class="panel"> <h2>Принимайте гостей</h2><p>В этом же аккаунте можно путешествовать и сдавать жильё. Объявление появится в поиске только после проверки.</p><button class="primary" data-enable-host>Подключить сдачу жилья</button></section>')+'<div class="grid-hub">'+w.mine.map(h=>card(h,false)).join('')+'</div>';
  for(const f of box.querySelectorAll("form[data-action=edit]"))setupEditor(f,w);
  housekeeping(w);
+ if(w.mode==='host')box.insertAdjacentHTML('afterbegin',hostGuide(w));
  filters(w.mine.map(h=>[box.querySelector('#home-'+Number(h.id)),h.title+' '+h.id,h.status||'draft']),statuses,'Название или номер жилья')
 }
 function previewChanges(diff){
