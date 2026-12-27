@@ -402,12 +402,13 @@
    if(h.stars>0)card.dataset.stars=h.stars;
    if(el('options')){
     const note=document.createElement('small');note.className='comfort-summary';
-    note.textContent=(h.stars>0?'★ '+Number(h.stars).toLocaleString('ru')+' · ':'')+'По запросу · даты подтверждает хозяин';
+    note.textContent=(h.stars>0?'★ '+Number(h.stars).toLocaleString('ru')+(h.reviewCount?' · отзывов '+Number(h.reviewCount):'')+' · ':'')+'По запросу · даты подтверждает хозяин';
     card.querySelector('p').append(note)
    }
    append('strong',total.toLocaleString('ru')+(n?' ₽ за весь срок':' ₽ за ночь по базовой цене'));
-   const url=new URL('/hub',location.href);
-   url.search=new URLSearchParams({...q,home:h.id});url.hash='catalog';
+   const pretty=document.documentElement.dataset.homes?.split(',').includes(String(h.id));
+   const url=new URL(pretty?'/home-'+h.id:'/hub',location.href);
+   url.search=new URLSearchParams({...q,home:h.id});if(pretty)url.searchParams.delete('home');else url.hash='catalog';
    const view=append('a','Посмотреть жильё');view.href=url;
    view.setAttribute('aria-label',h.title+' · '+card.querySelector('strong').textContent+' · Посмотреть жильё');
    view.onclick=()=>{window.pathStats?.open();history.replaceState({...history.state,listing:String(h.id)},'')};
