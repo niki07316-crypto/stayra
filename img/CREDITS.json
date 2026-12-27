@@ -3,9 +3,7 @@
   "files": [
    "suite.webp",
    "paper.webp",
-   "kzn.webp",
-   "coast.webp",
-   "sp.webp"
+   "coast.webp"
   ],
   "source": "Простория · Горизонт · авторские иллюстрации для навигации, созданы с OpenAI ImageGen. Не фотографии объектов."
  },
@@ -173,5 +171,20 @@
   "file": "Yekaterinburg at night (September 2026) - 0 5.jpg",
   "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Vyacheslav_Bukharov\" title=\"User:Vyacheslav Bukharov\">Vyacheslav Bukharov</a>",
   "license": "CC BY-SA 4.0"
+ },
+ "krasnoyarsk": {
+  "file": "Krasnoyarsk, Bridge over Yenisei River at twilight, Russia.jpg",
+  "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Argenberg\" title=\"User:Argenberg\">Vyacheslav Argenberg</a>",
+  "license": "CC BY 4.0"
+ },
+ "vladivostok": {
+  "file": "Vladivostok Golden bridge night.jpg",
+  "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Svetlov_Artem\" title=\"User:Svetlov Artem\">Svetlov Artem</a>",
+  "license": "CC0"
+ },
+ "volgograd": {
+  "file": "Evening Volgograd.jpg",
+  "artist": "Сергей Черный",
+  "license": "CC BY-SA 3.0"
  }
 }

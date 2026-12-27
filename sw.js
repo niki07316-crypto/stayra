@@ -1,5 +1,5 @@
 'use strict';
-const version='prostoria-static-h01';
+const version='prostoria-static-h04';
 const assets=['/offline.html','/img/prostoria.svg','/img/app-192.png','/img/app-512.png'];
 self.addEventListener('install',event=>event.waitUntil(
  caches.open(version).then(cache=>cache.addAll(assets)).then(()=>self.skipWaiting())
@@ -12,7 +12,8 @@ self.addEventListener('fetch',event=>{
  const req=event.request,u=new URL(req.url);
  if(req.method!=='GET'||u.origin!==self.location.origin)return;
  if(req.mode==='navigate'){
-  event.respondWith(fetch(req).catch(()=>caches.open(version).then(c=>c.match('/offline.html'))));
+  const fresh=['/','/index.html','/storefront','/storefront.html','/cities','/cities.html'].includes(u.pathname);
+  event.respondWith(fetch(req,fresh?{cache:'no-cache'}:{}).catch(()=>caches.open(version).then(c=>c.match('/offline.html'))));
  }else if(!u.search&&(/^\/vendor\/(?:leaflet\.(?:js|css)|lucide\.js|fonts\/[A-Za-z0-9_-]+\.woff2)$/.test(u.pathname)||u.pathname==='/img/peak.jpg')){
   event.respondWith((async()=>{
    const cache=await caches.open(version);

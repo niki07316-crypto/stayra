@@ -1,5 +1,5 @@
 .travel{color:white;position:relative;display:flow-root}
-.landing .travel .view-bg,.landing .travel:before,.places-page .travel:before{content:"";position:absolute;inset:0 0 42px;z-index:-1;background:linear-gradient(90deg,#0d181bbc,#09121526 80%),linear-gradient(0deg,#0b191b84,transparent 52%),var(--landscape,url(../img/kazan.jpg)) center/cover,#203633}
+.landing .travel .view-bg,.landing .travel:before,.places-page .travel:before{content:"";position:absolute;inset:0 0 42px;z-index:-1;background:linear-gradient(90deg,#0d181bbc,#09121526 80%),linear-gradient(0deg,#0b191b84,transparent 52%),var(--landscape,url(../img/krasnoyarsk.webp)) center/cover,#203633}
 .vista{height:clamp(420px,36vw,610px);display:flex;flex-direction:column;justify-content:center;position:relative}
 .eyeline,.scene-nav,.scene-nav button,.atlas>div:first-child,.atlas a,.places button{display:flex;align-items:center}
 .eyeline{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;gap:14px}
@@ -83,7 +83,7 @@ body #search-form .go{height:50px;border-radius:16px;padding:0 9px}
 .eyeline{font-size:clamp(8px,2.4vw,11px);gap:8px;letter-spacing:.1em}.eyeline:before{width:23px}
 .vista{height:315px;padding-top:42px}
 .scene-nav{left:0;font-size:13px}.scene-nav span{margin-right:auto}.scene-nav button{width:42px;height:42px}
-.landing .travel .view-bg,.landing .travel:before{background-position:66% center;background-image:linear-gradient(115deg,#09120fa8,#09120f42 100%),linear-gradient(0deg,#080d1288,transparent 44%),var(--landscape,url(../img/kazan.jpg))}
+.landing .travel .view-bg,.landing .travel:before{background-position:66% center;background-image:linear-gradient(115deg,#09120fa8,#09120f42 100%),linear-gradient(0deg,#080d1288,transparent 44%),var(--landscape,url(../img/krasnoyarsk.webp))}
 #search-form input[type=date]{font-size:14px}
 body #search-form .go{font-size:14px;gap:6px}
 .atlas{margin:0 0 32px}.atlas>div:first-child{margin-bottom:15px}.atlas a{font-size:12px;gap:5px}
@@ -119,3 +119,11 @@ body #search-form .go{font-size:14px;gap:6px}
 .scene-nav{gap:6px;font-size:clamp(11px,3.35vw,13px)}
 .scene-nav span{min-width:0}
 }
+
+@media(min-width:921px){
+.places{grid-template-columns:repeat(6,minmax(0,1fr))}
+.places button{grid-column:span 2}
+.places button:nth-last-child(-n+2){grid-column:span 3}
+}
+@media(max-width:920px){.places button:last-child:nth-child(odd){grid-column:1/-1}}
+.scene-nav span{white-space:nowrap}
