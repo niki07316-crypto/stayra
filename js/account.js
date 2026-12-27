@@ -131,7 +131,7 @@
       if(!response.ok){
         if(response.status===401 && action==='save') auth('signin');
         if(action==='me') throw Error();
-        return notify(data.error||'Повторите попытку',true);
+        return notify((data.error||'Повторите попытку')+(/^[a-f0-9]{16}$/.test(data.trace)?' · Код '+data.trace:''),true);
       }
       if(action==='forgetExtras'){
        Saved.clearHistory();

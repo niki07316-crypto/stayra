@@ -277,7 +277,10 @@ function counted(n,one,few,many){
    const response=await fetch('https://api.stayra.ru/',{
      method:'POST',credentials:'omit',redirect:'error',signal:action==='search'&&AbortSignal.any?AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]):AbortSignal.timeout(15000),
      headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...fields})});
-   if(!response.ok)throw Object.assign(Error('network'),{status:response.status});
+   if(!response.ok){
+     const result=await response.json().catch(()=>null);
+     throw Object.assign(Error('network'),{status:response.status,trace:/^[a-f0-9]{16}$/.test(result?.trace)?' · Код '+result.trace:''})
+   }
    return response.json();
  }
  const published=window.StayraData.LISTINGS;
@@ -558,7 +561,7 @@ function counted(n,one,few,many){
      if(error.status===400){state('Проверьте параметры поиска','Измените даты, тип жилья или бюджет.');return}
      if(append){more.hidden=false;el('message').textContent='Не удалось загрузить продолжение. Повторите попытку.';return}
      cityLinks(published.map(h=>h.city),q);showPublished(q);
-     state(error instanceof SyntaxError?'Не удалось прочитать ответ каталога':navigator.onLine?'Нет связи с каталогом':'Нет подключения к интернету','Ваш выбор сохранён. Повторите проверку.',true);
+     state(error instanceof SyntaxError?'Не удалось прочитать ответ каталога':navigator.onLine?'Нет связи с каталогом':'Нет подключения к интернету','Ваш выбор сохранён. Повторите проверку.'+(error.trace||''),true);
    }
  }
  document.addEventListener('map-search',event=>{
