@@ -37,7 +37,7 @@
  async function sync(){
   const guest=local(),add=guest.filter(x=>!external(x)).join(',');
   const data=await request({add});
-  account=data.account;folderBar(data);
+  window.savedProfileMode=data.profileMode;account=data.account;folderBar(data);
   scope=account?(data.historyScope||''):'guest';
   if(account&&add)store(key,guest.filter(external));
   ids=account?[...guest.filter(external),...data.ids.map(String)]:guest;

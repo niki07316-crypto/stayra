@@ -230,6 +230,25 @@
    if(panel?.hidden)el('filter-toggle').click();
    invalid.focus();invalid.scrollIntoView({block:'center'});
  });
+ // Only fixed categories. Never store input, labels, URL or account identifiers.
+ let exitIssue=null;
+ form.addEventListener('submit',()=>{
+  if(!invalid){exitIssue=null;return}
+  const name=['city','people','start','finish','low','high','rooms','bedCount'].includes(invalid.name)?invalid.name:'filter';
+  const type=['valueMissing','badInput','rangeUnderflow','rangeOverflow','stepMismatch','customError'].find(k=>invalid.validity[k])||'invalid';
+  exitIssue={name,type};
+ });
+ document.addEventListener('input',ev=>{if(ev.target.form===form)exitIssue=null});
+ addEventListener('pagehide',()=>{
+  if(!exitIssue)return;
+  try{
+   const key='prostoria.searchExits.v1',counts=JSON.parse(sessionStorage.getItem(key)||'{}');
+   const group=exitIssue.name+'.'+exitIssue.type;
+   counts[group]=(Number(counts[group])||0)+1;
+   sessionStorage.setItem(key,JSON.stringify(counts))
+  }catch{}
+  exitIssue=null
+ });
  form.noValidate=true;
  validate();
  function state(title,detail='',retry=false){
@@ -464,7 +483,12 @@
      if(!homes.length&&!el('examples').hidden){state('Найдено вариантов — '+el('samples').childElementCount,'Свободные даты подтверждает хозяин.');return}
      if(!homes.length){state('Нет подходящих вариантов','Попробуйте изменить даты, бюджет или число гостей.');return}
      el('heading').textContent='Найдено вариантов — '+(result.count+el('samples').childElementCount);
-     homes.forEach(h=>render(h,+h.total,!!q.start,q));
+     const seen=new Set(Array.from(el('cards').children,c=>c.dataset.home));
+     for(const h of homes){
+       const id=String(h.id);
+       if(seen.has(id))continue;
+       seen.add(id);render(h,+h.total,!!q.start,q)
+     }
      next=result.next;
      if(el('options')){
       el('options').hidden=false;

@@ -63,6 +63,7 @@
   Saved.ready.then(async()=>{
    try{
     if(!Saved.account())return;
+    if(['host','guest'].includes(window.savedProfileMode)){mode(window.savedProfileMode==='host');return}
     const r=await fetch('https://api.stayra.ru/',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:'{"action":"me"}',signal:AbortSignal.timeout(8000)});
     mode((await r.json()).user?.mode==='host')
    }catch{}

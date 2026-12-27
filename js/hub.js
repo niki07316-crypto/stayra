@@ -1,4 +1,13 @@
 (()=>{
+ if(typeof window.hubCore!=='function'){
+  const root=document.querySelector('#space')||document.body;
+  const link=document.createElement('a');
+  link.href='/hub?refresh=104'+location.hash;
+  link.textContent='Обновить кабинет';
+  const notice=document.querySelector('#feedback');
+  if(notice)notice.textContent='Не удалось загрузить обновление. Проверьте подключение.';
+  root.append(link);return
+ }
 const $=s=>document.querySelector(s), e=Stayra.esc, box=$('#space'), note=$('#feedback'), api='https://api.stayra.ru/';
 const duty='<p class="duty">Новые заявки приходят только в кабинет. Проверяйте входящие, пока принимаете гостей.</p>';
 const names={catalog:'Жильё',today:'Сегодня',stays:'Мои поездки',incoming:'Заявки гостей',messages:'Сообщения',notices:'Уведомления',help:'Помощь',manage:'Моё жильё',review:'Модерация',finance:'Финансы',claim:'Доступ модератора'};
