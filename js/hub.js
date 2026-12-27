@@ -496,6 +496,75 @@ function helpDesk(cases){
 }
 
 const transferLabels={airport:'Из аэропорта',station:'С вокзала',none:'Не нужен'};
+function occupancy(h,start,finish){
+ const span=(Date.parse(finish)-Date.parse(start))/86400000;
+ if(!Number.isInteger(span)||span<1||span>366)throw Error('Выберите период от 1 до 366 ночей.');
+ const units=h.details?.units?.length||1;
+ let sold=0,closed=0,held=0;
+ for(let i=0;i<span;i++){
+  const date=new Date(Date.parse(start)+i*86400000).toISOString().slice(0,10);
+  const slots=h.periods.filter(p=>p.start<=date&&date<p.finish);
+  for(let u=1;u<=units;u++){
+   const rows=slots.filter(p=>!+p.unit||+p.unit===u);
+   if(rows.some(p=>/^stay\d+$/.test(p.source)&&!p.hold))sold++;
+   else if(rows.some(p=>!/^stay\d+$/.test(p.source)))closed++;
+   else if(rows.some(p=>p.hold))held++
+  }
+ }
+ const available=span*units-closed;
+ return {sold,closed,held,available,rate:available?Math.round(sold*1000/available)/10:null}
+}
+function occupancyForm(h){
+ const start=h.today||new Date().toISOString().slice(0,10);
+ const end=new Date(Date.parse(start)+30*86400000).toISOString().slice(0,10);
+ return '<details class="stay-report"><summary>Загрузка жилья</summary><p>Забронированные ночи делим на все ночи без закрытых дат. Выезд не включён. Для нескольких номеров считаем каждый отдельно.</p>'+
+ form('occupancy',h,field('С','start',start,'date','required')+field('До','finish',end,'date','required'),'Рассчитать загрузку')+'<p role="status"></p></details>'
+}
+function extension(r){
+ if(r.state!=='approved'||r.group==='past'||r.move?.status==='pending'||r.license&&r.license.phase!=='paid')return '';
+ const min=new Date(Date.parse(r.finish)+86400000).toISOString().slice(0,10);
+ return '<details><summary>Продлить проживание</summary><p>Дополнительные ночи с '+shortDate(r.finish)+' оформляются отдельной заявкой. Хозяин подтвердит возможность остаться в том же жилье. Скидка рассчитывается только за новый срок.</p>'+
+ form('extendPreview',{id:r.home},hidden('stay',r.id)+field('Новый выезд','finish',min,'date','min="'+min+'" required'),'Проверить даты и цену')+'<div role="status"></div></details>'
+}
+async function previewExtra(f,data,key){
+ const out=f.nextElementSibling;
+ out.textContent='Проверяем календарь…';
+ f.oninput=()=>out.replaceChildren();
+ try{
+  const w=await call('workspace');
+  if(key!==epoch||data.finish!==f.elements.finish.value||data.start&&data.start!==f.elements.start.value)return;
+  if(f.dataset.action==='occupancy'){
+   const h=w.mine.find(h=>String(h.id)===data.home);
+   if(!h)throw Error('Обновите список жилья');
+   const a=occupancy(h,data.start,data.finish);
+   out.textContent=(a.rate===null?'Нет доступных ночей':'Загрузка '+a.rate.toLocaleString('ru')+'% · занято '+a.sold+' из '+a.available)+' · закрыто '+a.closed+' · ждут оплаты '+a.held;
+   return
+  }
+  const r=w.stays.find(x=>String(x.id)===data.stay&&String(x.home)===data.home&&!+x.owner);
+  if(!r||!extension(r)||data.finish<=r.finish)throw Error('Проверьте актуальные даты поездки');
+  const party=r.snapshot?.party||{};
+  const params={home:data.home,start:r.finish,finish:data.finish,people:String(r.people),kids:String(party.kids||0),animal:party.animal||'no'};
+  const {snapshot:s}=await call('quote',params);
+  if(key!==epoch||data.finish!==f.elements.finish.value)return;
+  out.innerHTML=savings(s.discountPercent,s.originalMinor/100,s.totalMinor/100)+'<p>Дополнительные ночи · '+money(s.totalMinor/100)+'</p><strong>Обе поездки · '+money((+r.totalMinor+s.totalMinor)/100)+'</strong><p>Исходная бронь сохранена. Перед отправкой проверьте условия и состав гостей.</p>';
+  const a=document.createElement('a');a.className='textlink';a.href='/hub?'+new URLSearchParams(params)+'#catalog';a.textContent='Перейти к отдельной заявке';out.append(a)
+ }catch(err){out.textContent=err.message}
+}
+function replyTemplates(){
+ const f=box.querySelector('form[data-action="send"]');
+ const menu=document.createElement('details');
+ menu.innerHTML='<summary>Быстрые ответы</summary>';
+ for(const [label,text] of [['Даты','Здравствуйте! Проверю доступность на выбранные даты и отвечу здесь.'],['Заезд','Подскажите, пожалуйста, во сколько планируете приехать?'],['Оплата','Пожалуйста, проверяйте сумму и статус оплаты в разделе «Поездки». Не переводите деньги по ссылкам в чате.']]){
+  const b=document.createElement('button');b.type='button';b.textContent=label;
+  b.onclick=ev=>{ev.stopPropagation();const input=f.elements.text;
+   const draft=(input.value?input.value+'\n':'')+text;
+   if(draft.length>input.maxLength)return tell('Сократите сообщение, чтобы добавить ответ.',true);
+   input.value=draft;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus()
+  };menu.append(b)
+ }
+ f.before(menu)
+}
+
 function tripExtras(r){
  if(+r.owner)return '';
  const active=r.state==='approved',visible=active&&r.group!=='past';
@@ -505,7 +574,7 @@ function tripExtras(r){
  const transport=visible||remove?'<details><summary>Трансфер · опрос</summary>'+remove+vote+'</details>':'';
  const business=active?'<details><summary>Для командировки</summary><p>Скачайте черновик для согласования расходов. Это не счёт и не чек. Поля остаются в этой вкладке. Не вводите паспортные или банковские данные.</p>'+
  form('businessDraft',null,hidden('stay',r.id)+field('Путешественник','traveller','','text','required maxlength="90" autocomplete="off"')+field('Плательщик или организация','payer','','text','required maxlength="120" autocomplete="off"'),'Скачать черновик · TXT')+'</details>':'';
- return '<div class="trip-extra">'+business+transport+'</div>'
+ return '<div class="trip-extra">'+extension(r)+business+transport+'</div>'
 }
 function transferSummary(w){
  if(!w.transferStats?.length)return '';
@@ -520,7 +589,10 @@ function businessDraft(r,data){
  if(!r||+r.owner||r.state!=='approved')throw Error('Обновите данные поездки');
  const traveller=data.traveller.trim(),payer=data.payer.trim();
  if(!traveller||!payer)throw Error('Заполните путешественника и плательщика');
- const text=['Простория · Черновик командировки','Для согласования расходов. Не подтверждает оплату.','Бронь №'+r.id,r.title,r.start+' — '+r.finish,'Путешественник — '+traveller,'Плательщик — '+payer,'Проживание — '+money(r.totalMinor/100),'Расчёт напрямую с хозяином. Запросите подтверждающие документы у получателя оплаты.'].join('\r\n');
+ const t=r.snapshot?.settlement;
+ const split=t?.licenseLive&&Number.isSafeInteger(t.feeMinor)&&Number.isSafeInteger(t.arrivalMinor)&&t.feeMinor+t.arrivalMinor===+r.totalMinor;
+ const breakdown=split?'По условиям брони · Простории '+money(t.feeMinor/100)+' · хозяину '+money(t.arrivalMinor/100)+'\r\nСтатус платежа сервису · '+(r.license?.phase==='paid'&&!r.license.refundedMinor?'оплачен по данным сервиса':'требует сверки'):'Распределение сумм требует сверки';
+ const text=['Простория · Черновик командировки','Для согласования расходов. Не подтверждает оплату.','Бронь №'+r.id,r.title,r.start+' — '+r.finish,'Путешественник — '+traveller,'Плательщик — '+payer,'Общая стоимость — '+money(r.totalMinor/100),breakdown,'Платёж хозяину сервис не проверяет. Запросите документы у каждого получателя.'].join('\r\n');
  downloadText('trip-'+Number(r.id)+'.txt',text)
 }
 function reportPanel(){
@@ -1326,6 +1398,7 @@ function card(h,review){
  const pending=h.status==='pending',live=h.status==='live';
  return `<article class="panel" id="home-${+h.id}${h.revision?'-revision':''}"><small class="tag ${live?'live':''}">${statuses[h.status]||statuses.draft}</small> <small>${h.revision?'Правки к публикации':'Версия '+(+h.version||0)}</small>
  <h2>${e(h.title)}</h2><small>Объект №${+h.id}</small>
+ ${!review&&h.status&&Array.isArray(h.periods)?occupancyForm(h):''}
  ${reviewInfo(h,review)}
  ${!review&&(['paused','returned'].includes(h.status)||h.proposal?.status==='returned'||h.issues?.length)?housingReport(h,true):''}
  ${h.reason&&!h.issues?.some(x=>x.reason===h.reason)?'<p class="returned"><strong>Комментарий модератора</strong><br>'+e(h.reason)+'</p>':''}
@@ -1622,6 +1695,7 @@ async function render(message='',navigation=false){
   if(page==='messages'){
    const t=w.threads.find(t=>t.id==thread);
    box.innerHTML='<div class="split chat-layout '+(t?'thread-open':'thread-list')+'"><aside class="panel inbox">'+(inbox(w)||'<p>Пока нет диалогов</p>')+'</aside><section class="panel">'+(t?'<a class="chat-return textlink" href="#messages">← Все диалоги</a>'+`<h2>${e(t.title)}</h2><small>${t.partner==='Гость'?'Принимаю':'Еду'} · ${e(t.partner)} · №${+t.id}</small><p>Не переводите предоплату по ссылке из чата или на личную карту.</p>${helpForm(null,t.id)}<button id="older" hidden>Ранее</button><div id="messages" role="log"></div>`+form('send',null,area('Ваш ответ','text',1000),'Отправить',true):'Выберите диалог')+'</section></div>';
+   if(t?.partner==='Гость')replyTemplates();
    if(t&&backLink.hash==='#messages')backLink.hidden=true;
    if(t){const data=await call('chat',{thread});if(key===epoch){showChat(data);$('#messages').scrollTop=$('#messages').scrollHeight;t.unread=0;tabs(w);$('.inbox').innerHTML=inbox(w)}}
   }
@@ -1718,6 +1792,7 @@ box.onsubmit=async ev=>{
  if(action==='edit')for(const name of ['amenities','noArrival','noDeparture'])data[name]=new FormData(f).getAll(name);
  busy=true;tell();const button=ev.submitter||f.querySelector('button');button.disabled=true;button.setAttribute('aria-busy','true');
  try{
+  if(action==='occupancy'||action==='extendPreview'){await previewExtra(f,data,key);return}
   if(action==='businessDraft'||action==='periodReport'){
    if(action==='periodReport')f.nextElementSibling.replaceChildren();
    const current=await call('workspace');
@@ -1859,7 +1934,13 @@ box.onsubmit=async ev=>{
   if(card?.querySelector('.uploads')&&['reorder','cover','upload','erase','rate','undoRate','edit'].includes(op))card.querySelector(['rate','undoRate'].includes(op)?'.pricing':'.uploads').open=true;
   if(card&&['block','unblock','import','revoke','subscribe','refreshChannel'].includes(op))card.querySelector('.inventory-calendar').open=true;
   (card||note).scrollIntoView({block:'nearest'})
- }catch(err){if(key===epoch){failure(err);if(action==='upload'&&button.isConnected)button.textContent='Повторить загрузку'}}
+ }catch(err){if(key===epoch){
+  if(action==='transportInterest'){
+   let msg=f.querySelector('[role=status]');
+   if(!msg){msg=document.createElement('p');msg.role='status';f.append(msg)}
+   msg.textContent='Не удалось подтвердить ответ. Данные брони не изменились. Обновите поездки перед повтором.';return
+  }
+  failure(err);if(action==='upload'&&button.isConnected)button.textContent='Повторить загрузку'}}
  finally{busy=false;button.disabled=false;button.removeAttribute('aria-busy');if(!navigator.onLine)dispatchEvent(new Event('offline'))}
 };
 let polling=false;
