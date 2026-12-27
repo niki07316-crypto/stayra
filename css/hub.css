@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-body{margin:0;color:#141822;font:15px/1.5 Inter,system-ui,sans-serif;background:#f6f7fa}
+body{margin:0;color:#241f1b;font:15px/1.5 Manrope,system-ui,sans-serif;background:#fcfaf6}
 a{text-decoration:none;color:inherit}
 button,input,textarea,select{font:inherit;color:inherit}
 button,summary,select{cursor:pointer}
@@ -10,17 +10,17 @@ button{border:none;background:none;padding:0}
 .hub h1{font-size:clamp(28px,4vw,42px);margin:8px 0}
 .hub h2{font-size:23px}
 .hub h3{font-size:19px}
-.hub p,.hub small{color:#535e71;overflow-wrap:anywhere}
+.hub p,.hub small{color:#665f58;overflow-wrap:anywhere}
 .hub p{margin:7px 0 14px}
 .hub small{font-size:13px;font-weight:450}
 .intro,.line,#sections{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .intro{justify-content:space-between}
-.intro div a,.hub summary,.textlink{color:#b60e3b;font-weight:650;font-size:14px}
+.intro div a,.hub summary,.textlink{color:#ab391e;font-weight:650;font-size:14px}
 #sections{margin:20px 0;gap:6px;border-bottom:1px solid #dfe4ec;padding-bottom:15px}
 #sections a,.hub button,.hub .primary,.hub .pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:650;padding:11px 16px;border-radius:14px;line-height:1.35}
-.hub button,.hub .pill{background:#eef1f6}
+.hub button,.hub .pill{background:#f3efe9}
 #sections a[aria-current],.hub button.active{background:#151823;color:white}
-.hub .primary{background:#d51144;color:white}
+.hub .primary{background:#b13f22;color:white}
 .hub button:hover,#sections a:hover{box-shadow:inset 0 0 0 2px #e6537755}
 .hub :focus-visible{outline:3px solid #2664d4;outline-offset:3px}
 #feedback:empty{display:none}
@@ -28,14 +28,14 @@ button{border:none;background:none;padding:0}
 #feedback.error{color:#ad1737}
 .grid-hub,.split,.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
 .split{grid-template-columns:minmax(230px,1fr) minmax(0,2fr)}
-.panel{min-width:0;background:white;box-shadow:0 4px 18px #131c3706;border:1px solid #e6e9ef;border-radius:22px;padding:24px;overflow-wrap:anywhere}
+.panel{min-width:0;background:white;box-shadow:0 4px 18px #131c3706;border:1px solid #e3ddd5;border-radius:22px;padding:24px;overflow-wrap:anywhere}
 .panel+.panel:not(.grid-hub>*):not(.split>*){margin-top:14px}
 .hub form,.stack,.hub label{display:grid;gap:14px;min-width:0}
 .stack>.panel+.panel{margin-top:0!important}
 .hub label{gap:6px;font-size:14px;font-weight:600}
 .hub input,.hub select,.hub textarea{width:100%;min-width:0;padding:12px;border:1px solid #d5dbe5;border-radius:12px;background:white;font-size:16px;font-weight:400}
 .hub textarea{resize:vertical;min-height:96px}
-.hub small.tag{display:inline-flex;color:#9e1739;background:#fff0f4;font-weight:650;padding:5px 10px;border-radius:18px;margin-bottom:12px}
+.hub small.tag{display:inline-flex;color:#9e1739;background:#fcece5;font-weight:650;padding:5px 10px;border-radius:18px;margin-bottom:12px}
 .hub small.live{background:#def7ee;color:#066143}
 .hub details{margin-top:16px}
 .hub details[open] summary{margin-bottom:14px}
@@ -66,7 +66,7 @@ button{border:none;background:none;padding:0}
 .hub .panel+.grid-hub{margin-top:20px}
 .hub button:disabled{opacity:.55;cursor:progress}
 .hub #messages article{flex-shrink:0}
-.hub details+details{padding-top:15px;border-top:1px solid #e6e9ef}
+.hub details+details{padding-top:15px;border-top:1px solid #e3ddd5}
 .hub .secret input{margin-bottom:10px}
 @media(min-width:960px){
 .hub form[data-action=filter]{grid-template-columns:1fr 1.15fr auto}
@@ -91,24 +91,24 @@ button{border:none;background:none;padding:0}
 .days .picked{background:#151823;color:white}
 .days button:disabled{opacity:.68}
 .gallery{position:relative;margin:0 0 18px}
-.gallery img,.thumbs img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:16px;background:#eef1f6}
+.gallery img,.thumbs img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:16px;background:#f3efe9}
 .gallery .line{position:absolute;bottom:10px;right:10px;border-radius:32px;background:#101624ce;color:white;gap:4px;font-size:13px}
 .gallery .line button{background:transparent;color:white;font-size:23px;padding:4px 14px}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px;margin-bottom:16px}
 .thumbs form{min-width:0}
 .thumbs button{font-size:12px;padding:8px}
-.offer{margin:18px 0;padding:16px;background:#f6f7fa;border-radius:16px}
+.offer{margin:18px 0;padding:16px;background:#fcfaf6;border-radius:16px}
 .offer>strong{font-size:20px;display:block}
 .offer p,.bill{font-size:13px}
 .bill{margin-bottom:16px}
 .hub .list-price{font-size:16px}
 .hub .pricing .line{font-size:13px}
 @media(max-width:720px){#sections a:last-child:nth-child(odd){grid-column:1/-1}}
-.archive-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#f6f7fa;padding:14px}
+.archive-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#fcfaf6;padding:14px}
 .hub .grid-hub+details{margin-top:24px}
 .hub .comforts{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;border:1px solid #dfe4ec;border-radius:14px;padding:14px;min-width:0;margin:6px 0}
 .hub .comforts label{display:flex;align-items:center;gap:8px;cursor:pointer}
-.hub .comforts input{width:18px;height:18px;min-height:0;margin:0;padding:0;accent-color:#cb1646}
+.hub .comforts input{width:18px;height:18px;min-height:0;margin:0;padding:0;accent-color:#b13f22}
 .hub form[data-action=edit] h3{margin:12px 0 0}
 .thumbs>div{min-width:0;display:grid;gap:8px;align-content:start}
 .queue+.queue{margin-top:32px}
@@ -130,13 +130,13 @@ button{border:none;background:none;padding:0}
 }
 .days .night-price{font-size:clamp(9px,1vw,11px);font-weight:500;line-height:1.2;color:inherit;max-width:100%;overflow-wrap:anywhere}
 .hub .days [data-day],.hub .days span{min-height:46px;display:grid;align-content:center;gap:3px;grid-template-columns:100%;padding:0}
-.ics-preview{width:min(440px,93vw);max-height:80dvh;padding:22px;border:none;border-radius:20px;color:#141822}
+.ics-preview{width:min(440px,93vw);max-height:80dvh;padding:22px;border:none;border-radius:20px;color:#241f1b}
 .ics-preview::backdrop{background:#12182988}
 .ics-preview h2{margin-top:0;font-size:22px}
 .ics-preview h3{margin:18px 0 6px;font-size:16px}
 .ics-preview label{display:block;margin:16px 0}
 .ics-preview footer{position:sticky;bottom:0;display:flex;gap:8px;background:white;padding:14px 0 0}
-.ics-preview button{border-radius:14px;background:#eef1f6;padding:12px}
+.ics-preview button{border-radius:14px;background:#f3efe9;padding:12px}
 .ics-preview button[value=apply]{background:#ce1544;color:white;font-weight:650}
 .detail-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:22px;align-items:start;margin-top:18px}
 .detail-grid .panel+.panel{margin-top:0}
@@ -195,7 +195,7 @@ button{border:none;background:none;padding:0}
 .inventory-calendar details{margin:14px 0}
 .unit-config p{font-size:14px}
 .hub .trip [name=checkedCalendar]{width:20px;min-height:20px}
-.trip .move-box{background:#f5f6f9;padding:14px;border-radius:16px;margin:14px 0}
+.trip .move-box{background:#f8f5ef;padding:14px;border-radius:16px;margin:14px 0}
 .move-box summary{font-weight:700}
 .move-box h3,.move-box p{margin:4px 0 12px}
 .move-box form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:12px 0 0}
@@ -211,7 +211,7 @@ button{border:none;background:none;padding:0}
 .stay-report summary,.translation summary,.trip-extra summary{font-weight:650}
 .stay-report [data-report-output] button{display:block;margin-top:12px}
 .translation{padding:10px 0;color:#364365}
-.trip-extra details{padding:10px 0;border-top:1px solid #e6e9ef}
+.trip-extra details{padding:10px 0;border-top:1px solid #e3ddd5}
 @media print{.trip-extra,.stay-report,.translation{display:none!important}}
 
 .hub .license,.offer-check .license{display:grid;gap:8px;margin:14px 0;padding:16px;border:1px solid #e6e3df;background:#faf9f7;color:#232220;border-radius:16px;overflow-wrap:anywhere;line-height:1.45}
@@ -227,7 +227,7 @@ button{border:none;background:none;padding:0}
 .stay-report [data-report-output] div{padding:.2rem 0}
 .stay-report [data-report-output] strong{white-space:nowrap}
 
-.trip-budget{background:#f6f7fa;border-radius:16px;padding:16px;margin-block:16px}
+.trip-budget{background:#fcfaf6;border-radius:16px;padding:16px;margin-block:16px}
 .trip-budget h3{margin:0 0 12px;font-size:17px}
 .trip-budget dl{margin:0 0 10px}
 .trip-budget dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-top:1px solid #dfe3eb}

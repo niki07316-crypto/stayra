@@ -7,30 +7,31 @@
 <title>Простория — поиск жилья посуточно</title>
 <meta name="description" content="Выберите город, даты и количество гостей для поиска жилья посуточно в России.">
 <link rel="stylesheet" href="vendor/fonts/style.css">
-<link rel="stylesheet" href="css/home.css">
-<link rel="stylesheet" href="css/storefront.css?v=124">
+<link rel="stylesheet" href="css/home.css?v=h01">
+<link rel="stylesheet" href="css/storefront.css?v=h01">
 <script defer src="js/data.js?v=40"></script>
-<script defer src="js/storefront.js?v=184"></script>
+<script defer src="js/storefront.js?v=h01"></script>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="css/results.css?v=7">
+<link rel="stylesheet" href="css/results.css?v=h01">
 
 <script defer src="js/results.js?v=134"></script>
-<link rel="stylesheet" href="css/saved.css">
+<link rel="stylesheet" href="css/saved.css?v=h01">
 <script src="js/saved.js?v=10401"></script>
-<link rel="stylesheet" href="css/journey.css?v=84">
+<link rel="stylesheet" href="css/journey.css?v=h01">
 <link rel="manifest" href="/app.webmanifest">
 <link rel="apple-touch-icon" href="/img/app-192.png">
 <meta name="theme-color" content="#101114">
-<link rel="stylesheet" href="css/install.css">
+<link rel="stylesheet" href="css/install.css?v=h01">
 <script defer src="js/install.js"></script>
-<link rel="stylesheet" href="css/access.css?v=124">
+<link rel="stylesheet" href="css/access.css?v=h01">
 <script src="js/path-stats.js?v=114"></script>
+<link rel="stylesheet" href="css/screens.css?v=h01">
 </head>
 <body class="results">
 <a class="skip-results" href="#heading">К результатам поиска</a>
 <header class="mast"><div class="frame">
       <a class="wordmark" href="/"><svg aria-hidden="true" class="prostoria-mark" width="36" height="36" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#ff395e"><path d="M6 57V19Q6 6 19 6H58V57H45V18H25L37 24V53L19 61V18Q18 19 18 23V57Z"/></svg>простория</a>
-</div></header><script src="vendor/lucide.js"></script><script src="js/journey.js?v=10401"></script>
+</div></header><script src="vendor/lucide.js"></script><script src="js/journey.js?v=h01"></script>
 <main>
 <section class="travel"><div class="frame">
 
@@ -39,12 +40,12 @@
 <div><label for="start">Заезд</label><input id="start" type="date" name="start"></div>
 <div><label for="finish">Выезд</label><input id="finish" type="date" name="finish"></div>
 <div class="party"><label for="people">Всего гостей</label><input id="people" type="number" min="1" max="50" name="people" value="2" required></div>
-<button class="go">Найти</button>
+<button class="go"><i data-lucide="search"></i> Найти жильё</button>
 </form>
 </div></section>
 <section class="frame content">
-<h1 id="destination">Жильё по всей России</h1><div class="saved-nav"><a href="/search?favs=1&amp;people=1">♡ Избранное</a><a href="/search?recent=1&amp;people=1">Недавно смотрели</a><span id="saved-note"></span></div>
-<div class="city-space"><nav id="towns" aria-label="Выберите город"></nav></div>
+<div class="result-title"><h1 id="destination">Жильё по всей России</h1><div class="saved-nav"><a href="/search?favs=1&amp;people=1">♡ Избранное</a><a href="/search?recent=1&amp;people=1">Недавно смотрели</a><span id="saved-note"></span></div>
+</div><div class="city-space"><nav id="towns" aria-label="Выберите город"></nav></div>
 <div class="toolbar"><button id="clear-area" hidden>Снять ограничение</button><button id="filter-toggle" aria-controls="filters">Фильтры</button><button id="map-toggle" aria-controls="geo">Скрыть карту</button></div>
 <div class="layout"><aside id="filters" aria-label="Фильтры жилья"><h2>Фильтры</h2><div class="refine">
 <label>Тип жилья<select name="kind" form="search-form"><option value="">Любой</option></select></label>
@@ -64,12 +65,12 @@
 <div><label>Сначала <select id="order"><option value="price">Дешевле</option><option value="rating">Выше оценка</option><option value="distance" disabled>Ближе к ориентиру</option></select></label>
 <button id="flex" hidden>Сравнить даты</button></div><small id="order-note"></small>
 <div id="flex-list" aria-live="polite"></div></section>
-<details id="compare" hidden><summary></summary><div></div></details><details id="place-index" hidden><summary>Список по районам</summary><ul></ul></details><div id="cards" role="region" aria-labelledby="heading"></div>
+<details id="compare" hidden><summary></summary><div></div></details><div id="cards" role="region" aria-labelledby="heading"></div>
 <section id="examples" hidden aria-label="Жильё с подтверждением хозяина">
 <div id="samples"></div>
 </section>
 <dialog id="sample" aria-labelledby="sample-name"><form method="dialog"><button autofocus>Закрыть ×</button></form><div data-nosnippet id="sample-body"></div></dialog>
-<button id="more" hidden>Показать ещё</button>
+<details id="place-index" hidden><summary>Список по районам</summary><ul></ul></details><button id="more" hidden>Показать ещё</button>
 <noscript>Для проверки доступности включите JavaScript.</noscript>
 </div><aside id="geo" aria-label="Карта жилья"><div class="area-tools"><button id="find-area" disabled>Искать здесь</button><button id="landmark" disabled aria-pressed="false">Метро и ориентиры</button><button id="forget-point" hidden>Убрать ориентир</button></div>
 <div id="point-tools" hidden><label>Ориентир <select id="point-type"><option>Метро</option><option>Вокзал</option><option>Университет</option><option>Достопримечательность</option><option>Остановка</option><option>Моё место</option></select></label>

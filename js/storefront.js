@@ -234,6 +234,7 @@ function counted(n,one,few,many){
  for(const field of controls)field.addEventListener('input',()=>invalid?feedback():validate());
  form.addEventListener('submit',event=>{
    if(feedback()){remember();return}
+   if(invalid?.closest('.more-filters'))invalid.closest('.more-filters').open=true;
    event.preventDefault();
    const panel=invalid.closest('#filters');
    if(panel?.hidden)el('filter-toggle').click();
@@ -539,6 +540,7 @@ function counted(n,one,few,many){
      next=result.next;
      if(el('options')){
       el('options').hidden=false;
+      el('order').closest('label').hidden=Number(result.count)<=1&&!next;
       el('order-note').textContent=next?'Сортировка среди загруженных вариантов':'';
       if(!append)flexible(payload,homes[0],key)
      }
@@ -584,4 +586,51 @@ function counted(n,one,few,many){
  more.onclick=()=>load(true);
  el('retry').onclick=()=>load();
  load();
+})();
+
+(()=>{
+ window.lucide?.createIcons();
+ const dialog=document.querySelector('#story');
+ if(!dialog)return;
+ const slides=[['Карелия','lake.webp'],['Побережье','coast.webp'],['Горы','peak.jpg']];
+ const control=document.querySelector('.scene-nav');
+ if(control){
+  let n=0;
+  control.hidden=false;
+  control.querySelectorAll('button').forEach((btn,j)=>btn.onclick=()=>{
+   n=(n+(j?1:-1)+slides.length)%slides.length;
+   const [label,file]=slides[n];
+   control.closest('.travel').style.setProperty('--landscape','url("/img/'+file+'")');
+   control.querySelector('span').textContent=label
+  })
+ }
+ const guides={
+  kzn:['Казань','От Кремля к Казанке','Начните утро у мечети Кул-Шариф. Прогуляйтесь по Кремлёвской набережной, а на закате посмотрите на Кремль с другого берега Казанки.'],
+  sp:['Санкт-Петербург','Петербург у воды','От Исаакиевской площади выйдите к Неве. Пройдите вдоль набережной к Эрмитажу и сверните к Мойке, чтобы увидеть город с маленьких мостов.'],
+  coast:['Сочи','К морю на выходные','Начните с прогулки у Морского вокзала. После обеда смените набережную на тенистые дорожки Дендрария.'],
+  peak:['Красная Поляна','Утро в горах','Выберите жильё в Красной Поляне и оставьте время на прогулку по посёлку. Перед поездкой проверьте погоду и расписание подъёмников.']
+ };
+ const form=document.querySelector('#search-form'),city=form.elements.city,more=document.querySelector('.more-filters');
+ document.querySelectorAll('[data-story]').forEach(btn=>btn.onclick=()=>{
+  const [place,title,copy]=guides[btn.dataset.story];
+  dialog.querySelector('img').src=btn.querySelector('img').src;
+  dialog.querySelector('h2').textContent=title;
+  dialog.querySelector('p').textContent=copy;
+  const available=[...document.querySelectorAll('#towns a')].some(a=>a.textContent===place);
+  const cta=dialog.querySelector('.choose');
+  cta.textContent=available?'Найти жильё · '+place:'Проверить предложения · '+place;
+  cta.onclick=()=>{
+   dialog.close();city.value=place;city.dispatchEvent(new Event('input',{bubbles:true}));form.requestSubmit()
+  };
+  dialog.showModal()
+ });
+ if(more){
+  const fields=[...more.querySelectorAll('input,select')];
+  const sync=()=>{const n=fields.filter(f=>f.type==='checkbox'?f.checked:f.value).length;
+   more.querySelector('summary').textContent='Фильтры'+(n?' · '+n:'')};
+  more.addEventListener('input',sync);sync();
+  form.addEventListener('submit',()=>{if(more.querySelector('[aria-invalid=true]'))more.open=true},true);
+  fields.forEach(f=>f.addEventListener('invalid',()=>more.open=true));
+  new MutationObserver(()=>{if(more.querySelector('[aria-invalid=true]'))more.open=true;sync()}).observe(more.querySelector('.refine'),{attributes:true,childList:true,subtree:true})
+ }
 })();

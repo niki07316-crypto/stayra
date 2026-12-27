@@ -93,6 +93,17 @@ function tabs(w){
  const host=w.mode==='host'||w.mine?.length||w.stays?.some(r=>+r.owner);
  if(w.mode)journeyMode(!!host);
  $('.section-rail').hidden=page==='catalog';
+ document.querySelector('.host-tabs')?.remove();
+ if(host&&['today','incoming','manage'].includes(page)){
+  const quick=document.createElement('nav');
+  quick.className='host-tabs';quick.setAttribute('aria-label','Разделы хозяина');
+  for(const [key,label] of [['today','Сегодня'],['incoming','Заявки'],['manage','Объекты']]){
+   const link=document.createElement('a');link.href='#'+key;link.textContent=label;
+   if(key===page)link.setAttribute('aria-current','page');
+   quick.append(link)
+  }
+  $('.section-rail').before(quick)
+ }
  if(page==='catalog'){$('#sections').innerHTML='';return}
  const counts={finance:w.finance?.filter(x=>['reported','return_due','check_cancel'].includes(x.phase)).length,incoming:w.stays?.filter(r=>+r.owner&&r.state==='pending').length,messages:w.threads?.reduce((s,t)=>s+Number(t.unread),0),notices:w.unread,review:(w.queue?.filter(h=>h.status==='pending').length||0)+(w.reviewTasks?.length||0)};
  const nav=$('#sections');
@@ -773,9 +784,11 @@ for(const type of ['click','keydown'])document.addEventListener(type,ev=>{
  if(ev.target.matches?.('.gallery img')&&(type==='click'||['Enter',' '].includes(ev.key))){ev.preventDefault();enlarge(ev.target)}
 });
 
-function gallery(h){
+function gallery(h,detail=false){
  if(!h.photos?.length)return '';
- return `<div class="gallery" data-ids="${h.photos.map(Number).join(',')}"><img width="900" height="600" style="height:auto" decoding="async" tabindex="0" role="button" aria-label="Открыть фотографии" alt="${e(h.title)}" data-photo="${+h.photos[0]}">${h.photos.length>1?'<div class="line"><button type="button" data-step="-1" aria-label="Предыдущее фото">‹</button><span>1 / '+h.photos.length+'</span><button type="button" data-step="1" aria-label="Следующее фото">›</button></div>':''}</div>`
+ const previews=detail&&h.photos.length>=3&&!navigator.connection?.saveData&&!/2g/.test(navigator.connection?.effectiveType||'')&&matchMedia('(min-width:1050px)').matches
+ ?'<div class="peek">'+h.photos.slice(1,3).map((id,j)=>'<img role="button" tabindex="0" alt="Фото '+(j+2)+'" aria-label="Увеличить фото '+(j+2)+'" data-photo="'+Number(id)+'">').join('')+'</div>':'';
+ return `<div class="gallery" data-ids="${h.photos.map(Number).join(',')}"><img width="900" height="600" style="height:auto" decoding="async" tabindex="0" role="button" aria-label="Открыть фотографии" alt="${e(h.title)}" data-photo="${+h.photos[0]}">${previews}${h.photos.length>1?'<div class="line"><button type="button" data-step="-1" aria-label="Предыдущее фото">‹</button><span>1 / '+h.photos.length+'</span><button type="button" data-step="1" aria-label="Следующее фото">›</button></div>':''}</div>`
 }
 const photoLoader=new IntersectionObserver(entries=>{
  for(const x of entries)if(x.isIntersecting){photoLoader.unobserve(x.target);loadImage(x.target)}
@@ -790,7 +803,7 @@ async function loadImage(img,manual=false){
  img.dataset.caption??=img.alt;img.alt=img.dataset.caption;
  img.removeAttribute('src');
  try{
-  const result=await call('photo',{photo,...(img.closest('.thumbs,.similar-grid')?{width:devicePixelRatio>1?'640':'320'}:{})});
+  const result=await call('photo',{photo,...(img.closest('.thumbs,.similar-grid,.peek')?{width:devicePixelRatio>1?'640':'320'}:{})});
   if(img.dataset.photo===photo){
    img.onload=()=>{img.classList.toggle('uncropped',img.naturalWidth/img.naturalHeight<1||img.naturalWidth/img.naturalHeight>2);
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches)img.animate([{opacity:.55},{opacity:1}],{duration:160})};
@@ -809,8 +822,8 @@ function uploads(h){
  <div class="thumbs">${photos.map((id,i)=>'<div><img alt="Фото '+(i+1)+'" data-photo="'+Number(id)+'">'+(i?form('cover',h,hidden('photo',id),'На обложку'):'<strong>Обложка</strong>')+(i>1?form('reorder',h,hidden('photo',id)+hidden('position',i),'Раньше'):'')+(i<photos.length-1?form('reorder',h,hidden('photo',id)+hidden('position',i+2),'Позже'):'')+form('erase',h,hidden('photo',id),'Удалить №'+(i+1))+'</div>').join('')}</div>
  ${photos.length<12?form('upload',h,'<label>JPEG, PNG или WebP до 15 МБ<input type="file" name="file" accept="image/jpeg,image/png,image/webp" required></label>','Добавить фото',true):''}</details>`
 }
-function info(h){
- return `${gallery(h)}<small>${e(h.city)} · ${e(h.kind||'Жильё')} · мест — ${Number(h.capacity)||'—'}</small><h2>${e(h.title)}</h2>${evidence(h)}${publicDetails(h.details)}<p class="copy">${e(h.description||'')}</p><strong class="list-price">${money(h.price)} за ночь по базовой цене</strong>`
+function info(h,detail=false){
+ return `${gallery(h,detail)}<small>${e(h.city)} · ${e(h.kind||'Жильё')} · мест — ${Number(h.capacity)||'—'}</small><h2>${detail?'О жилье':e(h.title)}</h2>${evidence(h)}<p class="copy">${e(h.description||'')}</p>${publicDetails(h.details)}<strong class="list-price">${money(h.price)} за ночь по базовой цене</strong>`
 }
 const normalizeCity=value=>value.trim().toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ');
 function results({city='',capacity=1,start,finish,home}={}){
@@ -979,6 +992,15 @@ function tripTools(h,q,invalid){
   button.textContent=money(quotes.get(+h.id).total)+' за весь срок · К расчёту';
   button.onclick=()=>$('#summary').scrollIntoView({block:'center'});
   box.querySelector('.detail-grid').append(button)
+ }else if(!q.get('start')&&!q.get('finish')){
+  const jump=document.createElement('button');
+  jump.type='button';jump.className='trip-total select-dates';
+  jump.textContent=money(h.price)+' за ночь · Выбрать даты';
+  jump.onclick=()=>{
+   const date=box.querySelector('[data-action=reprice] [name=start]');
+   date.focus({preventScroll:true});date.scrollIntoView({block:'center'})
+  };
+  box.querySelector('.detail-grid').append(jump)
  }
 }
 function connectHost(state){
@@ -1015,12 +1037,25 @@ function listing(h,q){
  field('Всего гостей','people',guests,'number','required min="1" max="'+Number(h.capacity)+'"');
  const next=invalid?nextDates(h,a,b,n,guests):offer(h,a,b,guests,n);
  box.innerHTML='<a class="textlink" href="/search?'+e(back.toString())+'">← Вернуться к поиску</a>'+
- '<div class="detail-grid"><article class="panel" id="results">'+info(h)+neighborhood(h)+comments(h)+
- housingReport(h)+'<details><summary>Посмотреть календарь</summary>'+monthWidget(h)+'</details>'+
+ '<nav class="room-nav" aria-label="В карточке">'+
+ [['.gallery','Фотографии'],['#results h2','Описание'],['.neighborhood','Район'],['.calendar-link','Календарь'],['#ask-host','Написать хозяину'],['[data-action=reprice]','Даты и цена']].filter((_,j)=>j||h.photos?.length).map(([target,title])=>'<button type="button" data-jump="'+target+'">'+title+'</button>').join('')+'</nav>'+
+ '<div class="detail-grid"><article class="panel" id="results">'+info(h,true)+neighborhood(h)+comments(h)+
+ housingReport(h)+'<details class="calendar-link"><summary>Посмотреть календарь</summary>'+monthWidget(h)+'</details>'+
  '<button type="button" id="share-trip">Скопировать ссылку</button><span id="share-info" role="status"></span><details id="ask-host" data-id="'+Number(h.id)+'"><summary>Написать хозяину</summary><a class="textlink">Войти и задать вопрос</a>'+form('send',h,area('Сообщение','text',1000),'Отправить',true)+'</details></article>'+
  '<aside class="panel"><h2>Ваша поездка</h2><p>Заезд, выезд и срок отмены — по времени объекта'+(zones[h.details?.zone]?' · '+e(zones[h.details.zone]):'')+'</p>'+form('reprice',h,controls,'Проверить даты')+
  '<div id="summary">'+next+'</div></aside></div>';
  $('#ask-host form').hidden=true;tripTools(h,q,invalid);
+ const room=box.querySelector('.detail-grid');
+ box.querySelector('.room-nav').onclick=ev=>{
+  const btn=ev.target.closest('button[data-jump]');
+  if(!btn)return;
+  const target=room.querySelector(btn.dataset.jump);
+  if(!target)return;
+  if(target.matches('details'))target.open=true;
+  const focus=target.matches('details')?target.querySelector('summary'):target;
+  if(!focus.hasAttribute('tabindex')&&!focus.matches('summary'))focus.tabIndex=-1;
+  focus.focus({preventScroll:true});target.scrollIntoView({block:'start'})
+ };
  const hero=box.querySelector('#results .gallery img[data-photo]');
  if(hero){photoLoader.unobserve(hero);hero.fetchPriority='high';loadImage(hero)}
  Saved.recent(h.id);box.querySelector('#results').prepend(Saved.button(h.id));
@@ -1800,7 +1835,12 @@ box.onclick=async ev=>{
   if(b.dataset.step){
    const gallery=b.closest('.gallery'),img=gallery.querySelector('img'),ids=gallery.dataset.ids.split(',');
    const i=(ids.indexOf(img.dataset.photo)+Number(b.dataset.step)+ids.length)%ids.length;
-   img.dataset.photo=ids[i];gallery.querySelector('span').textContent=(i+1)+' / '+ids.length;return loadImage(img)
+   gallery.querySelectorAll('.peek img').forEach((preview,j)=>{
+    preview.dataset.photo=ids[(i+j+1)%ids.length];
+    const label='Фото '+((i+j+1)%ids.length+1);
+    preview.dataset.caption=label;preview.setAttribute('aria-label','Увеличить '+label);loadImage(preview)
+   });
+   img.dataset.photo=ids[i];img.setAttribute('aria-label','Открыть фотографии · '+(i+1)+' из '+ids.length);gallery.querySelector('span').textContent=(i+1)+' / '+ids.length;return loadImage(img)
   }
   if(b.dataset.move){
    const el=b.closest('.month');drawMonth(el,+b.dataset.move);

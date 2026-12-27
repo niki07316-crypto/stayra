@@ -1,4 +1,8 @@
 {
+ "horizon": {
+  "files": ["lake.webp", "suite.webp", "paper.webp", "kzn.webp", "coast.webp", "sp.webp"],
+  "source": "Простория · Горизонт · авторские иллюстрации для навигации, созданы с OpenAI ImageGen. Не фотографии объектов."
+ },
  "moscow": {
   "file": "Moscow. Saint Basil's Cathedral P4162276 2750.jpg",
   "license": "CC BY-SA 4.0",

@@ -9,46 +9,53 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Простория — квартиры и дома посуточно">
 <meta property="og:description" content="Сравните цены на весь срок и посмотрите жильё на карте без регистрации.">
-<meta property="og:image" content="https://stayra.ru/img/peak.jpg">
+<meta property="og:image" content="https://stayra.ru/img/lake.webp">
 <meta name="description" content="Выберите город, даты и количество гостей для поиска жилья посуточно в России.">
 <link rel="stylesheet" href="vendor/fonts/style.css">
-<link rel="stylesheet" href="css/home.css">
-<link rel="stylesheet" href="css/storefront.css?v=14">
+<link rel="stylesheet" href="css/home.css?v=h01">
+<link rel="stylesheet" href="css/storefront.css?v=h01">
 <script defer src="js/data.js?v=40"></script>
-<script defer src="js/storefront.js?v=184"></script>
-<link rel="stylesheet" href="css/saved.css">
+<script defer src="js/storefront.js?v=h01"></script>
+<link rel="stylesheet" href="css/saved.css?v=h01">
 <script src="js/saved.js?v=10401"></script>
-<link rel="stylesheet" href="css/journey.css?v=84">
+<link rel="stylesheet" href="css/journey.css?v=h01">
 <link rel="manifest" href="/app.webmanifest">
 <link rel="apple-touch-icon" href="/img/app-192.png">
 <meta name="theme-color" content="#101114">
-<link rel="stylesheet" href="css/install.css">
+<link rel="stylesheet" href="css/install.css?v=h01">
 <script defer src="js/install.js"></script>
-</head>
-<body>
+<link rel="stylesheet" href="css/screens.css?v=h01">
+<link rel="preload" as="image" href="img/lake.webp" fetchpriority="high"></head>
+<body class="landing">
 <a class="skip-results" href="#heading">К результатам поиска</a>
 <header class="mast"><div class="frame">
       <a class="wordmark" href="/"><svg aria-hidden="true" class="prostoria-mark" width="36" height="36" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#ff395e"><path d="M6 57V19Q6 6 19 6H58V57H45V18H25L37 24V53L19 61V18Q18 19 18 23V57Z"/></svg>простория</a>
-</div></header><script src="vendor/lucide.js"></script><script src="js/journey.js?v=10401"></script>
+</div></header><script src="vendor/lucide.js"></script><script src="js/journey.js?v=h01"></script>
 <main>
 <section class="travel"><div class="frame">
-<h1>Жильё посуточно в России</h1>
+<div class="vista">
+<div class="eyeline">Квартиры и дома посуточно по России</div>
+<h1>Пора сменить<br><i>вид из окна</i></h1>
+<div class="scene-nav" hidden><span aria-live="polite">Карелия</span><button aria-label="Предыдущий пейзаж"><i data-lucide="arrow-left"></i></button><button aria-label="Следующий пейзаж"><i data-lucide="arrow-right"></i></button></div>
+</div>
 <form id="search-form" method="get" action="/search">
 <div class="place"><label for="city">Город или жильё</label><input id="city" name="city" placeholder="Город или название" list="cities" maxlength="100"><datalist id="cities"></datalist></div>
 <div><label for="start">Заезд</label><input id="start" type="date" name="start"></div>
 <div><label for="finish">Выезд</label><input id="finish" type="date" name="finish"></div>
 <div class="party"><label for="people">Всего гостей</label><input id="people" type="number" min="1" max="50" name="people" value="2" required></div>
-<button class="go">Найти</button>
+<button class="go"><i data-lucide="search"></i> Найти жильё</button>
 </form>
-<div class="refine">
+
+</div></section>
+<section class="frame content"><section class="atlas" aria-labelledby="destinations"><div><h2 id="destinations">Куда поехать</h2><a href="/cities">Все города <i data-lucide="arrow-right"></i></a></div>
+<div class="places"><button type="button" aria-haspopup="dialog" data-story="kzn"><img loading="lazy" src="img/kzn.webp" alt=""><span>Казань</span><i data-lucide="arrow-up-right"></i></button><button type="button" aria-haspopup="dialog" data-story="sp"><img loading="lazy" src="img/sp.webp" alt=""><span>Петербург</span><i data-lucide="arrow-up-right"></i></button><button type="button" aria-haspopup="dialog" data-story="coast"><img loading="lazy" src="img/coast.webp" alt=""><span>Сочи</span><i data-lucide="arrow-up-right"></i></button><button type="button" aria-haspopup="dialog" data-story="peak"><img loading="lazy" src="img/peak.jpg" alt=""><span>В горы</span><i data-lucide="arrow-up-right"></i></button></div></section>
+<dialog id="story" aria-labelledby="story-name"><form method="dialog"><button aria-label="Закрыть" autofocus>×</button></form><img alt=""><section><small>Идея для поездки</small><h2 id="story-name"></h2><p></p><button class="choose">Проверить жильё</button></section></dialog>
+<div class="saved-nav"><details class="more-filters"><summary>Фильтры</summary><div class="refine">
 <label>Тип жилья<select name="kind" form="search-form"><option value="">Любой</option></select></label>
 <fieldset><legend id="budget">Бюджет за ночь, ₽</legend>
 <input name="low" form="search-form" type="number" min="0" max="999999999" aria-label="Минимальная цена" placeholder="От">
 <input name="high" form="search-form" type="number" min="0" max="999999999" aria-label="Максимальная цена" placeholder="До"></fieldset>
-<label class="pet-filter"><input type="checkbox" name="pets" value="yes" form="search-form"> С питомцами</label></div>
-</div></section>
-<section class="frame content">
-<div class="saved-nav"><a href="/search?favs=1&amp;people=1">♡ Избранное</a><a href="/search?recent=1&amp;people=1">Недавно смотрели</a><span id="saved-note"></span></div>
+<label class="pet-filter"><input type="checkbox" name="pets" value="yes" form="search-form"> С питомцами</label></div></details><a href="/search?favs=1&amp;people=1">♡ Избранное</a><a href="/search?recent=1&amp;people=1">Недавно смотрели</a><span id="saved-note"></span></div>
 <nav id="towns" aria-label="Выберите город"></nav>
 <h2 id="heading" tabindex="-1"  role="status">Проверяем предложения…</h2>
 <p id="message"></p>

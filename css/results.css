@@ -1,4 +1,4 @@
-.results{--ink:#103e40;--accent:#bc401e;background:#f8f3e9;color:#103438}
+.results{--ink:#103e40;--accent:#b13f22;background:#f8f3e9;color:#103438}
 .results .content{width:min(1480px,96%)}
 .results .travel{background:#11131a}
 .results .travel{padding:10px 0 24px;border-radius:0 0 28px 28px}
@@ -27,7 +27,7 @@
 #map{height:clamp(360px,70dvh,810px);isolation:isolate;background:#e5e8dd}
 #map-status{padding:12px;font-size:13px}
 .price-pin{display:grid;place-items:center}
-.price-pin span{background:white;border-radius:20px;box-shadow:0 3px 12px #163a3840;padding:7px 12px;font:700 14px Inter,Arial;white-space:nowrap}
+.price-pin span{background:white;border-radius:20px;box-shadow:0 3px 12px #163a3840;padding:7px 12px;font:700 14px Manrope,Arial;white-space:nowrap}
 .price-pin.chosen span,.price-pin:hover span{background:#093d40;color:white}
 .results #cards,.results #samples{display:grid;grid-template-columns:1fr;gap:16px}
 .results #cards:empty{display:none}
@@ -64,7 +64,7 @@
 #geo #map{height:clamp(300px,calc(100dvh - 260px),690px)}
 @media(max-width:950px){#geo #map{height:43dvh}}
 .toolbar{flex-wrap:wrap}
-.toolbar #clear-area{background:#fffdf8;color:#103e40;border:1px solid #d5dce7}
+.toolbar #clear-area{background:#fffdf8;color:#103e40;border:1px solid #ddd7ce}
 .toolbar #clear-area[hidden]{display:none}
 #destination{overflow-wrap:anywhere}
 #point-tools,#point-info{padding:4px 14px 12px;font-size:13px;line-height:1.45}
@@ -75,7 +75,7 @@
 .straight-line{display:block;color:#9e1748;font-size:13px;font-weight:650;margin-top:6px}
 #geo:has(#point-tools:not([hidden])),#geo:has(#point-info:not([hidden])){max-height:calc(100dvh - 94px);overflow:auto}
 @media(max-width:950px){#geo:has(#point-tools:not([hidden])),#geo:has(#point-info:not([hidden])){max-height:none}}
-#options{background:#f5f6f9;border-radius:16px;padding:14px 16px;margin:12px 0 16px;font-size:14px;line-height:1.5}
+#options{background:#f8f5ef;border-radius:16px;padding:14px 16px;margin:12px 0 16px;font-size:14px;line-height:1.5}
 #options>p{margin:0 0 10px}
 #options>div:first-of-type{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 #options :is(select,button),#near{border:1px solid #d6dae0;background:white;color:#171c29;border-radius:12px;padding:8px;min-height:44px;font:inherit;max-width:100%}
@@ -84,11 +84,11 @@
 #flex-list div{margin-top:8px}
 #options button,#near{cursor:pointer;font-weight:650}
 #options :focus-visible,#near:focus-visible{outline:3px solid #2465ba;outline-offset:2px}
-#compare{background:#f4f6fa;padding:14px;border-radius:16px;margin:12px 0}
+#compare{background:#f6f2ec;padding:14px;border-radius:16px;margin:12px 0}
 #compare summary{cursor:pointer;font-weight:700}
 #compare>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin-top:12px}
 #compare section{background:white;border-radius:14px;padding:12px;font-size:14px;overflow-wrap:anywhere}
 #compare a{color:#a51139;font-weight:700}
-#compare button,.results #cards .compare-home{background:#eef1f6;color:#242830;min-height:44px;border-radius:12px;border:0;padding:8px 12px;font:inherit;cursor:pointer}
+#compare button,.results #cards .compare-home{background:#f3efe9;color:#242830;min-height:44px;border-radius:12px;border:0;padding:8px 12px;font:inherit;cursor:pointer}
 .results #cards .compare-home[aria-pressed=true]{color:white;background:#103d39}
 @media(min-width:951px){.results #list #cards article img{grid-row:1/8}}

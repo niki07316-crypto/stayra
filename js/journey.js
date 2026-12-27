@@ -58,7 +58,7 @@
  }
  window.journeyMode=mode;
  addEventListener('hashchange',mark);
- header.append(nav);window.lucide?.createIcons();mark();
+ header.insertBefore(nav,hostLink);window.lucide?.createIcons();mark();
  if(header.closest('.mast')){
   Saved.ready.then(async()=>{
    try{

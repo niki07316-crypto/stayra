@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-body{margin:0;color:#141822;font:15px/1.5 Inter,system-ui,sans-serif}
+body{margin:0;color:#241f1b;font:15px/1.5 Manrope,system-ui,sans-serif}
 a{color:inherit;text-decoration:none}
 button,input,select{font:inherit;color:inherit}
 button,select,summary{cursor:pointer}
@@ -12,16 +12,16 @@ section{padding:clamp(20px,4vw,54px);min-width:0;overflow-wrap:anywhere;align-se
 form,label{display:grid;gap:14px}
 label{gap:6px;min-width:0;font-weight:600;font-size:14px}
 input,select,.primary{width:100%;min-width:0;padding:13px;border:1px solid #d5dae4;border-radius:13px;background:white;font-size:16px;font-weight:400}
-.primary{background:#d51144;color:white;font-weight:700;border:none;margin-top:6px}
-.primary:hover{background:#b70834}
-.switch{display:flex;padding:4px;background:#f1f3f6;border-radius:14px;margin-bottom:26px}
+.primary{background:#b13f22;color:white;font-weight:700;border:none;margin-top:6px}
+.primary:hover{background:#923119}
+.switch{display:flex;padding:4px;background:#f5f1eb;border-radius:14px;margin-bottom:26px}
 .switch button{flex:1;padding:10px 0;border-radius:11px;font-weight:600}
 [aria-pressed=true]{background:white;box-shadow:0 2px 6px #0001}
-p,small{color:#535e71;font-weight:400}
+p,small{color:#665f58;font-weight:400}
 small{font-size:13px}
-.link,main a,summary{color:#b60e3b;font-weight:600}
+.link,main a,summary{color:#ab391e;font-weight:600}
 .link{margin-top:16px}
-details,article{margin-top:20px;padding-top:16px;border-top:1px solid #e3e7ed}
+details,article{margin-top:20px;padding-top:16px;border-top:1px solid #e7e1d8}
 summary{margin-bottom:14px}
 code{display:block;user-select:all;overflow-wrap:anywhere;padding:16px;font-size:17px;background:#fff2df;border-radius:12px}
 #status{color:#086349;margin-bottom:0}
@@ -31,7 +31,7 @@ code{display:block;user-select:all;overflow-wrap:anywhere;padding:16px;font-size
 .options{display:flex;gap:6px 16px;flex-wrap:wrap;justify-content:space-between;font-size:14px}
 .options .link{min-height:36px;margin-top:8px}
 .reveal{justify-self:end;font-size:14px;color:#a71039;min-height:32px;font-weight:600;margin-top:-10px}
-.explore{display:block;margin-top:22px;border-top:1px solid #e3e7ed;padding-top:16px;font-size:14px;color:#314356}
+.explore{display:block;margin-top:22px;border-top:1px solid #e7e1d8;padding-top:16px;font-size:14px;color:#314356}
 #panel h1+p{margin:0 0 20px}
 #panel form{min-width:0;grid-template-columns:minmax(0,1fr)}
 #panel input[type=tel]{font-variant-numeric:tabular-nums}
