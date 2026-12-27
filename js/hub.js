@@ -693,12 +693,17 @@ function gallery(h){
 const photoLoader=new IntersectionObserver(entries=>{
  for(const x of entries)if(x.isIntersecting){photoLoader.unobserve(x.target);loadImage(x.target)}
 });
-async function loadImage(img){
+async function loadImage(img,manual=false){
+ if(!manual&&img.closest('.gallery')&&(navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType||''))){
+  if(img.parentElement.querySelector('[data-fetch-photo]'))return;
+  const btn=document.createElement('button');btn.type='button';btn.dataset.fetchPhoto='';btn.textContent='Показать фотографию';
+  btn.onclick=()=>{btn.remove();loadImage(img,true)};img.after(btn);return
+ }
  delete img.dataset.fallback;const photo=img.dataset.photo;
  img.dataset.caption??=img.alt;img.alt=img.dataset.caption;
  img.removeAttribute('src');
  try{
-  const result=await call('photo',{photo});
+  const result=await call('photo',{photo,...(img.closest('.thumbs,.similar-grid')?{width:devicePixelRatio>1?'640':'320'}:{})});
   if(img.dataset.photo===photo){
    img.onload=()=>{img.classList.toggle('uncropped',img.naturalWidth/img.naturalHeight<1||img.naturalWidth/img.naturalHeight>2);
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches)img.animate([{opacity:.55},{opacity:1}],{duration:160})};
@@ -1664,6 +1669,11 @@ box.onsubmit=async ev=>{
   if(op==='confirmCheckout'&&!confirm('Вы проживали в этом жилье и уже выехали?'))return;
   if(op==='feedback'&&!confirm('Отправить отзыв на проверку? После отправки изменить его нельзя.'))return;
   if(op==='reserve'){
+   if(f.pendingOffer){
+    const checked=await call('reservationResult',{offer:f.pendingOffer});
+    if(checked.stay){window.pathStats?.sent(checked.stay);location.hash='stays';return}
+    delete f.pendingOffer
+   }
    const terms=quotes.get(+home);
    if(!terms)return;
    tell('Проверяем свободные ночи и стоимость…');
@@ -1724,10 +1734,18 @@ box.onsubmit=async ev=>{
   let res;
   try{res=await call(op,data)}
   catch(err){
-   if(err.status||key!==epoch||!['reserve','decision','send'].includes(op))throw err;
+   if(op==='reserve'&&(!err.status||err.status>=500)){
+    f.pendingOffer=data.offer;
+    tell('Проверяем, сохранилась ли заявка…');
+    try{res=await call('reservationResult',{offer:data.offer})}
+    catch{throw Error('Статус заявки неизвестен. Откройте «Мои поездки» после подключения.')}
+    if(!res.stay)throw Error('Заявка пока не найдена. Повторно проверьте поездки перед отправкой.')
+   }else{
+   if(err.status||key!==epoch||!['decision','send'].includes(op))throw err;
    tell(op==='send'?'Проверяем отправку сообщения…':'Проверяем, сохранилась ли заявка…');
    try{res=await call(op,data)}
    catch(retry){if(retry.status)throw retry;if(op==='send')throw Error('Нет ответа. Повторите отправку без изменения текста.');throw Error('Ответ не получен. Проверьте раздел «Заявки» перед повторной отправкой.')}
+   }
   }
   if(key!==epoch)return;
   if(op==='report'){location.hash='help/'+Number(res.ticket);return}

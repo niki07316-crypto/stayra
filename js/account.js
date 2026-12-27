@@ -72,9 +72,20 @@
       <nav class="profile-sections" aria-label="Моя Простория">${journeySections(user.mode==='host',false,false,'profile')}</nav>
       <details><summary>Изменить пароль</summary>
       ${form('change','<label>Текущий пароль<input name="old" required type="password" autocomplete="current-password"></label>'+password+'<small>Обновится резервный код. На других устройствах потребуется войти заново.</small>','Изменить пароль')}</details>
-      <button data-view="logout" class="link">Выйти из аккаунта</button>`;
+      <details><summary>Данные и подписки</summary>
+      <p data-watch-summary role="status">Загружаем подписки…</p>
+      <p>Подписка даёт одно уведомление в кабинете, если даты освободятся. Бронь не создаётся.</p>
+      ${['stopWatches','forgetExtras'].map((op,i)=>form(op,'<label>Текущий пароль<input name="password" autocomplete="current-password" type="password" required></label><label><input type="checkbox" name="confirm" required value="yes"> '+(i?'Удалить псевдоним, избранное, папки, подписки и историю этой вкладки. Аккаунт, поездки, сообщения и записи об операциях сохранятся.':'Отключить все уведомления о свободных датах')+'</label>',i?'Удалить указанные данные':'Отозвать согласие')).join('')}
+      </details>
+      <button data-view="logout"  class="link">Выйти из аккаунта</button>`;
     window.lucide?.createIcons();
     panel.querySelector('#login').textContent=user.phoneVerified===false?user.login+' · номер не подтверждён':'@'+user.login;
+    const summary=panel.querySelector('[data-watch-summary]');
+    fetch('https://api.stayra.ru/',{method:'POST',credentials:'include',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'privacySummary'}),signal:AbortSignal.timeout(8000)})
+     .then(r=>r.json()).then(({count,latest})=>{
+      if(!Number.isInteger(count))throw Error();
+      summary.textContent='Активные подписки — '+count+(latest?' · '+({stop:'Отключены все',drop:'Отмена',allow:'Согласие'}[latest.choice])+' · '+latest.policy+' · '+new Date(latest.created*1000).toLocaleString('ru'):'')
+     }).catch(()=>summary.textContent='Не удалось проверить подписки');
     panel.querySelector('input').value=user.nickname;
     panel.querySelector('[name=mode]').value=user.mode;journeyMode(user.mode==='host');
 
@@ -99,6 +110,10 @@
         if(action==='me') throw Error();
         return notify(data.error||'Повторите попытку',true);
       }
+      if(action==='forgetExtras'){
+       Saved.clearHistory();
+       try{localStorage.removeItem('prostoria.favs');for(const k of ['prostoria.steps.1','prostoria.searchExits.v1'])sessionStorage.removeItem(k)}catch{}
+      }
       if(['logout','signin','signup','recover'].includes(action)){Saved.clearHistory();try{localStorage.setItem('prostoria.sessionChange',String(Date.now()));sessionStorage.removeItem('prostoria.awaiting')}catch{}}
       if(data.user&&['signin','signup','recover'].includes(action))await Saved.sync().catch(()=>{});
       if(data.code){
@@ -120,7 +135,7 @@
       }
       else auth(action==='me'&&location.hash==='#host'?'signup':'signin');
       window.scrollTo(0,0);
-      notify(({save:'Профиль сохранён',logout:'Вы вышли из аккаунта'})[action]);
+      notify(({forgetExtras:'Указанные данные удалены',stopWatches:'Подписки отключены',save:'Профиль сохранён',logout:'Вы вышли из аккаунта'})[action]);
     } catch {
       if(action==='me'){
         waiting=true;

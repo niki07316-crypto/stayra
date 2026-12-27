@@ -57,6 +57,7 @@
  }
  let geoRequest=0;
  $('near').onclick=()=>{
+  if(!window.L){status.textContent='Дождитесь загрузки карты';return}
   const id=++geoRequest;
   info.hidden=false;info.textContent='Определяем местоположение…';
   const fallback=()=>{if(id===geoRequest)info.textContent='Местоположение недоступно. Выберите точку на карте или введите город вручную.'};
@@ -86,10 +87,20 @@
  $('point-center').onclick=()=>{place(map.getCenter());choose.focus()};
  $('forget-point').onclick=()=>{place(null);choose.focus()};
  geo.addEventListener('keydown',e=>{if(e.key==='Escape'&&!tools.hidden){geoRequest++;selecting(false);choose.focus()}});
+ let loadingMap=false;
  function draw(){
   distances();sortCards();
   if(geo.hidden)return;
-  if(!window.L){status.textContent='Карта недоступна. Выберите жильё в списке.';return}
+  if(!window.L){
+   if(loadingMap||!document.querySelector('#cards article,#samples article'))return;
+   loadingMap=true;
+   status.textContent='Загружаем карту…';
+   const lib=document.createElement('script');
+   lib.src='/vendor/leaflet.js';
+   lib.onload=()=>{if(window.L)draw();else lib.onerror()};
+   lib.onerror=()=>{status.textContent='Карта недоступна. Выберите жильё в списке.'};
+   document.head.append(lib);return
+  }
   if(!map){
    map=L.map('map',{scrollWheelZoom:false,attributionControl:false}).setView([56,47],4);
    const link=document.createElement('a');

@@ -262,7 +262,7 @@
    el('heading').textContent=title;
    el('message').textContent=detail;
    el('retry').hidden=!retry;
-   el('cards').replaceChildren();
+   nearby.disconnect();el('cards').replaceChildren();
  }
  async function api(action,fields){
    const response=await fetch('https://api.stayra.ru/',{
@@ -366,6 +366,13 @@
    }
  }
  const price=n=>Number.isSafeInteger(+n)&&+n>0;
+ const light=navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType||'');
+ const pendingPhotos=new WeakMap();
+ const nearby=new IntersectionObserver(entries=>{
+   for(const {target,isIntersecting} of entries)if(isIntersecting){
+    nearby.unobserve(target);pendingPhotos.get(target)?.()
+   }
+ },{rootMargin:'180px'});
  function render(h,total,n,q){
    const card=document.createElement('article');
    function append(tag,text){
@@ -373,9 +380,13 @@
    }
    if(h.photos?.length){
      const img=append('img','');img.alt='';img.width=800;img.height=500;img.style.height='auto';img.classList.add('loading-photo');
-     api('photo',{photo:String(h.photos[0])}).then(r=>{
+     const request=()=>api('photo',{photo:String(h.photos[0]),width:devicePixelRatio>1?'640':'320'}).then(r=>{
        if(r.jpeg){img.onload=()=>{img.classList.toggle('uncropped',img.naturalWidth/img.naturalHeight<1||img.naturalWidth/img.naturalHeight>2);img.classList.remove('loading-photo')};img.src='data:image/jpeg;base64,'+r.jpeg}
-     }).catch(()=>{});
+     }).catch(()=>{img.alt='Фото недоступно';img.classList.remove('loading-photo')});
+     if(light){
+      const show=append('button','Показать фото');
+      show.type='button';show.onclick=()=>{show.remove();request()}
+     }else{pendingPhotos.set(img,request);nearby.observe(img)}
    }
    append('h3',h.title);
    comforts(append('p',[h.city,h.region,h.district].filter(Boolean).join(' · ')+' · '+h.kind+' · До '+h.capacity+' чел.'),h.amenities);
@@ -405,7 +416,7 @@
     compareHome(card,h,url)
    }
    card.dataset.location=[h.district,h.city].filter(Boolean).join(', ');
-   card.dataset.home=h.id;if(h.point)card.dataset.point=h.point.join(',');el('cards').append(card);card.append(Saved.button(h.id));Saved.folderMenu(card,h.id);
+   card.style.contentVisibility='auto';card.style.containIntrinsicSize='auto 400px';card.dataset.home=h.id;if(h.point)card.dataset.point=h.point.join(',');el('cards').append(card);card.append(Saved.button(h.id));Saved.folderMenu(card,h.id);
  }
  let bbox,controller;
  let generation=0,next=null,active;
