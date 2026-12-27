@@ -70,6 +70,12 @@
     panel.innerHTML=`<h1>Мой профиль</h1><p id="login"></p>
       ${form('save','<label>Псевдоним<input name="nickname" required maxlength="40"></label>'+mode,'Сохранить профиль')}
       <nav class="profile-sections" aria-label="Моя Простория">${journeySections(user.mode==='host',false,false,'profile')}</nav>
+      <details class="access-devices"><summary>Безопасность и устройства</summary>
+      <p>Показаны открытые сеансы. На одном устройстве их может быть несколько.</p>
+      <ul data-devices aria-live="polite"><li>Проверяем сеансы…</li></ul>
+      <button type="button" class="link" data-reload>Обновить список</button>
+      ${['rotateRecovery','logoutAll'].map((op,i)=>form(op,'<label>Текущий пароль<input name="password" type="password" autocomplete="current-password" required></label><small>'+(i?'Завершатся все сеансы, включая этот.':'Старый код перестанет действовать. Новый будет показан один раз.')+'</small>',i?'Выйти на всех устройствах':'Получить новый резервный код')).join('')}
+      </details>
       <details><summary>Изменить пароль</summary>
       ${form('change','<label>Текущий пароль<input name="old" required type="password" autocomplete="current-password"></label>'+password+'<small>Обновится резервный код. На других устройствах потребуется войти заново.</small>','Изменить пароль')}</details>
       <details><summary>Данные и подписки</summary>
@@ -80,6 +86,23 @@
       <button data-view="logout"  class="link">Выйти из аккаунта</button>`;
     window.lucide?.createIcons();
     panel.querySelector('#login').textContent=user.phoneVerified===false?user.login+' · номер не подтверждён':'@'+user.login;
+    const devices=panel.querySelector('[data-devices]'),reload=panel.querySelector('[data-reload]');
+    reload.onclick=async()=>{
+      reload.disabled=true;
+      try{
+        const r=await fetch('https://api.stayra.ru/',{method:'POST',credentials:'include',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'sessions'}),signal:AbortSignal.timeout(8000)});
+        if(r.status===401){auth('signin');return}
+        if(!r.ok)throw Error();
+        const data=await r.json();
+        devices.replaceChildren(...data.devices.map(x=>{
+          const li=document.createElement('li');
+          li.textContent=(+x.current?'Сейчас · ':'')+(x.label||'Ранее открытый сеанс')+' · до '+new Date(x.expires*1000).toLocaleString('ru');
+          return li
+        }))
+      }catch{devices.textContent='Не удалось обновить список. Повторите попытку.'}
+      finally{reload.disabled=false}
+    };
+    reload.onclick();
     const summary=panel.querySelector('[data-watch-summary]');
     fetch('https://api.stayra.ru/',{method:'POST',credentials:'include',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'privacySummary'}),signal:AbortSignal.timeout(8000)})
      .then(r=>r.json()).then(({count,latest})=>{
@@ -114,7 +137,7 @@
        Saved.clearHistory();
        try{localStorage.removeItem('prostoria.favs');for(const k of ['prostoria.steps.1','prostoria.searchExits.v1'])sessionStorage.removeItem(k)}catch{}
       }
-      if(['logout','signin','signup','recover'].includes(action)){Saved.clearHistory();try{localStorage.setItem('prostoria.sessionChange',String(Date.now()));sessionStorage.removeItem('prostoria.awaiting')}catch{}}
+      if(['logoutAll','logout','signin','signup','recover'].includes(action)){Saved.clearHistory();try{localStorage.setItem('prostoria.sessionChange',String(Date.now()));sessionStorage.removeItem('prostoria.awaiting')}catch{}}
       if(data.user&&['signin','signup','recover'].includes(action))await Saved.sync().catch(()=>{});
       if(data.code){
         panel.innerHTML='<h1>Сохраните резервный код</h1><p>Он понадобится для восстановления доступа. Запишите его вместе с данными для входа в менеджер паролей. Повторно код не показывается.</p><b></b><code></code><button class="primary" data-view="me">Код сохранён, продолжить</button>';
@@ -135,7 +158,7 @@
       }
       else auth(action==='me'&&location.hash==='#host'?'signup':'signin');
       window.scrollTo(0,0);
-      notify(({forgetExtras:'Указанные данные удалены',stopWatches:'Подписки отключены',save:'Профиль сохранён',logout:'Вы вышли из аккаунта'})[action]);
+      notify(({logoutAll:'Все сеансы завершены',forgetExtras:'Указанные данные удалены',stopWatches:'Подписки отключены',save:'Профиль сохранён',logout:'Вы вышли из аккаунта'})[action]);
     } catch {
       if(action==='me'){
         waiting=true;
@@ -149,6 +172,9 @@
   }
   panel.addEventListener('submit',event=>{
     event.preventDefault();
+    const op=event.target.dataset.action;
+    if(op==='logoutAll'&&!confirm('Завершить все сеансы, включая текущий?'))return;
+    if(op==='rotateRecovery'&&!confirm('Заменить резервный код? Старый код сразу перестанет действовать.'))return;
     const phone=event.target.elements.phone;
     if(phone&&!/^(?:\+7|7|8)?9\d{9}$/.test(phone.value.replace(/[ ()\u00a0\u202f-]/g,''))){
       phone.setCustomValidity('Введите российский мобильный номер, начиная с +7 9');phone.reportValidity();return

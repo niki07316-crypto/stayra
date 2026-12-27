@@ -1276,12 +1276,23 @@ function decisionForm(h){
  '</select></label><label class="attest"><input type="checkbox" required name="checked" value="yes">Я проверил описание и фотографии, а полномочия указал согласно результату проверки</label>',
  'Опубликовать',true):'';
  return pause+approve+'<details><summary>Вернуть на доработку</summary>'+
- form('return',h,area('Что исправить','reason',300)+'<small>Причину увидит хозяин. Не указывайте данные документов.</small>','Отправить замечание')+'</details>';
+ form('return',h,'<label>Что требует доработки<select name="issueField" required><option value="">Выберите поле</option>'+optionsFor(issueFields)+'</select></label>'+area('Что исправить','reason',300)+'<small>Причину увидит хозяин. Не указывайте данные документов.</small>','Отправить замечание')+'</details>';
+}
+const issueFields={title:'Название',address:'Адрес',photos:'Фотографии',price:'Цена',capacity:'Вместимость',rules:'Правила',description:'Описание'};
+function reviewInfo(h,staff){
+ const warning=staff&&h.status==='pending'?
+  '<p class="returned">'+(h.matches?.length?'Нужна ручная проверка · совпадает '+e(h.matches.join(', '))+'<br>':'')+
+  (h.submitted?((clockNow()/1000-h.submitted>=86400?'Ожидает более суток · ':'Отправлено · ')+date(h.submitted)):'Дата отправки неизвестна')+'</p>':'';
+ return warning+(h.issues||[]).map(x=>'<p class="returned"><strong>'+e(issueFields[x.field]||'Комментарий')+'</strong> · '+date(x.created)+'<br>'+e(x.reason)+'</p>').join('')
 }
 function reviewQueue(w){
  if(!w.moderator){box.textContent='Доступ только для модератора';return}
  const group=(status,title)=>{
   const items=w.queue.flatMap(h=>h.proposal?[{...h,...h.proposal,proof:null},h]:[h]).filter(h=>h.status===status);
+  if(status==='pending'){
+   const risk=h=>Number(!!h.matches?.length)*2+Number(!h.submitted||clockNow()/1000-h.submitted>=86400);
+   items.sort((a,b)=>risk(b)-risk(a)||(a.submitted||0)-(b.submitted||0)||a.id-b.id)
+  }
   return '<section class="queue"><h2>'+title+' · '+items.length+'</h2>'+
    (items.length?'<div class="grid-hub">'+items.map(h=>card(h,true)).join('')+'</div>':'<p>Объявлений нет</p>')+'</section>';
  };
@@ -1293,7 +1304,8 @@ function card(h,review){
  const pending=h.status==='pending',live=h.status==='live';
  return `<article class="panel" id="home-${+h.id}${h.revision?'-revision':''}"><small class="tag ${live?'live':''}">${statuses[h.status]||statuses.draft}</small> <small>${h.revision?'Правки к публикации':'Версия '+(+h.version||0)}</small>
  <h2>${e(h.title)}</h2><small>Объект №${+h.id}</small>
- ${h.reason?'<p class="returned"><strong>Комментарий модератора</strong><br>'+e(h.reason)+'</p>':''}
+ ${reviewInfo(h,review)}
+ ${h.reason&&!h.issues?.some(x=>x.reason===h.reason)?'<p class="returned"><strong>Комментарий модератора</strong><br>'+e(h.reason)+'</p>':''}
  <details class="preview" ${review?'open':''}><summary>Как увидит гость</summary>${info(h)}</details>
  ${trail(h)}
  ${review?decisionForm(h):h.status==='resting'?form('resume',h,'','Возобновить показ',true)+calendar(h):h.status==='paused'?'<p>Новые заявки недоступны до повторной проверки. Подтверждённые поездки сохранены.</p>'+calendar(h):
