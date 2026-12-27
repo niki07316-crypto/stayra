@@ -419,7 +419,7 @@ function counted(n,one,few,many){
    const pretty=document.documentElement.dataset.homes?.split(',').includes(String(h.id));
    const url=new URL(pretty?'/home-'+h.id:'/hub',location.href);
    url.search=new URLSearchParams({...q,home:h.id});if(pretty)url.searchParams.delete('home');else url.hash='catalog';
-   const view=append('a','Посмотреть жильё');view.href=url;
+   const view=append('a','Посмотреть жильё');view.href=url;view.dataset.listingLink='';
    view.setAttribute('aria-label',h.title+' · '+card.querySelector('strong').textContent+' · Посмотреть жильё');
    view.onclick=()=>{window.pathStats?.open();history.replaceState({...history.state,listing:String(h.id)},'')};
    if(compare){
@@ -526,7 +526,7 @@ function counted(n,one,few,many){
       const links=Array.from(el('cards').children,card=>{
        const item=document.createElement('li'),link=document.createElement('a');
        link.textContent=(card.dataset.location||'Район не указан')+' — '+card.querySelector('h3').textContent;
-       link.href=card.querySelector('a[href*="hub"]').href;
+       link.href=card.querySelector('a[data-listing-link]').href;
        link.onclick=()=>window.pathStats?.open();
        item.append(link);return item
       });
