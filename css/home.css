@@ -1,5 +1,5 @@
 .travel{color:white;position:relative;display:flow-root}
-.landing .travel:before,.places-page .travel:before{content:"";position:absolute;inset:0 0 42px;z-index:-1;background:linear-gradient(90deg,#0d181b99,transparent 71%),linear-gradient(0deg,#0b191b84,transparent 52%),var(--landscape,url(../img/lake.webp)) center/cover,#203633}
+.landing .travel .view-bg,.landing .travel:before,.places-page .travel:before{content:"";position:absolute;inset:0 0 42px;z-index:-1;background:linear-gradient(90deg,#0d181b99,transparent 71%),linear-gradient(0deg,#0b191b84,transparent 52%),var(--landscape,url(../img/lake.webp)) center/cover,#203633}
 .vista{height:clamp(420px,36vw,610px);display:flex;flex-direction:column;justify-content:center;position:relative}
 .eyeline,.scene-nav,.scene-nav button,.atlas>div:first-child,.atlas a,.places button{display:flex;align-items:center}
 .eyeline{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;gap:14px}
@@ -73,7 +73,7 @@ body #search-form .go{padding:0 18px}
 #search-form>div:nth-child(3){border-left:1px solid var(--divider)}
 body #search-form .go{height:50px;border-radius:16px;padding:0 9px}
 .places{grid-template-columns:1fr 1fr;gap:14px}
-.landing .travel:before,.places-page .travel:before{bottom:100px}
+.landing .travel .view-bg,.landing .travel:before,.places-page .travel:before{bottom:100px}
 .vista{height:360px;justify-content:start;padding-top:47px}
 .scene-nav{bottom:21px}
 .places-page .travel h1{padding:45px 0}
@@ -83,7 +83,7 @@ body #search-form .go{height:50px;border-radius:16px;padding:0 9px}
 .eyeline{font-size:clamp(8px,2.4vw,11px);gap:8px;letter-spacing:.1em}.eyeline:before{width:23px}
 .vista{height:315px;padding-top:42px}
 .scene-nav{left:0;font-size:13px}.scene-nav span{margin-right:auto}.scene-nav button{width:42px;height:42px}
-.landing .travel:before{background-position:66% center;background-image:linear-gradient(115deg,#09120f99,transparent 100%),linear-gradient(0deg,#080d1288,transparent 44%),var(--landscape,url(../img/lake.webp))}
+.landing .travel .view-bg,.landing .travel:before{background-position:66% center;background-image:linear-gradient(115deg,#09120f99,transparent 100%),linear-gradient(0deg,#080d1288,transparent 44%),var(--landscape,url(../img/lake.webp))}
 #search-form input[type=date]{font-size:14px}
 body #search-form .go{font-size:14px;gap:6px}
 .atlas{margin:0 0 32px}.atlas>div:first-child{margin-bottom:15px}.atlas a{font-size:12px;gap:5px}
@@ -95,3 +95,12 @@ body #search-form .go{font-size:14px;gap:6px}
 .results #towns,.results .discover-links{flex-wrap:nowrap;white-space:nowrap;gap:6px;margin:0 6px 0 0}
 }
 @media(max-width:380px){body #search-form .go svg{display:none}}
+
+.view-bg{opacity:0;pointer-events:none;transition:opacity 1.15s ease}
+.view-bg.shown{opacity:1}
+.scene-nav span{position:relative;padding:7px 0;min-width:86px}
+.scene-nav span:before,.scene-nav span b{content:"";position:absolute;inset:auto 0 0;height:2px;background:#ffffff54}
+.scene-nav span b{background:#fff;transform-origin:left;transform:scaleX(0)}
+.scene-nav .scene-toggle svg{width:16px;height:16px;fill:currentColor}
+.scene-toggle:not(.stopped) svg:last-child,.scene-toggle.stopped svg:first-child{display:none}
+@media(prefers-reduced-motion:reduce){.view-bg{transition:none}}

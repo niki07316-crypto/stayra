@@ -592,17 +592,70 @@ function counted(n,one,few,many){
  window.lucide?.createIcons();
  const dialog=document.querySelector('#story');
  if(!dialog)return;
- const slides=[['Карелия','lake.webp'],['Побережье','coast.webp'],['Горы','peak.jpg']];
  const control=document.querySelector('.scene-nav');
  if(control){
-  let n=0;
+  const hero=control.closest('.travel'), title=hero.querySelector('h1');
+  const label=control.querySelector('span'), toggle=control.querySelector('.scene-toggle');
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const slides=[
+   ['Карелия',null,title.innerHTML],
+   ['Побережье','coast.webp','Слушать море<br><i>вместо улиц</i>'],
+   ['Горы','peak.jpg','В горах тише<br><i>даже мысли</i>']
+  ];
+  let n=0, stopped=motion.matches, visible=true;
+  const layers=slides.map(([,file])=>{
+   if(!file)return null;
+   const layer=document.createElement('div'), img=new Image();
+   layer.className='view-bg';
+   layer.setAttribute('aria-hidden','true');
+   img.onload=()=>{
+    layer.style.setProperty('--landscape','url("'+img.src+'")');
+    hero.append(layer);
+   };
+   img.fetchPriority='low';
+   img.src='/img/'+file;
+   return layer;
+  });
   control.hidden=false;
-  control.querySelectorAll('button').forEach((btn,j)=>btn.onclick=()=>{
-   n=(n+(j?1:-1)+slides.length)%slides.length;
-   const [label,file]=slides[n];
-   control.closest('.travel').style.setProperty('--landscape','url("/img/'+file+'")');
-   control.querySelector('span').textContent=label
-  })
+  const bar=document.createElement('b');
+  bar.setAttribute('aria-hidden','true');
+  label.append(bar);
+  const clock=bar.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:8000,fill:'both'});
+  function sync(){
+   toggle.classList.toggle('stopped',stopped);
+   toggle.setAttribute('aria-label',stopped?'Запустить слайд-шоу':'Остановить слайд-шоу');
+   label.setAttribute('aria-live',stopped?'polite':'off');
+   if(stopped||document.hidden||!visible||hero.querySelector('#search-form:focus-within'))clock.pause();
+   else clock.play();
+  }
+  function change(step){
+   let i=n;
+   do{i=(i+step+slides.length)%slides.length}while(i!==0&&!layers[i].isConnected);
+   clock.currentTime=0;
+   sync();
+   if(i===n)return;
+   n=i;
+   layers.forEach((layer,j)=>layer?.classList.toggle('shown',j===n));
+   label.firstChild.data=slides[n][0];
+   if(!motion.matches){
+    const old=title.cloneNode(true);
+    old.setAttribute('aria-hidden','true');
+    old.style.cssText='position:absolute;margin:0;pointer-events:none;top:'+title.offsetTop+'px;left:'+title.offsetLeft+'px';
+    title.after(old);
+    old.animate([{opacity:1},{opacity:0}],320).onfinish=()=>old.remove();
+    title.animate([{opacity:0},{opacity:1}],{duration:650,delay:260,fill:'backwards'});
+   }
+   title.innerHTML=slides[n][2];
+  }
+  clock.onfinish=()=>{if(clock.playState==='finished')change(1)};
+  toggle.onclick=()=>{stopped=!stopped;sync()};
+  control.querySelectorAll('button:not(.scene-toggle)').forEach((btn,j)=>btn.onclick=()=>change(j?1:-1));
+  document.addEventListener('visibilitychange',sync);
+  hero.addEventListener('focusin',sync);
+  hero.addEventListener('focusout',()=>queueMicrotask(sync));
+  motion.addEventListener('change',()=>{if(motion.matches){stopped=true;sync()}});
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(hero);
+  sync();
  }
  const guides={
   kzn:['Казань','От Кремля к Казанке','Начните утро у мечети Кул-Шариф. Прогуляйтесь по Кремлёвской набережной, а на закате посмотрите на Кремль с другого берега Казанки.'],
