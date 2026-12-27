@@ -1,6 +1,12 @@
 {
  "horizon": {
-  "files": ["lake.webp", "suite.webp", "paper.webp", "kzn.webp", "coast.webp", "sp.webp"],
+  "files": [
+   "suite.webp",
+   "paper.webp",
+   "kzn.webp",
+   "coast.webp",
+   "sp.webp"
+  ],
   "source": "Простория · Горизонт · авторские иллюстрации для навигации, созданы с OpenAI ImageGen. Не фотографии объектов."
  },
  "moscow": {
@@ -157,5 +163,15 @@
   "file": "rooms/l21-1.jpg",
   "source": "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=900&q=80",
   "license": "Unsplash"
+ },
+ "novosibirsk": {
+  "file": "Novosibirsk Bugrinsky Bridge 2019-02 1551099234.jpg",
+  "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Ilya_Varlamov\" title=\"User:Ilya Varlamov\">Ilya Varlamov</a>",
+  "license": "CC BY-SA 4.0"
+ },
+ "ekaterinburg": {
+  "file": "Yekaterinburg at night (September 2026) - 0 5.jpg",
+  "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Vyacheslav_Bukharov\" title=\"User:Vyacheslav Bukharov\">Vyacheslav Bukharov</a>",
+  "license": "CC BY-SA 4.0"
  }
 }

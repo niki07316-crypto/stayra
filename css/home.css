@@ -1,5 +1,5 @@
 .travel{color:white;position:relative;display:flow-root}
-.landing .travel .view-bg,.landing .travel:before,.places-page .travel:before{content:"";position:absolute;inset:0 0 42px;z-index:-1;background:linear-gradient(90deg,#0d181b99,transparent 71%),linear-gradient(0deg,#0b191b84,transparent 52%),var(--landscape,url(../img/lake.webp)) center/cover,#203633}
+.landing .travel .view-bg,.landing .travel:before,.places-page .travel:before{content:"";position:absolute;inset:0 0 42px;z-index:-1;background:linear-gradient(90deg,#0d181bbc,#09121526 80%),linear-gradient(0deg,#0b191b84,transparent 52%),var(--landscape,url(../img/kazan.jpg)) center/cover,#203633}
 .vista{height:clamp(420px,36vw,610px);display:flex;flex-direction:column;justify-content:center;position:relative}
 .eyeline,.scene-nav,.scene-nav button,.atlas>div:first-child,.atlas a,.places button{display:flex;align-items:center}
 .eyeline{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;gap:14px}
@@ -27,7 +27,7 @@ body #search-form .go{display:flex;align-items:center;justify-content:center;gap
 .atlas>div:first-child{justify-content:space-between;margin-bottom:24px;gap:12px}
 .atlas a{gap:10px;font-size:14px;font-weight:750;flex:none}
 .atlas a:hover{color:var(--accent)}
-.places{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.places{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 .places button{overflow:hidden;position:relative;isolation:isolate;border-radius:20px;height:clamp(230px,21vw,380px);color:white;align-items:end;justify-content:space-between;font-size:clamp(20px,1.9vw,33px);letter-spacing:-.04em;font-weight:750;padding:22px}
 .places img,.places button:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
 .places button:after{content:"";background:linear-gradient(transparent 35%,#080d19c7)}
@@ -83,7 +83,7 @@ body #search-form .go{height:50px;border-radius:16px;padding:0 9px}
 .eyeline{font-size:clamp(8px,2.4vw,11px);gap:8px;letter-spacing:.1em}.eyeline:before{width:23px}
 .vista{height:315px;padding-top:42px}
 .scene-nav{left:0;font-size:13px}.scene-nav span{margin-right:auto}.scene-nav button{width:42px;height:42px}
-.landing .travel .view-bg,.landing .travel:before{background-position:66% center;background-image:linear-gradient(115deg,#09120f99,transparent 100%),linear-gradient(0deg,#080d1288,transparent 44%),var(--landscape,url(../img/lake.webp))}
+.landing .travel .view-bg,.landing .travel:before{background-position:66% center;background-image:linear-gradient(115deg,#09120fa8,#09120f42 100%),linear-gradient(0deg,#080d1288,transparent 44%),var(--landscape,url(../img/kazan.jpg))}
 #search-form input[type=date]{font-size:14px}
 body #search-form .go{font-size:14px;gap:6px}
 .atlas{margin:0 0 32px}.atlas>div:first-child{margin-bottom:15px}.atlas a{font-size:12px;gap:5px}
@@ -104,3 +104,18 @@ body #search-form .go{font-size:14px;gap:6px}
 .scene-nav .scene-toggle svg{width:16px;height:16px;fill:currentColor}
 .scene-toggle:not(.stopped) svg:last-child,.scene-toggle.stopped svg:first-child{display:none}
 @media(prefers-reduced-motion:reduce){.view-bg{transition:none}}
+
+.places button{text-align:left;gap:6px}
+.places button:after{background:linear-gradient(transparent 25%,#07111ae8)}
+.places small{display:block;font:500 14px/1.4 Manrope,sans-serif;margin-top:5px;letter-spacing:0}
+.places svg{flex:none}
+.city-credits{margin-top:14px;font-size:12px;line-height:1.75;color:#625b55}
+.city-credits summary{cursor:pointer;width:fit-content}
+.city-credits a{display:inline;text-decoration:underline;font:inherit}
+.city-credits ul{list-style:none;padding:0}
+@media(max-width:600px){
+.places button{font-size:clamp(14px,4.2vw,19px);padding:10px}
+.places small{font-size:11px}
+.scene-nav{gap:6px;font-size:clamp(11px,3.35vw,13px)}
+.scene-nav span{min-width:0}
+}

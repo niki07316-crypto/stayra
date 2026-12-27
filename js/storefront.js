@@ -598,9 +598,11 @@ function counted(n,one,few,many){
   const label=control.querySelector('span'), toggle=control.querySelector('.scene-toggle');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const slides=[
-   ['Карелия',null,title.innerHTML],
-   ['Побережье','coast.webp','Слушать море<br><i>вместо улиц</i>'],
-   ['Горы','peak.jpg','В горах тише<br><i>даже мысли</i>']
+   ['Казань',null,title.innerHTML],
+   ['Москва','moscow.jpg','У города<br><i>свой ритм</i>'],
+   ['Санкт-Петербург','spb.jpg','Белые ночи<br><i>для двоих</i>'],
+   ['Новосибирск','novosibirsk.webp','Обь уносит<br><i>все заботы</i>'],
+   ['Екатеринбург','ekaterinburg.webp','Вечер зажёг<br><i>огни Урала</i>']
   ];
   let n=0, stopped=motion.matches, visible=true;
   const layers=slides.map(([,file])=>{
@@ -625,7 +627,7 @@ function counted(n,one,few,many){
    toggle.classList.toggle('stopped',stopped);
    toggle.setAttribute('aria-label',stopped?'Запустить слайд-шоу':'Остановить слайд-шоу');
    label.setAttribute('aria-live',stopped?'polite':'off');
-   if(stopped||document.hidden||!visible||hero.querySelector('#search-form:focus-within'))clock.pause();
+   if(stopped||document.hidden||dialog.open||!visible||hero.querySelector('#search-form:focus-within'))clock.pause();
    else clock.play();
   }
   function change(step){
@@ -650,6 +652,8 @@ function counted(n,one,few,many){
   clock.onfinish=()=>{if(clock.playState==='finished')change(1)};
   toggle.onclick=()=>{stopped=!stopped;sync()};
   control.querySelectorAll('button:not(.scene-toggle)').forEach((btn,j)=>btn.onclick=()=>change(j?1:-1));
+  dialog.addEventListener('close',sync);
+  new MutationObserver(sync).observe(dialog,{attributes:true,attributeFilter:['open']});
   document.addEventListener('visibilitychange',sync);
   hero.addEventListener('focusin',sync);
   hero.addEventListener('focusout',()=>queueMicrotask(sync));
@@ -661,7 +665,9 @@ function counted(n,one,few,many){
   kzn:['Казань','От Кремля к Казанке','Начните утро у мечети Кул-Шариф. Прогуляйтесь по Кремлёвской набережной, а на закате посмотрите на Кремль с другого берега Казанки.'],
   sp:['Санкт-Петербург','Петербург у воды','От Исаакиевской площади выйдите к Неве. Пройдите вдоль набережной к Эрмитажу и сверните к Мойке, чтобы увидеть город с маленьких мостов.'],
   coast:['Сочи','К морю на выходные','Начните с прогулки у Морского вокзала. После обеда смените набережную на тенистые дорожки Дендрария.'],
-  peak:['Красная Поляна','Утро в горах','Выберите жильё в Красной Поляне и оставьте время на прогулку по посёлку. Перед поездкой проверьте погоду и расписание подъёмников.']
+  moscow:['Москва','От Красной площади к реке','Посмотрите на купола собора Василия Блаженного и спуститесь к Зарядью. С Парящего моста открывается вид на Москву-реку и высотку на Котельнической набережной.'],
+  nsk:['Новосибирск','Прогулка вдоль Оби','От станции «Речной вокзал» спуститесь на Михайловскую набережную. Пройдите вдоль реки до парка «Городское начало» и найдите пролёт первого железнодорожного моста.'],
+  ekb:['Екатеринбург','Вечер у Городского пруда','Начните с Плотинки и пройдите по набережной Рабочей Молодёжи. На закате посмотрите, как в воде отражаются огни противоположного берега.']
  };
  const form=document.querySelector('#search-form'),city=form.elements.city,more=document.querySelector('.more-filters');
  document.querySelectorAll('[data-story]').forEach(btn=>btn.onclick=()=>{
