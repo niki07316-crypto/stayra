@@ -9,6 +9,11 @@
   root.append(link);return
  }
 const $=s=>document.querySelector(s), e=Stayra.esc, box=$('#space'), note=$('#feedback'), api='https://api.stayra.ru/';
+function routeQuery(){
+ const q=new URLSearchParams(location.search),id=document.querySelector('meta[name="listing-id"]')?.content;
+ if(id)q.set('home',id);
+ return q
+}
 const duty='<p class="duty">Новые заявки приходят только в кабинет. Проверяйте входящие, пока принимаете гостей.</p>';
 const names={catalog:'Жильё',today:'Сегодня',stays:'Мои поездки',incoming:'Заявки гостей',messages:'Сообщения',notices:'Уведомления',help:'Помощь',manage:'Моё жильё',review:'Модерация',finance:'Финансы',claim:'Доступ модератора'};
 const statuses={resting:'Пауза хозяина',paused:'Заявки приостановлены',draft:'Черновик',pending:'На проверке',returned:'На доработке',live:'Опубликовано',archived:'В архиве'};
@@ -37,7 +42,7 @@ function updateTimers(){
 }
 setInterval(updateTimers,1000);
 function composition(h,people){
- const q=new URLSearchParams(location.search),kids=h.details?.children==='yes',animal=h.details?.pets==='yes';
+ const q=routeQuery(),kids=h.details?.children==='yes',animal=h.details?.pets==='yes';
  const count=kids?Math.min(+people-1,Math.max(0,parseInt(q.get('kids'),10)||0)):0;
  return '<fieldset class="composition"><legend>Кто едет</legend><label>Детей из '+Number(people)+' гостей<select name="kids">'+
  Array.from({length:kids?+people:1},(_,n)=>'<option '+(n===count?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
@@ -120,7 +125,7 @@ function stayLabel(r){
 function routeHeading(){
  const item=/^[1-9]\d*$/.test(location.hash.split('/')[1]||'');
  const detail={stays:'Моя поездка',incoming:'Заявка гостя',messages:'Переписка',help:'Обращение'};
- const title=page==='catalog'&&new URLSearchParams(location.search).has('home')?'Карточка жилья':item&&detail[page]||names[page];
+ const title=page==='catalog'&&routeQuery().has('home')?'Карточка жилья':item&&detail[page]||names[page];
  document.title=title+' — Простория';
  $('.intro h1').textContent=title
 }
@@ -205,7 +210,7 @@ function offer(h,start,finish,people,n){
  return `<div class="offer"><strong>Итого за ${n} ноч. — ${money(total)}</strong><small>${shortDate(start)} — ${shortDate(finish)} · гостей — ${+people}</small>
  <p>${h.details?.deposit==null?'Уточните залог у хозяина':h.details.deposit?'Возвратный залог отдельно · '+money(h.details.deposit):'Без залога'}</p>
  ${extraFor(h,people)?'<p>Включена доплата за гостей · '+money(extraFor(h,people))+' за ночь до скидки</p>':''}${savings(pct,gross,total)}${breakdown(quote)}${h.licenseBps?splitLicense(Math.round(total*100),h.licenseBps):`<p>После согласия хозяина через ЮKassa — ${money(Math.round(total*9)/100)}. При заселении хозяину — ${money(total-Math.round(total*9)/100)}. Плата 9% входит в итог. Точный расчёт и условия появятся до отправки заявки.</p>`}
- ${form('reserve',h,composition(h,people)+field('Ранний заезд · по желанию','early',new URLSearchParams(location.search).get('early')||'','time','')+'<small>По местному времени. Дождитесь отдельного ответа хозяина.</small>','Проверить и отправить',true)}</div>`
+ ${form('reserve',h,composition(h,people)+field('Ранний заезд · по желанию','early',routeQuery().get('early')||'','time','')+'<small>По местному времени. Дождитесь отдельного ответа хозяина.</small>','Проверить и отправить',true)}</div>`
 }
 const licenseNames={request:'Заявка на рассмотрении',due:'Резерв · ожидает оплаты',reported:'Проверяем перевод',paid:'Оплата подтверждена',check_cancel:'Отмена · проверяем перевод',return_due:'Ожидается возврат',returned:'Возврат выполнен',void:'Резерв закрыт'};
 function splitLicense(total,bps,fee=Math.round(total*bps/10000)){
@@ -318,7 +323,7 @@ function earlyRequest(r){
 function confirmOffer(terms,fresh,guest){
  const s=fresh.snapshot;
  const diff=Object.entries(s.dailyMinor).filter(([day,n])=>n!==Math.round(terms.quote[day]*100));
- const prior=new URLSearchParams(location.search).get('prior');
+ const prior=routeQuery().get('prior');
  const changed=diff.length>0||(/^[1-9]\d{0,10}$/.test(prior)&&Number(prior)!==s.totalMinor/100);
  const dialog=document.createElement('dialog');
  dialog.className='ics-preview offer-check';
@@ -417,7 +422,10 @@ function clearArrival(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearArrival()});
 addEventListener('pagehide',clearArrival);
-const topics={keys:'Нет ключей',noShow:'Незаезд',issue:'Проблема на месте',transfer:'Просьба о переводе'};
+function housingReport(h,appeal=false){
+ return '<details class="help-form"><summary>'+(appeal?'Обжаловать решение':'Пожаловаться на объявление')+'</summary><p>'+(appeal?'Укажите, с чем не согласны. Обращение увидит другой модератор.':'Обращение доступно после входа и не публикуется.')+' Не указывайте контакты, номера карт и документы.</p>'+form('report',h,hidden('topic',appeal?'appeal':'listing')+area(appeal?'Дополнительные сведения':'Что не соответствует описанию?','text',800),'Отправить в поддержку')+'</details>'
+}
+const topics={listing:'Жалоба на объявление',appeal:'Обжалование решения',keys:'Нет ключей',noShow:'Незаезд',issue:'Проблема на месте',transfer:'Просьба о переводе'};
 const outcomes={fixed:'Проблема решена',unavailable:'Замены нет',unconfirmed:'Не удалось подтвердить'};
 const optionsFor=items=>Object.entries(items).map(([v,title])=>'<option value="'+v+'">'+title+'</option>').join('');
 function helpForm(stay,tid){
@@ -874,7 +882,9 @@ function tripTools(h,q,invalid){
  }
  const safe=publicTrip(h,q);
  share.onclick=async()=>{
-  const text=location.origin+'/hub?'+safe+'#catalog';
+  const clean=document.querySelector('meta[name="listing-id"]')?.content===String(h.id);
+  if(clean)safe.delete('home');
+  const text=location.origin+(clean?'/home-'+h.id:'/hub')+(safe.size?'?'+safe:'')+(clean?'':'#catalog');
   try{await navigator.clipboard.writeText(text);message.textContent='Ссылка скопирована'}
   catch{const input=document.createElement('input');input.readOnly=true;input.value=text;input.setAttribute('aria-label','Ссылка на жильё');message.replaceChildren(input);input.select()}
  };
@@ -920,7 +930,7 @@ function listing(h,q){
  const next=invalid?nextDates(h,a,b,n,guests):offer(h,a,b,guests,n);
  box.innerHTML='<a class="textlink" href="/search?'+e(back.toString())+'">← Вернуться к поиску</a>'+
  '<div class="detail-grid"><article class="panel" id="results">'+info(h)+neighborhood(h)+comments(h)+
- '<details><summary>Посмотреть календарь</summary>'+monthWidget(h)+'</details>'+
+ housingReport(h)+'<details><summary>Посмотреть календарь</summary>'+monthWidget(h)+'</details>'+
  '<button type="button" id="share-trip">Скопировать ссылку</button><span id="share-info" role="status"></span><details id="ask-host" data-id="'+Number(h.id)+'"><summary>Написать хозяину</summary><a class="textlink">Войти и задать вопрос</a>'+form('send',h,area('Сообщение','text',1000),'Отправить',true)+'</details></article>'+
  '<aside class="panel"><h2>Ваша поездка</h2>'+form('reprice',h,controls,'Проверить даты')+
  '<div id="summary">'+next+'</div></aside></div>';
@@ -941,7 +951,7 @@ function listing(h,q){
 }
 function catalog(){
  box.innerHTML='<section class="panel">'+form('filter',null,'<div class="fields">'+field('Город','city','','text','placeholder="Вся Россия"')+field('Гости','capacity',1,'number','required min="1" max="50"')+'</div>'+range(''),'Найти жильё',true)+'</section><p>Выберите даты для расчёта стоимости и отправки заявки. Не переводите предоплату напрямую.</p><div class="grid-hub" id="results"></div>';
- const query=new URLSearchParams(location.search);
+ const query=routeQuery();
  if(query.has('home'))return listing(homes.find(h=>String(h.id)===query.get('home')),query);
  const fields=box.querySelector('form').elements;
  for(const key of ['start','finish','city','capacity']){
@@ -1296,7 +1306,7 @@ function reviewQueue(w){
   return '<section class="queue"><h2>'+title+' · '+items.length+'</h2>'+
    (items.length?'<div class="grid-hub">'+items.map(h=>card(h,true)).join('')+'</div>':'<p>Объявлений нет</p>')+'</section>';
  };
- box.innerHTML=transferSummary(w)+ratingQueue(w.reviewTasks)+group('pending','Ожидают решения')+group('paused','На паузе')+group('live','Опубликованы');
+ box.innerHTML=(w.affectedTrips?.length?'<section class="panel"><h2>Поездки на приостановленных объектах</h2>'+w.affectedTrips.map(t=>'<p>Поездка №'+Number(t.id)+' · жильё №'+Number(t.home)+' · '+e(t.start)+' — '+e(t.finish)+'</p>').join('')+'</section>':'')+transferSummary(w)+ratingQueue(w.reviewTasks)+group('pending','Ожидают решения')+group('paused','На паузе')+group('live','Опубликованы');
 }
 function card(h,review){
  const edit=h.proposal?{...h,...h.proposal,proof:null}:h;
@@ -1305,6 +1315,7 @@ function card(h,review){
  return `<article class="panel" id="home-${+h.id}${h.revision?'-revision':''}"><small class="tag ${live?'live':''}">${statuses[h.status]||statuses.draft}</small> <small>${h.revision?'Правки к публикации':'Версия '+(+h.version||0)}</small>
  <h2>${e(h.title)}</h2><small>Объект №${+h.id}</small>
  ${reviewInfo(h,review)}
+ ${!review&&(['paused','returned'].includes(h.status)||h.proposal?.status==='returned'||h.issues?.length)?housingReport(h,true):''}
  ${h.reason&&!h.issues?.some(x=>x.reason===h.reason)?'<p class="returned"><strong>Комментарий модератора</strong><br>'+e(h.reason)+'</p>':''}
  <details class="preview" ${review?'open':''}><summary>Как увидит гость</summary>${info(h)}</details>
  ${trail(h)}
@@ -1442,7 +1453,7 @@ function alertRows(alerts,pageSize=alerts.length){
 function watchControls(w){
  const slot=box.querySelector('[data-watch-slot]');
  if(!slot)return;
- const q=new URLSearchParams(location.search);
+ const q=routeQuery();
  const home=q.get('home'),start=q.get('start'),finish=q.get('finish'),people=q.get('people')||'1';
  if(!home||w.mine?.some(h=>String(h.id)===home))return;
  const watch=w.watches?.find(x=>String(x.home)===home&&x.start===start&&x.finish===finish&&String(x.people)===people);
@@ -1462,6 +1473,12 @@ function notices(w){
 function showChat(data,older=false){
  const el=$('#messages'), rows=data.messages;
  if(!el||data.thread!=thread)return;
+ const alert=$('.chat-layout .help-form');
+ if(alert&&!alert.dataset.warned&&rows.some(m=>!+m.mine&&/(перевед|скинь|отправьте|оплат|предоплат|задаток).{0,80}(карт|сбп|номер|ссылк|напрямую|счёт|счет)|в обход сайта/iu.test(m.body))){
+  alert.dataset.warned='1';alert.open=true;
+  const tip=document.createElement('p');tip.role='alert';tip.textContent='Возможна просьба об оплате вне сервиса. Не переходите по ссылкам и не сообщайте коды. Проверьте сумму в поездке. Если вас просят перевести деньги, отправьте обращение ниже.';
+  alert.querySelector('summary').after(tip)
+ }
  const html=rows.map(m=>`<article class="${+m.mine?'mine':''}">${e(m.body)}<small>${date(m.created)} ${+m.mine&&+m.seen?' · Прочитано':''}</small></article>`).join('');
  const before=el.scrollHeight,near=before-el.clientHeight-el.scrollTop<65;
  if(older){el.insertAdjacentHTML('afterbegin',html);el.scrollTop+=el.scrollHeight-before}
@@ -1512,9 +1529,9 @@ async function render(message='',navigation=false){
  setReturn();
  routeHeading();$('.intro .primary').hidden=page==='catalog';tabs({});box.innerHTML='';tell('Загрузка…');
  try{
-  const requested=new URLSearchParams(location.search).get('home');
+  const requested=routeQuery().get('home');
   if(page==='catalog'&&requested!==null&&!/^[1-9][0-9]{0,8}$/.test(requested)){tell();listing(null);return}
-  let w=page==='catalog'?await call('catalog',{home:new URLSearchParams(location.search).get('home')||''}):await call('workspace');
+  let w=page==='catalog'?await call('catalog',{home:routeQuery().get('home')||''}):await call('workspace');
   if(key!==epoch)return;
   const destination=location.hash.match(/^#stays\/([1-9]\d*)$/)?.[1];
   if(destination&&w.stays?.some(r=>!+r.owner&&String(r.id)===destination&&r.license?.phase==='due')){
