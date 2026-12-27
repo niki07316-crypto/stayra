@@ -207,7 +207,7 @@ function offer(h,start,finish,people,n){
   quote[d]=Math.round((next-total)*100)/100;total=next
  }
  quotes.set(+h.id,{quote,total:String(total),start,finish,people:String(people)});
- return `<div class="offer"><strong>Итого за ${n} ноч. — ${money(total)}</strong><small>${shortDate(start)} — ${shortDate(finish)} · гостей — ${+people}</small>
+ return `<div class="offer"><strong>Итого за ${counted(n,"ночь","ночи","ночей")} — ${money(total)}</strong><small>${shortDate(start)} — ${shortDate(finish)} · ${counted(+people,"гость","гостя","гостей")}</small>
  <p>${h.details?.deposit==null?'Уточните залог у хозяина':h.details.deposit?'Возвратный залог отдельно · '+money(h.details.deposit):'Без залога'}</p>
  ${extraFor(h,people)?'<p>Включена доплата за гостей · '+money(extraFor(h,people))+' за ночь до скидки</p>':''}${savings(pct,gross,total)}${breakdown(quote)}${h.licenseBps?splitLicense(Math.round(total*100),h.licenseBps):`<p>После согласия хозяина через ЮKassa — ${money(Math.round(total*9)/100)}. При заселении хозяину — ${money(total-Math.round(total*9)/100)}. Плата 9% входит в итог. Точный расчёт и условия появятся до отправки заявки.</p>`}
  ${form('reserve',h,composition(h,people)+field('Ранний заезд · по желанию','early',routeQuery().get('early')||'','time','')+'<small>По местному времени. Дождитесь отдельного ответа хозяина.</small>','Проверить и отправить',true)}</div>`
@@ -449,11 +449,17 @@ function filters(items,labels,placeholder){
  bar.className='panel hub-filter';
  bar.innerHTML='<input type="search" aria-label="'+placeholder+'" placeholder="'+placeholder+'"><select aria-label="Статус"><option value="">Все статусы</option>'+optionsFor(labels)+'</select><small role="status"></small>';
  const [q,status,out]=bar.children;
+ const pick=document.createElement('select');
+ if(page==='manage'&&items.length>1){
+  pick.setAttribute('aria-label','Выберите жильё');pick.add(new Option('Все объекты',''));
+  for(const [card] of items)pick.add(new Option(card.querySelector('h2,h3')?.textContent+' · №'+card.id.slice(5),card.id));
+  bar.prepend(pick);pick.onchange=()=>{q.value=status.value='';update()}
+ }
  function update(){
   const term=q.value.trim().toLowerCase().replace(/^№\s*/,'');
   let n=0;
   for(const [card,title,state] of items){
-   card.hidden=!!(status.value&&state!==status.value)||!title.toLowerCase().includes(term);
+   card.hidden=!!(pick.value&&pick.value!==card.id)||!!(status.value&&state!==status.value)||!title.toLowerCase().includes(term);
    if(!card.hidden)n++
   }
   out.textContent=n?'Найдено · '+n:'Совпадений нет. Измените поиск или статус.'
@@ -578,16 +584,17 @@ function showReport(f,rows,data){
 }
 function englishTerms(d,version){
  const lines=[];
- if(d.arrival)lines.push('Check-in from '+d.arrival+' · check-out by '+d.departure+' (local time)');
+ if(d.arrival&&d.departure)lines.push('Check-in from '+d.arrival+' · check-out by '+d.departure+' (local time)');
  if(d.age!=null)lines.push(+d.age?'Minimum booking age · '+Number(d.age):'No additional age restriction');
  if(d.quiet)lines.push('Quiet hours · '+(d.quiet.toLowerCase()==='нет'?'none':d.quiet));
  if(d.smoking)lines.push('Smoking · '+({no:'not allowed',outside:'outside only',yes:'allowed'})[d.smoking]);
+ if(d.children)lines.push('Children · '+({unknown:'ask the host',yes:'allowed',no:'not allowed'})[d.children]);
  if(d.pets)lines.push('Pets · '+({unknown:'ask the host',yes:'allowed',no:'not allowed'})[d.pets]);
  if(d.minNights)lines.push('Minimum stay · '+Number(d.minNights)+' night(s)');
  if(d.deposit!=null)lines.push(!+d.deposit?'No deposit':!d.receiver||d.refundHours==null?'Deposit details incomplete':'Refundable deposit · RUB '+Number(d.deposit)+' due to the '+(d.receiver==='agent'?'representative':'host')+' at check-in, separate from the room price. Returned '+(+d.refundHours?'within '+Number(d.refundHours)+' hours after check-out':'at check-out')+'.');
- if(d.cancelPolicy==='free-v1')lines.push('Cancellation v1 · no fee before the local check-in date. No advance payment or refund through the platform.');
+ if(d.cancelPolicy==='free-v1')lines.push('Cancellation v1 · no fee before the local check-in date.');
  if(!lines.length)return '';
- return '<details lang="en" class="translation"><summary>English · Stay terms</summary><small>EN v1'+(version?' · '+e(version.slice(0,12)):'')+' · Reference translation. The Russian original applies. Host notes remain in Russian.</small>'+lines.map(x=>'<p>'+e(x)+'</p>').join('')+'</details>'
+ return '<details lang="en" class="translation"><summary>English · Перевод правил</summary><small>EN v1'+(version?' · '+e(version.slice(0,12)):'')+' · Reference translation. The Russian original applies. Host notes remain in Russian.</small>'+lines.map(x=>'<p>'+e(x)+'</p>').join('')+'</details>'
 }
 
 function overlap(w,r){
@@ -742,10 +749,13 @@ function results({city='',capacity=1,start,finish,home}={}){
 }
 function termsBlock(d={},version){
  const lines=[];
- if(d.age!=null)lines.push(d.age?'Возраст гостя при оформлении — от '+Number(d.age)+' лет':'Дополнительных возрастных ограничений нет');
+ if(d.arrival&&d.departure)lines.push('Заезд с '+d.arrival+' · выезд до '+d.departure+' по местному времени');
+ if(d.minNights)lines.push('Минимальный срок · '+counted(+d.minNights,'ночь','ночи','ночей'));
+ if(d.pets)lines.push('С питомцами · '+({unknown:'уточните у хозяина',yes:'можно',no:'нельзя'})[d.pets]);
+ if(d.age!=null)lines.push(+d.age?'Возраст гостя при оформлении — от '+Number(d.age)+' лет':'Дополнительных возрастных ограничений нет');
  if(d.quiet)lines.push('Тихие часы — '+d.quiet);
  if(d.smoking)lines.push('Курение — '+({no:'запрещено',outside:'только на улице',yes:'разрешено'})[d.smoking]);
- if(d.deposit!=null)lines.push(!d.deposit?'Без залога':(!d.receiver||d.refundHours==null)?'Укажите получателя и срок возврата залога':'Возвратный залог — '+money(d.deposit)+'. Принимает '+(d.receiver==='agent'?'представитель':'хозяин')+' при заезде. Возврат '+(d.refundHours?'в течение '+Number(d.refundHours)+' ч после выезда':'при выезде')+'. В стоимость проживания не входит.');
+ if(d.deposit!=null)lines.push(!+d.deposit?'Без залога':(!d.receiver||d.refundHours==null)?'Укажите получателя и срок возврата залога':'Возвратный залог — '+money(d.deposit)+'. Принимает '+(d.receiver==='agent'?'представитель':'хозяин')+' при заезде. Возврат '+(+d.refundHours?'в течение '+Number(d.refundHours)+' ч после выезда':'при выезде')+'. В стоимость проживания не входит.');
  if(d.cancelPolicy==='free-v1')lines.push('Отмена · версия 1. До дня заезда по местному времени штраф 0 ₽.');
  return lines.map(line=>'<p>'+e(line)+'</p>').join('')+englishTerms(d,version)
 }
@@ -883,7 +893,7 @@ function tripTools(h,q,invalid){
  const safe=publicTrip(h,q);
  share.onclick=async()=>{
   const clean=document.querySelector('meta[name="listing-id"]')?.content===String(h.id);
-  if(clean)safe.delete('home');
+  if(clean)for(const key of [...safe.keys()])safe.delete(key);
   const text=location.origin+(clean?'/home-'+h.id:'/hub')+(safe.size?'?'+safe:'')+(clean?'':'#catalog');
   try{await navigator.clipboard.writeText(text);message.textContent='Ссылка скопирована'}
   catch{const input=document.createElement('input');input.readOnly=true;input.value=text;input.setAttribute('aria-label','Ссылка на жильё');message.replaceChildren(input);input.select()}
@@ -915,7 +925,11 @@ function guestDate(b){
 
 function listing(h,q){
  if(!h){
-  box.innerHTML='<section class="panel"><h2>Предложение недоступно</h2><a href="/search">К поиску жилья</a></section>';
+  const city=document.querySelector('meta[name="listing-city"]')?.content||q.get('city')||'';
+  const similar=new URLSearchParams();
+  if(city)similar.set('city',city);
+  for(const key of ['start','finish','people'])if(q.has(key))similar.set(key,q.get(key));
+  box.innerHTML='<section class="panel"><h2>Предложение недоступно</h2><p>Объявление снято или ссылка устарела. Вы можете посмотреть другие варианты.</p><a class="textlink" href="/search?'+e(similar.toString())+'">Искать похожее жильё'+(city?' · '+e(city):'')+'</a></section>';
   return
  }
  $('.intro h1').textContent=h.title;
@@ -932,7 +946,7 @@ function listing(h,q){
  '<div class="detail-grid"><article class="panel" id="results">'+info(h)+neighborhood(h)+comments(h)+
  housingReport(h)+'<details><summary>Посмотреть календарь</summary>'+monthWidget(h)+'</details>'+
  '<button type="button" id="share-trip">Скопировать ссылку</button><span id="share-info" role="status"></span><details id="ask-host" data-id="'+Number(h.id)+'"><summary>Написать хозяину</summary><a class="textlink">Войти и задать вопрос</a>'+form('send',h,area('Сообщение','text',1000),'Отправить',true)+'</details></article>'+
- '<aside class="panel"><h2>Ваша поездка</h2>'+form('reprice',h,controls,'Проверить даты')+
+ '<aside class="panel"><h2>Ваша поездка</h2><p>Заезд, выезд и срок отмены — по времени объекта'+(zones[h.details?.zone]?' · '+e(zones[h.details.zone]):'')+'</p>'+form('reprice',h,controls,'Проверить даты')+
  '<div id="summary">'+next+'</div></aside></div>';
  $('#ask-host form').hidden=true;tripTools(h,q,invalid);
  const hero=box.querySelector('#results .gallery img[data-photo]');
@@ -971,10 +985,8 @@ function publicDetails(d={},version){
  d.perExtra&&'В базовой цене гостей · '+d.included+'. Каждый следующий гость, включая детей, — '+money(d.perExtra)+' за ночь до скидки',
  ...(d.specialNights||[]).map(x=>shortDate(x.start)+' — '+shortDate(x.end)+' (до выезда) · минимум ночей '+Number(x.min)),
  d.longStay&&'Скидка '+d.longStay.percent+'% от '+d.longStay.nights+' ночей',
- d.minNights&&'Минимум ночей — '+d.minNights,d.zone&&zones[d.zone],d.rooms&&'Комнат — '+d.rooms,d.areaM2&&d.areaM2+' м²',d.bedCount&&'Кроватей — '+d.bedCount,d.beds&&'Спальных мест — '+d.beds,
- d.arrival&&'Заезд с '+d.arrival,d.departure&&'Выезд до '+d.departure,
+ d.zone&&zones[d.zone],d.rooms&&'Комнат — '+d.rooms,d.areaM2&&d.areaM2+' м²',d.bedCount&&'Кроватей — '+d.bedCount,d.beds&&'Спальных мест — '+d.beds,
  d.children&&'С детьми — '+petLabels[d.children],
- d.pets&&'С питомцами — '+petLabels[d.pets],
  ...(d.amenities||[]).map(k=>comforts[k])
  ].filter(Boolean);
  return (lines.length?'<p>'+e(lines.join(' · '))+'</p>':'') +termsBlock(d,version)+(d.rules?'<p class="copy">'+e(d.rules)+'</p>':'')
@@ -1356,9 +1368,55 @@ function today(w){
  box.innerHTML='<div class="stack">'+(cards||'<article class="panel"><h2>Нет активных поездок и заявок</h2><a class="textlink" href="/">Найти жильё →</a></article>')+
  (w.mode==='host'||w.mine.length?'<article class="panel"><h2>Моё жильё</h2><a class="textlink" href="#manage">'+(draft?'Продолжить объявление':w.mine.length?'Цены и календари':'Добавить жильё')+' →</a></article>':'')+'</div>'
 }
+function counted(n,one,few,many){
+ const a=n%100,b=n%10;
+ return n+' '+(a>=11&&a<=14?many:b===1?one:b>=2&&b<=4?few:many)
+}
+function housekeeping(w){
+ const root=document.createElement('details');
+ root.className='panel';
+ root.innerHTML='<summary>Уборка и помощники</summary><p>Помощник видит номер объекта, время уборки и может отметить выполнение. Время местное. Показаны выезды за прошлую неделю и на 30 дней вперёд.</p><div data-crew></div><p role="status"></p><div data-invite></div><label>Код от хозяина<input autocomplete="off" maxlength="32"></label><button type="button" data-crew-op="crewJoin">Принять приглашение</button>';
+ box.prepend(root);
+ const list=root.querySelector('[data-crew]'),status=root.querySelector('[role=status]'),invite=root.querySelector('[data-invite]'),input=root.querySelector('input');
+ let rev=0,timer,previous='',working=false;
+ async function load(){
+  clearTimeout(timer);
+  if(!root.open||!root.isConnected||document.hidden){list.replaceChildren();previous='';rev++;return}
+  const turn=++rev;
+  try{
+   const {access,jobs}=await call('crewList');
+   if(turn!==rev||!root.isConnected)return;
+   const html=w.mine.map(h=>{
+    const role=access.find(x=>+x.home===+h.id)?.role;
+    return '<p><b>№'+Number(h.id)+' · '+e(h.title)+'</b> · '+(role==='assigned'?'Есть помощник':role==='waiting'?'Ожидает принятия':'Без помощника')+'</p><button type="button" data-house="'+Number(h.id)+'" data-crew-op="'+(role?'crewRevoke':'crewInvite')+'">'+(role?'Отозвать доступ':'Создать приглашение')+'</button>'
+   }).join('')+access.filter(x=>x.role==='helper').map(x=>'<p>Вы помогаете с уборкой · №'+Number(x.home)+'</p>').join('')+'<h3>График уборки</h3>'+(jobs.map(j=>'<p>№'+Number(j.home)+' · после '+e(j.after)+(j.before?' · следующий заезд '+e(j.before):' · следующий заезд не назначен')+'</p>'+(j.done?'<strong>Выполнено</strong>':j.ready?'<button type="button" data-crew-op="crewDone" data-job="'+e(j.job)+'">Уборка выполнена</button>':'<small>Ожидается выезд</small>')).join('')||'<p>Заданий пока нет</p>');
+   if(previous!==html){list.innerHTML=html;previous=html}
+   if(!access.some(x=>x.role==='waiting'&&String(x.home)===invite.dataset.home))invite.replaceChildren()
+  }catch{if(turn===rev){list.textContent='Не удалось обновить график. Повторяем запрос…';previous=''}}
+  if(turn===rev&&root.isConnected&&root.open)timer=setTimeout(load,10000)
+ }
+ root.ontoggle=()=>{if(!root.open){invite.replaceChildren();input.value='';status.textContent=''}load()};
+ const refresh=()=>{if(root.isConnected)load();else document.removeEventListener('visibilitychange',refresh)};
+ document.addEventListener('visibilitychange',refresh);
+ root.onclick=async ev=>{
+  const b=ev.target,op=b.dataset.crewOp;
+  if(!op)return;
+  ev.stopPropagation();if(working)return;
+  if(op==='crewRevoke'&&!confirm('Отозвать доступ к уборке объекта №'+b.dataset.house+'?'))return;
+  working=true;b.disabled=true;rev++;clearTimeout(timer);status.textContent='Сохраняем…';
+  try{
+   const r=await call(op,{home:b.dataset.house,job:b.dataset.job,code:op==='crewJoin'?input.value.trim():undefined});
+   if(op==='crewJoin')input.value='';
+   status.textContent=op==='crewRevoke'?'Доступ отозван':'Готово';
+   if(r.code){invite.dataset.home=b.dataset.house;invite.innerHTML='<label>Одноразовый код для №'+Number(b.dataset.house)+' · действует сутки. Передайте помощнику лично. Введите в разделе «Моё жильё → Уборка и помощники».<input readonly value="'+e(r.code)+'"></label>';invite.querySelector('input').select()}
+  }catch(err){status.textContent=err.message}
+  finally{working=false;b.disabled=false;load()}
+ }
+}
 function manage(w){
  box.innerHTML=(w.mode==='host'?'<details class="panel" '+(!w.mine.length?'open':'')+'><summary>＋ Добавить жильё</summary>'+editor()+'</details>':'<section class="panel"> <h2>Принимайте гостей</h2><p>В этом же аккаунте можно путешествовать и сдавать жильё. Объявление появится в поиске только после проверки.</p><button class="primary" data-enable-host>Подключить сдачу жилья</button></section>')+'<div class="grid-hub">'+w.mine.map(h=>card(h,false)).join('')+'</div>';
  for(const f of box.querySelectorAll("form[data-action=edit]"))setupEditor(f,w);
+ housekeeping(w);
  filters(w.mine.map(h=>[box.querySelector('#home-'+Number(h.id)),h.title+' '+h.id,h.status||'draft']),statuses,'Название или номер жилья')
 }
 function previewChanges(diff){

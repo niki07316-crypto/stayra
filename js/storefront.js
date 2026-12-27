@@ -116,6 +116,10 @@
  }
  function deposit(h){return h.deposit==null?'Залог уточните у хозяина':+h.deposit?'Залог отдельно · '+Number(h.deposit).toLocaleString('ru')+' ₽':'Без залога'}
 
+function counted(n,one,few,many){
+ const a=n%100,b=n%10;
+ return n+' '+(a>=11&&a<=14?many:b===1?one:b>=2&&b<=4?few:many)
+}
  function recommendations(result,q){
   picks.replaceChildren();
   if(collection)return;
@@ -125,9 +129,14 @@
    for(const [key,value] of Object.entries(changes))value?fields.set(key,value):fields.delete(key);
    a.href='/search?'+fields;a.textContent=label;picks.append(a)
   }
+  const place=result.destination||q.city||'Россия',amount=counted(result.count,'объект','объекта','объектов');
+  document.title=place+' · '+amount+' — Простория';
+  const desc=document.querySelector('meta[name="description"]');
+  if(desc)desc.content=place+' · '+amount+' по выбранным условиям. '+(q.start?'Стоимость за весь срок.':'Базовые цены за ночь.');
+  if(el('destination'))el('destination').textContent=place;
   if(result.destination&&el('destination')){
    el('destination').textContent=[result.destination,q.region,q.district].filter(Boolean).join(' · ');
-   document.title=result.destination+' — жильё посуточно · Простория'
+
   }
   for(const key of locationFields){
    if(q[key])link(q[key]+' ×',key==='region'?{region:'',district:''}:{district:''});
@@ -389,6 +398,7 @@
      }else{pendingPhotos.set(img,request);nearby.observe(img)}
    }
    append('h3',h.title);
+   if(n)append('small',counted((Date.parse(q.finish)-Date.parse(q.start))/day,'ночь','ночи','ночей')+' · '+counted(+(q.people||1),'гость','гостя','гостей'));
    comforts(append('p',[h.city,h.region,h.district].filter(Boolean).join(' · ')+' · '+h.kind+' · До '+h.capacity+' чел.'),h.amenities);
    const basis={owner:'Право собственности',representative:'Полномочия представителя',lease:'Разрешение на сдачу по договору'}[h.proof?.basis];
    if(basis&&+h.proof.created>0)append('p','Проверено · '+basis+' · '+new Date(h.proof.created*1000).toLocaleDateString('ru'));
