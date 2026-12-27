@@ -75,3 +75,6 @@ article a{display:block;text-align:center}
 #samples article button:not(.save-home):hover{background:#971c39}
 
 #sample-body a.rate-link{background:none;color:#981338;text-decoration:underline;padding:6px;margin-bottom:10px}
+.city-space{display:flow-root;min-height:110px}
+.results .layout{min-height:65vh}
+@media(max-width:600px){.city-space{min-height:152px}}

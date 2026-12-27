@@ -17,3 +17,23 @@ body :is(a,button,input,textarea,select,summary,[tabindex]):focus-visible{outlin
 }
 .journey-footer div,.journey-footer b{min-width:0;overflow-wrap:anywhere}
 @media(max-width:420px){.journey-footer:not(:empty){grid-template-columns:1fr}}
+body :is(button:not(.leaflet-control *),summary,.textlink,#cards article>a,.journey a,#place-index a){min-height:44px;min-width:44px;box-sizing:border-box}
+#cards article>a,#place-index a,.textlink{display:inline-flex;align-items:center}
+#place-index{margin:12px 0;overflow-wrap:anywhere}
+#place-index summary,details>summary{cursor:pointer;line-height:1.55;padding-block:10px}
+#place-index ul{list-style:none;padding:0;margin:0}
+#place-index a{color:#193969;text-decoration:underline;text-underline-offset:3px}
+#place-index li+li{border-top:1px solid #e6dece}
+#cards .loading-photo{background:#eeeae4;color:transparent}
+#cards article strong,.offer>strong{display:block;min-height:1.5em}
+.month{min-width:0;max-width:min(100%,380px)}
+.month .days{overflow-x:auto;padding:6px;grid-template-columns:repeat(7,minmax(44px,1fr));scroll-padding:6px}
+.days button[aria-disabled=true]{opacity:.72;cursor:not-allowed}
+.offer-check footer{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between}
+#search-error button{margin-inline:8px;background:white;color:#942045;border:1px solid;border-radius:12px;padding:8px 12px}
+[data-warning]:not(:empty){display:block;font-weight:700;color:#982036}
+.results :is(#geo,#filters,.toolbar button,#options,#place-index)[hidden]{display:none}
+@media(max-width:440px){
+ .detail-grid #results .month .days{width:min(380px,100vw - 4px);position:relative;left:50%;transform:translateX(-50%);padding:4px;gap:0;box-sizing:border-box;background:white;border-radius:12px}
+ .detail-grid #results .days button:focus-visible{outline-offset:-3px;box-shadow:none!important}
+}

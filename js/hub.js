@@ -23,6 +23,14 @@ const {call,date,money,form,field,area,range,hidden,shortDate,nestedRoute,routeC
 function updateTimers(){
  for(const el of box.querySelectorAll('[data-deadline]')){
   const left=Math.max(0,Math.ceil((+el.dataset.deadline*1000-clockNow())/1000));
+  el.setAttribute('role','timer');
+  el.setAttribute('aria-live','off');
+  let alert=el.nextElementSibling;
+  if(!alert?.hasAttribute('data-warning')){
+   alert=document.createElement('span');alert.dataset.warning='';alert.setAttribute('role','status');el.after(alert)
+  }
+  const warning=!left?'Резерв истёк. Проверьте статус.':left<=60?'До окончания резерва не больше минуты.':'';
+  if(alert.textContent!==warning)alert.textContent=warning;
   el.textContent=left?'До окончания резерва · '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'Срок резерва вышел. Проверьте статус оплаты.';
   if(!left)el.closest('.license').querySelector('[data-action=payOnline]')?.remove()
  }
@@ -680,7 +688,7 @@ for(const type of ['click','keydown'])document.addEventListener(type,ev=>{
 
 function gallery(h){
  if(!h.photos?.length)return '';
- return `<div class="gallery" data-ids="${h.photos.map(Number).join(',')}"><img tabindex="0" role="button" aria-label="Открыть фотографии" alt="${e(h.title)}" data-photo="${+h.photos[0]}">${h.photos.length>1?'<div class="line"><button type="button" data-step="-1" aria-label="Предыдущее фото">‹</button><span>1 / '+h.photos.length+'</span><button type="button" data-step="1" aria-label="Следующее фото">›</button></div>':''}</div>`
+ return `<div class="gallery" data-ids="${h.photos.map(Number).join(',')}"><img width="900" height="600" style="height:auto" decoding="async" tabindex="0" role="button" aria-label="Открыть фотографии" alt="${e(h.title)}" data-photo="${+h.photos[0]}">${h.photos.length>1?'<div class="line"><button type="button" data-step="-1" aria-label="Предыдущее фото">‹</button><span>1 / '+h.photos.length+'</span><button type="button" data-step="1" aria-label="Следующее фото">›</button></div>':''}</div>`
 }
 const photoLoader=new IntersectionObserver(entries=>{
  for(const x of entries)if(x.isIntersecting){photoLoader.unobserve(x.target);loadImage(x.target)}
@@ -700,7 +708,7 @@ async function loadImage(img){
 }
 new MutationObserver(records=>{
  for(const record of records)for(const el of record.addedNodes)if(el.nodeType===1){
-  for(const image of el.querySelectorAll('img[data-photo]'))photoLoader.observe(image)
+  for(const image of el.querySelectorAll('img[data-photo]'))if(image.fetchPriority!=='high')photoLoader.observe(image)
  }
 }).observe(box,{childList:true,subtree:true});
 function uploads(h){
@@ -886,7 +894,7 @@ function connectHost(state){
 function guestDate(b){
  const month=b.closest('.month'),h=calendars.get(+month.dataset.key),f=box.querySelector('[data-action=reprice]');
  if(!f)return;const a=f.elements.start,z=f.elements.finish,d=b.dataset.guestDay;
- if(!a.value||z.value||d<=a.value){a.value=d;z.value='';a.dispatchEvent(new Event('input',{bubbles:true}));drawMonth(month);return}
+ if(!a.value||z.value||d<=a.value){a.value=d;z.value='';a.dispatchEvent(new Event('input',{bubbles:true}));drawMonth(month);month.querySelector('[data-guest-day="'+d+'"]')?.focus();return}
  z.value=d;f.requestSubmit()
 }
 
@@ -912,6 +920,8 @@ function listing(h,q){
  '<aside class="panel"><h2>Ваша поездка</h2>'+form('reprice',h,controls,'Проверить даты')+
  '<div id="summary">'+next+'</div></aside></div>';
  $('#ask-host form').hidden=true;tripTools(h,q,invalid);
+ const hero=box.querySelector('#results .gallery img[data-photo]');
+ if(hero){photoLoader.unobserve(hero);hero.fetchPriority='high';loadImage(hero)}
  Saved.recent(h.id);box.querySelector('#results').prepend(Saved.button(h.id));
  const edit=box.querySelector('[data-action=reprice]');
  if(location.hash==='#catalog/repeat'&&!a&&!b){
@@ -1130,7 +1140,7 @@ function drawMonth(el,move=0){
   const price=Number(item.rates?.[day]??item.price);
   const restriction=[forbidden(item.details,'noArrival',day)&&'без заезда',forbidden(item.details,'noDeparture',day)&&'без выезда'].filter(Boolean).join(', ');
   const cell=num+(restriction?'<small class="boundary" title="'+restriction+'">•</small>':'')+(!taken&&day>=today?'<small class="night-price">'+price+'</small>':'');
-  const label=day+' · '+money(price)+(sources.length?' · '+sources.map(originLabel).join(', '):'')+(taken?' занято':picked?' выбрано':' свободно')+(restriction?' · '+restriction:'');
+  const label=shortDate(day)+(day===start?' · заезд':'')+(day===finish?' · выезд':'')+' · '+money(price)+(sources.length?' · '+sources.map(originLabel).join(', '):'')+(taken?' занято':picked?' выбрано':' свободно')+(restriction?' · '+restriction:'');
   const endOnly=start&&!finish&&day>start;
   const guests=+(form?.elements.people?.value||1);
   const leaving=!owner&&endOnly;
@@ -1138,12 +1148,55 @@ function drawMonth(el,move=0){
    ((Date.parse(day)-Date.parse(start))/86400000>=minFor(item,start,day)&&Date.parse(day)-Date.parse(start)<=90*86400000&&!boundaryIssue(item,start,day)&&!full(item,start,day,guests)):
    !taken&&!forbidden(item.details,'noArrival',day));
   const only=leaving&&allowed&&(taken||forbidden(item.details,'noArrival',day));
-  html+=owner?'<button type="button" data-day="'+day+'" class="'+cls+'" aria-label="'+label+'" '+(day<today?'disabled':'')+'>'+cell+'</button>':!form?'<span class="'+cls+'" aria-label="'+label+'">'+cell+'</span>':'<button type="button" data-guest-day="'+day+'" class="'+(only?'checkout':cls)+'" aria-label="'+(only?day+' · только выезд':label)+'" '+(allowed?'':'disabled')+'>'+ (only?num+'<small>Выезд</small>':cell)+'</button>';
+  html+=owner?'<button type="button" data-day="'+day+'" class="'+cls+'" aria-label="'+label+'" '+(day<today?'disabled':'')+'>'+cell+'</button>':!form?'<span class="'+cls+'" aria-label="'+label+'">'+cell+'</span>':'<button type="button" data-guest-day="'+day+'" class="'+(only?'checkout':cls)+'" aria-label="'+(label+(only?' · только выезд':'')+(!allowed?' · выбор недоступен':''))+'" '+(allowed?'':'aria-disabled="true"')+'>'+ (only?num+'<small>Выезд</small>':cell)+'</button>';
   first.setUTCDate(num+1)
  }
  const limitText=[['noArrival','без заезда'],['noDeparture','без выезда']].map(([k,t])=>item.details?.[k]?.length?t+' — '+item.details[k].map(x=>weekdays[x-1]).join(', '):'').filter(Boolean).join('. ');
  el.innerHTML=html+'</div>'+(limitText?'<p>• '+limitText+'</p>':'')+'<small>Зачёркнутые ночи заняты. '+(owner?(start&&!finish?'Укажите дату выезда.':'Выберите заезд и выезд.'):'Минимум ночей — '+(item.minNights||1)+'. Даты подтверждает хозяин. '+(start&&!finish?'Выберите выезд.':'Выберите заезд.'))+'</small>'
 }
+box.addEventListener('invalid',ev=>{
+ const f=ev.target.form;
+ if(!f||!f.matches('[data-action="reprice"],[data-action="reserve"]'))return;
+ ev.preventDefault();
+ if(f.dataset.checking)return;
+ f.dataset.checking='1';
+ queueMicrotask(()=>{
+  delete f.dataset.checking;
+  const fields=Array.from(f.elements).filter(x=>x.willValidate&&!x.validity.valid);
+  f.querySelector('[data-issues]')?.remove();
+  if(!fields.length)return;
+  const group=document.createElement('div');
+  group.dataset.issues='';group.setAttribute('role','alert');
+  group.textContent='Проверьте заполнение полей';
+  for(const field of fields){
+   field.setAttribute('aria-invalid','true');
+   const jump=document.createElement('button');jump.type='button';
+   jump.textContent=(field.labels?.[0]?.firstChild?.textContent||'Поле')+' · '+field.validationMessage;
+   jump.onclick=()=>field.focus();group.append(jump);
+   field.addEventListener('input',function clear(){
+    if(!field.validity.valid)return;
+    field.removeAttribute('aria-invalid');field.removeEventListener('input',clear);
+    jump.remove();
+    if(!group.querySelector('button'))group.remove()
+   })
+  }
+  f.prepend(group);fields[0].focus()
+ })
+},true);
+box.addEventListener('keydown',ev=>{
+ const day=ev.target.closest('[data-guest-day],[data-day]');
+ if(!day||ev.altKey||ev.ctrlKey||ev.metaKey)return;
+ const step={ArrowLeft:-1,ArrowRight:1,ArrowDown:7,ArrowUp:-7}[ev.key];
+ if(!step)return;
+ ev.preventDefault();
+ const month=day.closest('.month'),value=day.dataset.guestDay||day.dataset.day;
+ const target=new Date(Date.parse(value)+step*86400000).toISOString().slice(0,10);
+ const offset=target.slice(0,7)===value.slice(0,7)?0:Math.sign(step);
+ if(offset&&(Number(month.dataset.month)+offset<0||Number(month.dataset.month)+offset>36))return;
+ if(offset)drawMonth(month,offset);
+ const next=month.querySelector('[data-guest-day="'+target+'"],[data-day="'+target+'"]');
+ if(next&&!next.disabled)next.focus()
+});
 box.addEventListener('toggle',ev=>{
  const el=ev.target.querySelector(':scope > .month');
  if(el&&ev.target.open)drawMonth(el)
@@ -1484,7 +1537,7 @@ async function render(message='',navigation=false){
  }catch(err){if(key===epoch)failure(err)}
 }
 box.onclick=async ev=>{
- const b=ev.target,key=epoch;
+ const b=ev.target.closest('.days button')||ev.target,key=epoch;
  try{
   if(b.dataset.event){
    const stamp=ms=>new Date(ms).toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
@@ -1548,7 +1601,7 @@ box.onclick=async ev=>{
    const el=b.closest('.month');drawMonth(el,+b.dataset.move);
    el.querySelector('[data-move="'+b.dataset.move+'"]').focus({preventScroll:true});return
   }
-  if(b.dataset.guestDay)return guestDate(b);
+  if(b.dataset.guestDay){if(b.getAttribute('aria-disabled')!=='true')guestDate(b);return}
   if(b.dataset.day)return selectDay(b.closest('.month'),b);
   if(b.hasAttribute('data-retry')||b.hasAttribute('data-refresh-help'))return render();
   if(b.id==='older'){const data=await call('chat',{thread,before:b.dataset.before});if(key===epoch)showChat(data,true)}

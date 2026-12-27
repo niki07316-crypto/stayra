@@ -228,6 +228,12 @@
    event.preventDefault();
    const panel=invalid.closest('#filters');
    if(panel?.hidden)el('filter-toggle').click();
+   const first=invalid;
+   const jump=document.createElement('button');
+   jump.type='button';jump.textContent='Исправить поле';
+   jump.onclick=()=>first.focus();
+   errors.append(' ',jump);
+   form.after(errors);
    invalid.focus();invalid.scrollIntoView({block:'center'});
  });
  // Only fixed categories. Never store input, labels, URL or account identifiers.
@@ -252,6 +258,7 @@
  form.noValidate=true;
  validate();
  function state(title,detail='',retry=false){
+   if(el('place-index'))el('place-index').hidden=true;
    el('heading').textContent=title;
    el('message').textContent=detail;
    el('retry').hidden=!retry;
@@ -365,9 +372,9 @@
      const x=document.createElement(tag);x.textContent=text;card.append(x);return x;
    }
    if(h.photos?.length){
-     const img=append('img','');img.alt='';img.hidden=true;
+     const img=append('img','');img.alt='';img.width=800;img.height=500;img.style.height='auto';img.classList.add('loading-photo');
      api('photo',{photo:String(h.photos[0])}).then(r=>{
-       if(r.jpeg){img.onload=()=>{img.classList.toggle('uncropped',img.naturalWidth/img.naturalHeight<1||img.naturalWidth/img.naturalHeight>2);img.hidden=false};img.src='data:image/jpeg;base64,'+r.jpeg}
+       if(r.jpeg){img.onload=()=>{img.classList.toggle('uncropped',img.naturalWidth/img.naturalHeight<1||img.naturalWidth/img.naturalHeight>2);img.classList.remove('loading-photo')};img.src='data:image/jpeg;base64,'+r.jpeg}
      }).catch(()=>{});
    }
    append('h3',h.title);
@@ -397,6 +404,7 @@
     const small=document.createElement('small');small.className='comfort-summary';small.textContent=deposit(h);card.querySelector('p').append(small);
     compareHome(card,h,url)
    }
+   card.dataset.location=[h.district,h.city].filter(Boolean).join(', ');
    card.dataset.home=h.id;if(h.point)card.dataset.point=h.point.join(',');el('cards').append(card);card.append(Saved.button(h.id));Saved.folderMenu(card,h.id);
  }
  let bbox,controller;
@@ -490,6 +498,18 @@
        const id=String(h.id);
        if(seen.has(id))continue;
        seen.add(id);render(h,+h.total,!!q.start,q)
+     }
+     const index=el('place-index');
+     if(index){
+      const links=Array.from(el('cards').children,card=>{
+       const item=document.createElement('li'),link=document.createElement('a');
+       link.textContent=(card.dataset.location||'Район не указан')+' — '+card.querySelector('h3').textContent;
+       link.href=card.querySelector('a[href*="hub"]').href;
+       link.onclick=()=>window.pathStats?.open();
+       item.append(link);return item
+      });
+      index.hidden=!links.length;
+      index.querySelector('ul').replaceChildren(...links.sort((a,b)=>a.textContent.localeCompare(b.textContent,'ru')))
      }
      next=result.next;
      if(el('options')){

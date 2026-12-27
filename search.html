@@ -8,9 +8,9 @@
 <meta name="description" content="Выберите город, даты и количество гостей для поиска жилья посуточно в России.">
 <link rel="stylesheet" href="vendor/fonts/style.css">
 <link rel="stylesheet" href="css/home.css">
-<link rel="stylesheet" href="css/storefront.css?v=14">
+<link rel="stylesheet" href="css/storefront.css?v=124">
 <script defer src="js/data.js?v=40"></script>
-<script defer src="js/storefront.js?v=114"></script>
+<script defer src="js/storefront.js?v=124"></script>
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="css/results.css?v=7">
 <script defer src="vendor/leaflet.js"></script>
@@ -23,7 +23,7 @@
 <meta name="theme-color" content="#101114">
 <link rel="stylesheet" href="css/install.css">
 <script defer src="js/install.js"></script>
-<link rel="stylesheet" href="css/access.css?v=114">
+<link rel="stylesheet" href="css/access.css?v=124">
 <script src="js/path-stats.js?v=114"></script>
 </head>
 <body class="results">
@@ -44,9 +44,9 @@
 </div></section>
 <section class="frame content">
 <h1 id="destination">Жильё по всей России</h1><div class="saved-nav"><a href="/search?favs=1&amp;people=1">♡ Избранное</a><a href="/search?recent=1&amp;people=1">Недавно смотрели</a><span id="saved-note"></span></div>
-<nav id="towns" aria-label="Выберите город"></nav>
+<div class="city-space"><nav id="towns" aria-label="Выберите город"></nav></div>
 <div class="toolbar"><button id="clear-area" hidden>Снять ограничение</button><button id="filter-toggle" aria-controls="filters">Фильтры</button><button id="map-toggle" aria-controls="geo">Скрыть карту</button></div>
-<div class="layout"><aside id="filters"><h2>Фильтры</h2><div class="refine">
+<div class="layout"><aside id="filters" aria-label="Фильтры жилья"><h2>Фильтры</h2><div class="refine">
 <label>Тип жилья<select name="kind" form="search-form"><option value="">Любой</option></select></label>
 <fieldset><legend id="budget">Бюджет за ночь, ₽</legend>
 <input name="low" form="search-form" type="number" min="0" max="999999999" aria-label="Минимальная цена" placeholder="От">
@@ -56,7 +56,7 @@
 <label class="pet-filter"><input type="checkbox" name="children" value="yes" form="search-form"> Можно с детьми</label>
 <fieldset class="comfort"><legend>Удобства</legend><label class="pet-filter"><input type="checkbox" name="wifi" value="yes" form="search-form"> Wi-Fi</label><label class="pet-filter"><input type="checkbox" name="kitchen" value="yes" form="search-form"> Кухня</label><label class="pet-filter"><input type="checkbox" name="parking" value="yes" form="search-form"> Парковка</label><label class="pet-filter"><input type="checkbox" name="ac" value="yes" form="search-form"> Кондиционер</label><label class="pet-filter"><input type="checkbox" name="washer" value="yes" form="search-form"> Стиральная машина</label><label class="pet-filter"><input type="checkbox" name="lift" value="yes" form="search-form"> Лифт</label></fieldset><label class="pet-filter"><input type="checkbox" name="pets" value="yes" form="search-form"> С питомцами</label></div>
 <button class="apply" form="search-form">Применить</button><button id="reset">Сбросить фильтры</button></aside>
-<div id="list"><div id="active-comforts" aria-label="Выбранные удобства"></div><h2 id="heading" tabindex="-1"  role="status">Проверяем предложения…</h2>
+<div id="list"><div id="active-comforts" aria-label="Выбранные удобства"></div><h2 id="heading" tabindex="-1" aria-live="polite">Проверяем предложения…</h2>
 <p id="message"></p>
 <button id="retry" hidden>Повторить</button>
 <section id="options" hidden>
@@ -64,14 +64,14 @@
 <div><label>Сначала <select id="order"><option value="price">Дешевле</option><option value="rating">Выше оценка</option><option value="distance" disabled>Ближе к ориентиру</option></select></label>
 <button id="flex" hidden>Сравнить даты</button></div><small id="order-note"></small>
 <div id="flex-list" aria-live="polite"></div></section>
-<details id="compare" hidden><summary></summary><div></div></details><div id="cards"></div>
+<details id="compare" hidden><summary></summary><div></div></details><details id="place-index" hidden><summary>Список по районам</summary><ul></ul></details><div id="cards" role="region" aria-labelledby="heading"></div>
 <section id="examples" hidden aria-label="Жильё с подтверждением хозяина">
 <div id="samples"></div>
 </section>
 <dialog id="sample" aria-labelledby="sample-name"><form method="dialog"><button autofocus>Закрыть ×</button></form><div data-nosnippet id="sample-body"></div></dialog>
 <button id="more" hidden>Показать ещё</button>
 <noscript>Для проверки доступности включите JavaScript.</noscript>
-</div><aside id="geo"><div class="area-tools"><button id="find-area" disabled>Искать здесь</button><button id="landmark" disabled aria-pressed="false">Метро и ориентиры</button><button id="forget-point" hidden>Убрать ориентир</button></div>
+</div><aside id="geo" aria-label="Карта жилья"><div class="area-tools"><button id="find-area" disabled>Искать здесь</button><button id="landmark" disabled aria-pressed="false">Метро и ориентиры</button><button id="forget-point" hidden>Убрать ориентир</button></div>
 <div id="point-tools" hidden><label>Ориентир <select id="point-type"><option>Метро</option><option>Вокзал</option><option>Университет</option><option>Достопримечательность</option><option>Остановка</option><option>Моё место</option></select></label>
 <p>Нажмите на нужное место на карте или переместите карту стрелками.</p><button id="near" type="button">Моё местоположение</button><button id="point-center">Выбрать центр карты</button></div>
 <p id="point-info" role="status" hidden></p><div id="map" aria-label="Карта жилья"></div><p id="map-status" role="status"></p></aside></div></section></main>
