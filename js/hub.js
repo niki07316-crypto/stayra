@@ -1452,6 +1452,7 @@ async function render(message='',navigation=false){
    catch{message='Статус оплаты уточняется. Проверьте его в карточке поездки.'}
    if(key!==epoch)return
   }
+  if(Array.isArray(w.stays))window.pathStats?.workspace(w);
   tabs(w);tell(message);
   if(page==='catalog'){
    homes=w.homes;catalog();
@@ -1683,7 +1684,7 @@ box.onsubmit=async ev=>{
   if(op==='archiveDemo'){tell('Копия сохранена');return}
   if(op==='payOnline'){if(res.url){const dest=new URL(res.url);if(dest.protocol!=='https:'||!['yoomoney.ru','yookassa.ru'].includes(dest.hostname))throw Error('Неверный адрес оплаты');location.assign(dest.href);return}await render();return}
   if(op==='paymentStatus'){await render('Статус платежа обновлён');return}
-  if(op==='reserve'){location.hash='stays';return}
+  if(op==='reserve'){window.pathStats?.sent(res.stay);location.hash='stays';return}
   if(op==='feed'){
    const out=f.closest('details').querySelector('.secret');
    out.innerHTML='<p>Скопируйте сейчас. Повторно ссылка не показывается.</p><input readonly aria-label="Адрес iCal"><button data-copy>Скопировать</button>';

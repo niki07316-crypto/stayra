@@ -1,0 +1,19 @@
+html{scroll-padding-block:6rem 10rem}
+body :is(a,button,input,textarea,select,summary,[tabindex]):focus-visible{outline:3px solid #134cc2!important;outline-offset:2px;box-shadow:0 0 0 6px white!important}
+#site-nav,.mast .frame,.mast .frame .journey,#site-nav .journey{flex-wrap:wrap;height:auto}
+:is(.mast .frame,#site-nav) a.host-door{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+#space,#list,#options,#filters,.journey a,.journey span,.panel,.offer,.frame,.toolbar,.layout,.travel form{min-width:0;overflow-wrap:anywhere}
+#options,#options label,.toolbar{flex-wrap:wrap}
+#options label,#order,select,input,button{max-width:100%;min-width:0}
+#cards article a,button,.journey a,.travel label{height:auto;white-space:normal}
+@media(max-width:940px){
+ .mast .frame .journey,#site-nav .journey{grid-template-columns:repeat(5,minmax(0,1fr))}
+ body{padding-bottom:calc(10em + env(safe-area-inset-bottom))}
+}
+@media(max-width:420px){
+ #search-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #search-form>*{min-width:0}
+ #search-form :is(.place,.party,.go){grid-column:1/-1}
+}
+.journey-footer div,.journey-footer b{min-width:0;overflow-wrap:anywhere}
+@media(max-width:420px){.journey-footer:not(:empty){grid-template-columns:1fr}}

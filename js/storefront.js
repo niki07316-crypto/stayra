@@ -365,7 +365,7 @@
      const x=document.createElement(tag);x.textContent=text;card.append(x);return x;
    }
    if(h.photos?.length){
-     const img=append('img','');img.alt=h.title;img.hidden=true;
+     const img=append('img','');img.alt='';img.hidden=true;
      api('photo',{photo:String(h.photos[0])}).then(r=>{
        if(r.jpeg){img.onload=()=>{img.classList.toggle('uncropped',img.naturalWidth/img.naturalHeight<1||img.naturalWidth/img.naturalHeight>2);img.hidden=false};img.src='data:image/jpeg;base64,'+r.jpeg}
      }).catch(()=>{});
@@ -388,10 +388,11 @@
     card.querySelector('p').append(note)
    }
    append('strong',total.toLocaleString('ru')+(n?' ₽ за весь срок':' ₽ за ночь по базовой цене'));
-   const url=new URL('hub.html',location.href);
+   const url=new URL('/hub',location.href);
    url.search=new URLSearchParams({...q,home:h.id});url.hash='catalog';
    const view=append('a','Посмотреть жильё');view.href=url;
-   view.onclick=()=>history.replaceState({...history.state,listing:String(h.id)},'');
+   view.setAttribute('aria-label',h.title+' · '+card.querySelector('strong').textContent+' · Посмотреть жильё');
+   view.onclick=()=>{window.pathStats?.open();history.replaceState({...history.state,listing:String(h.id)},'')};
    if(compare){
     const small=document.createElement('small');small.className='comfort-summary';small.textContent=deposit(h);card.querySelector('p').append(small);
     compareHome(card,h,url)
@@ -483,6 +484,7 @@
      if(!homes.length&&!el('examples').hidden){state('Найдено вариантов — '+el('samples').childElementCount,'Свободные даты подтверждает хозяин.');return}
      if(!homes.length){state('Нет подходящих вариантов','Попробуйте изменить даты, бюджет или число гостей.');return}
      el('heading').textContent='Найдено вариантов — '+(result.count+el('samples').childElementCount);
+     if(!append&&!collection)window.pathStats?.search();
      const seen=new Set(Array.from(el('cards').children,c=>c.dataset.home));
      for(const h of homes){
        const id=String(h.id);
