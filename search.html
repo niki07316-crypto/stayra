@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="css/home.css?v=505b2a87392c">
 <link rel="stylesheet" href="css/storefront.css?v=fd81db88bed5">
 <script src="js/routes.js?v=cbca3106d175"></script><script defer src="js/data.js?v=8550a5cf389a"></script>
-<script defer src="js/storefront.js?v=c7f51d0b1cf8"></script>
+<script defer src="js/storefront.js?v=f26d3d7aa616"></script>
 <link rel="stylesheet" href="vendor/leaflet.css?v=337bfca5cabd">
 <link rel="stylesheet" href="css/results.css?v=a5bfce43e09f">
 
@@ -25,14 +25,14 @@
 <script defer src="js/install.js?v=39b589f5a1e5"></script>
 <link rel="stylesheet" href="css/access.css?v=82eb5bb9bc98">
 <script src="js/path-stats.js?v=a26636eb97cc"></script>
-<link rel="stylesheet" href="css/screens.css?v=6191958f33e0">
+<link rel="stylesheet" href="css/screens.css?v=f17e0aab3627">
 <script defer src="js/dialogs.js?v=c4c1eba59efb"></script>
 </head>
 <body class="results">
 <a class="skip-results" href="#heading">К результатам поиска</a>
 <header class="mast"><div class="frame">
       <a class="wordmark" href="/"><svg aria-hidden="true" class="prostoria-mark" width="36" height="36" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#ff395e"><path d="M6 57V19Q6 6 19 6H58V57H45V18H25L37 24V53L19 61V18Q18 19 18 23V57Z"/></svg>простория</a>
-</div></header><script src="vendor/lucide.js?v=d45fe1b5878e"></script><script src="js/journey.js?v=3228675d721a"></script>
+</div></header><script src="vendor/lucide.js?v=d45fe1b5878e"></script><script src="js/journey.js?v=d7bd824b53b1"></script>
 <main>
 <section class="travel"><div class="frame">
 
@@ -48,7 +48,7 @@
 <div class="result-title"><h1 id="destination">Жильё по всей России</h1><nav class="saved-nav choices" aria-label="Выбор жилья"><a data-view-mode="" href="/search">Каталог</a><a data-view-mode="favs" href="/search?favs=1">Избранное</a><a data-view-mode="recent" href="/search?recent=1">Просмотры</a></nav></div>
 <div class="choice-info"><span id="saved-note" hidden></span></div><div class="choice-tools"><div class="city-space"><nav id="towns" aria-label="Выберите город"></nav></div>
 <div class="toolbar"><button id="clear-area" hidden>Снять ограничение</button><button id="filter-toggle" aria-controls="filters">Фильтры</button><button id="map-toggle" aria-controls="geo">Скрыть карту</button></div>
-</div><div class="layout"><aside id="filters" aria-label="Фильтры жилья"><h2>Фильтры</h2><div class="refine">
+</div><div class="layout"><aside hidden id="filters" aria-label="Фильтры жилья"><h2>Фильтры</h2><div class="refine">
 <label>Тип жилья<select name="kind" form="search-form"><option value="">Любой</option></select></label>
 <fieldset><legend id="budget">Бюджет за ночь, ₽</legend>
 <input name="low" form="search-form" type="number" min="0" max="999999999" aria-label="Минимальная цена" placeholder="От">
@@ -74,7 +74,7 @@
 <dialog id="sample" aria-labelledby="sample-name"><form method="dialog"><button autofocus>Закрыть ×</button></form><div data-nosnippet id="sample-body"></div></dialog>
 <details id="place-index" hidden><summary>Список по районам</summary><ul></ul></details><button id="more" hidden>Показать ещё</button>
 <noscript>Для проверки доступности включите JavaScript.</noscript>
-</div><aside id="geo" aria-label="Карта жилья"><div class="area-tools"><button id="find-area" disabled>Искать здесь</button><button id="landmark" disabled aria-pressed="false">Метро и ориентиры</button><button id="forget-point" hidden>Убрать ориентир</button></div>
+</div><aside hidden id="geo" aria-label="Карта жилья"><div class="area-tools"><button id="find-area" disabled>Искать здесь</button><button id="landmark" disabled aria-pressed="false">Метро и ориентиры</button><button id="forget-point" hidden>Убрать ориентир</button></div>
 <div id="point-tools" hidden><label>Ориентир <select id="point-type"><option>Метро</option><option>Вокзал</option><option>Университет</option><option>Достопримечательность</option><option>Остановка</option><option>Моё место</option></select></label>
 <p>Нажмите на нужное место на карте или переместите карту стрелками.</p><button id="near" type="button">Моё местоположение</button><button id="point-center">Выбрать центр карты</button></div>
 <p id="point-info" role="status" hidden></p><div id="map" aria-label="Карта жилья"></div><p id="map-status" role="status"></p></aside></div></section></main>

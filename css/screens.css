@@ -382,3 +382,16 @@ body :is(.mast,#site-nav):has(.areas:not([hidden])) .wordmark{font-size:18px}
 body :is(.mast,#site-nav) .areas a{font-size:11px;padding:0 6px;white-space:nowrap}
 body :is(.mast,#site-nav):has(.areas:not([hidden])) .wordmark{font-size:17px}
 }
+
+body a.skip-main{position:fixed;left:12px;top:10px;z-index:10000;transform:translateY(-160%);background:#fff;color:#161616;padding:14px;border-radius:12px;font-weight:700}
+body a.skip-main:focus{transform:none}
+html body :is(a,button,input,textarea,select,summary,[tabindex]):focus-visible{outline:3px solid #134ddd!important;outline-offset:1px;box-shadow:0 0 0 5px white!important;scroll-margin-block:120px 155px}
+body .month .days button:focus-visible,body .gallery img:focus-visible{outline-offset:-5px;position:relative;z-index:2}
+body #message[data-tone=error]{color:#932a15}
+body .hub .trip-total{height:auto;white-space:normal;line-height:1.35;overflow-wrap:anywhere}
+body #summary,body .hub .list-price{overflow-wrap:anywhere;min-width:0}
+@media(max-width:950px){
+body.results .city-space{min-height:42px}
+body.results #list{min-height:60vh}
+body .hub .calendar-link .days [aria-disabled=true]{color:#595650}
+}

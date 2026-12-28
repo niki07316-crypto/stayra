@@ -16,6 +16,14 @@ if(!window.Prostoria){
 }
 
  const header=document.querySelector('.mast .frame,#site-nav');
+ const skip=document.createElement('a');
+ skip.className='skip-main';skip.href='#main';skip.textContent='К содержанию';
+ skip.onclick=event=>{
+  const main=document.querySelector('main')||document.getElementById('panel');
+  event.preventDefault();
+  if(main){main.tabIndex=-1;main.focus({preventScroll:true});main.scrollIntoView({block:'start'})}
+ };
+ document.body.prepend(skip);
  const paths=Prostoria.paths;
  const links=[
  [paths.search, 'search','Поиск'],[paths.saved,'heart','Избранное'],

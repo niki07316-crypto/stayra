@@ -490,7 +490,8 @@ function counted(n,one,few,many){
    const signal=action==='search'?controller.signal:null,request=new AbortController();
    const abort=()=>request.abort();
    signal?.addEventListener('abort',abort,{once:true});
-   const timer=setTimeout(abort,15000);
+   let timedOut=false;
+   const timer=setTimeout(()=>{timedOut=true;abort()},15000);
    try{
     const response=await fetch('https://api.stayra.ru/',{
      method:'POST',credentials:'omit',redirect:'error',signal:request.signal,
@@ -509,6 +510,9 @@ function counted(n,one,few,many){
         typeof h.city!=='string'||typeof h.title!=='string'))throw SyntaxError();
     }
     return result
+    }catch(error){
+     if(timedOut)throw Object.assign(Error('timeout'),{timeout:true});
+     throw error
    }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
  }
  const published=window.StayraData.LISTINGS;
@@ -841,7 +845,7 @@ function counted(n,one,few,many){
      if(error.status===400){state('Проверьте параметры поиска','Измените даты, тип жилья или бюджет.');return}
      if(append){more.hidden=false;el('message').textContent='Не удалось загрузить продолжение. Повторите попытку.';return}
      inventory([],false);cityLinks(published.map(h=>h.city),q);showPublished(q);
-     state(error instanceof SyntaxError?'Не удалось прочитать ответ каталога':navigator.onLine?'Нет связи с каталогом':'Нет подключения к интернету','Ваш выбор сохранён. Повторите проверку.'+(error.trace||''),true);
+     state(error.timeout?'Каталог не ответил за 15 секунд':error instanceof SyntaxError?'Не удалось прочитать ответ каталога':navigator.onLine?'Нет связи с каталогом':'Нет подключения к интернету','Ваш выбор сохранён. Повторите проверку.'+(error.trace||''),true);
    }
  }
  document.addEventListener('map-search',event=>{
@@ -862,7 +866,14 @@ function counted(n,one,few,many){
  }
  document.addEventListener('sort-all',fillSorted);
  more.onclick=()=>load(true);
- el('retry').onclick=()=>load();
+ el('message').setAttribute('role','status');
+ el('retry').setAttribute('aria-describedby','message');
+ el('retry').onclick=async()=>{
+  const title=el('heading');
+  title.tabIndex=-1;title.focus({preventScroll:true});
+  await load();
+  if(document.activeElement===title&&!el('retry').hidden)el('retry').focus()
+ };
  load();
 })();
 

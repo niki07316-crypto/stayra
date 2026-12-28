@@ -883,7 +883,7 @@ function enlarge(target){
  let index=photos.indexOf(target.dataset.photo),touch;
  const modal=document.createElement('dialog');
  modal.className='viewer';modal.setAttribute('aria-label','Фотографии жилья');
- modal.innerHTML='<button autofocus aria-label="Закрыть фотографии">Закрыть</button><img alt=""><footer><button aria-label="Назад">‹</button><span aria-live="polite"></span><button aria-label="Вперёд">›</button></footer>';
+ modal.innerHTML='<button autofocus aria-label="Закрыть фотографии">Закрыть</button><img alt=""><footer><button aria-label="Предыдущая фотография">‹</button><span aria-live="polite"></span><button aria-label="Следующая фотография">›</button></footer>';
  const image=modal.querySelector('img'),[close,prev,next]=modal.querySelectorAll('button');
  function step(delta){
   index=(index+delta+photos.length)%photos.length;
@@ -1578,15 +1578,18 @@ box.addEventListener('keydown',ev=>{
  const day=ev.target.closest('[data-guest-day],[data-day]');
  if(!day||ev.altKey||ev.ctrlKey||ev.metaKey)return;
  const step={ArrowLeft:-1,ArrowRight:1,ArrowDown:7,ArrowUp:-7}[ev.key];
- if(!step)return;
+ if(!step&&!['Home','End'].includes(ev.key))return;
  ev.preventDefault();
  const month=day.closest('.month'),value=day.dataset.guestDay||day.dataset.day;
- const target=new Date(Date.parse(value)+step*86400000).toISOString().slice(0,10);
- const offset=target.slice(0,7)===value.slice(0,7)?0:Math.sign(step);
+ const dow=(new Date(value).getUTCDay()+6)%7;
+ const shift=step??(ev.key==='Home'?-dow:6-dow);
+ const target=new Date(Date.parse(value)+shift*86400000).toISOString().slice(0,10);
+ const offset=target.slice(0,7)===value.slice(0,7)?0:Math.sign(shift);
  if(offset&&(Number(month.dataset.month)+offset<0||Number(month.dataset.month)+offset>36))return;
  if(offset)drawMonth(month,offset);
  const next=month.querySelector('[data-guest-day="'+target+'"],[data-day="'+target+'"]');
- if(next&&!next.disabled)next.focus()
+ if(next&&!next.disabled)next.focus();
+ else if(offset){drawMonth(month,-offset);month.querySelector('[data-guest-day="'+value+'"],[data-day="'+value+'"]')?.focus()}
 });
 box.addEventListener('toggle',ev=>{
  const el=ev.target.querySelector(':scope > .month');
