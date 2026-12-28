@@ -976,13 +976,46 @@ function tripTools(h,q,invalid){
   }
  }
  const safe=publicTrip(h,q);
- share.onclick=async()=>{
-  const clean=document.querySelector('meta[name="listing-id"]')?.content===String(h.id);
-  if(clean)for(const key of [...safe.keys()])safe.delete(key);
-  const text=location.origin+(clean?'/home-'+h.id:'/hub')+(safe.size?'?'+safe:'')+(clean?'':'#catalog');
-  try{await navigator.clipboard.writeText(text);message.textContent='Ссылка скопирована'}
-  catch{const input=document.createElement('input');input.readOnly=true;input.value=text;input.setAttribute('aria-label','Ссылка на жильё');message.replaceChildren(input);input.select()}
+ const modal=box.querySelector('.share-room'),include=modal.querySelector('input[type=checkbox]');
+ modal.querySelector('.close-share').onclick=()=>modal.close();
+ const copy=modal.querySelector('.copy-link'),urlField=modal.querySelector('[readonly]');
+ const quote=invalid?null:quotes.get(+h.id);
+ const period=quote?shortDate(quote.start)+' — '+shortDate(quote.finish)+' · '+counted(+quote.people,'гость','гостя','гостей'):'';
+ modal.querySelector('h2').textContent=h.title;
+ modal.querySelector('small').textContent=period;
+ const clean=document.querySelector('meta[name="listing-id"]')?.content===String(h.id);
+ function refreshLink(){
+  const url=new URL(clean?'/home-'+h.id:'/hub',location.origin);
+  if(!clean){url.searchParams.set('home',h.id);url.hash='catalog'}
+  if(include.checked&&quote&&quotes.get(+h.id)===quote){
+   for(const k of ['start','finish','people'])url.searchParams.set(k,quote[k]);
+  }
+  urlField.value=url.href;
+  message.textContent='';
+  copy.textContent='Скопировать ссылку';
+ }
+ share.onclick=()=>{
+  include.checked=false;
+  include.closest('label').hidden=!quote||quotes.get(+h.id)!==quote;
+  refreshLink();modal.showModal()
  };
+ include.onchange=refreshLink;
+ urlField.onclick=()=>urlField.select();
+ copy.onclick=async()=>{
+  const text=urlField.value;
+  try{
+   await navigator.clipboard.writeText(text);
+   if(text===urlField.value&&modal.open){message.textContent='Ссылка скопирована';copy.textContent='Скопировать ещё раз'}
+  }catch{
+   urlField.focus();urlField.select();message.textContent='Скопируйте выделенную ссылку вручную.'
+  }
+ };
+ if(period){
+  const info=document.createElement('span');
+  info.className='room-period';
+  info.textContent=period+' · '+money(quote.total)+' за весь срок';
+  share.before(info)
+ }
  const ask=$('#ask-host');
  const link=new URLSearchParams(safe);link.set('ask','1');link.set('city',h.city);
  ask.querySelector('a').href='/account?'+link;
@@ -1036,12 +1069,16 @@ function listing(h,q){
  field('Выезд','finish',b,'date','required min="'+e(h.today||Stayra.TODAY)+'"')+
  field('Всего гостей','people',guests,'number','required min="1" max="'+Number(h.capacity)+'"');
  const next=invalid?nextDates(h,a,b,n,guests):offer(h,a,b,guests,n);
- box.innerHTML='<a class="textlink" href="/search?'+e(back.toString())+'">← Вернуться к поиску</a>'+
+ box.innerHTML='<div class="room-actions"><a class="textlink" href="/search?'+e(back.toString())+'">← Вернуться к поиску</a>'+
+ '<button type="button" id="share-trip" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 13v7h16v-7"/></svg>Поделиться</button></div>'+
+ '<dialog class="share-room" aria-label="Поделиться жильём"><button class="close-share" type="button" aria-label="Закрыть" autofocus>×</button><p>Поделиться жильём</p><h2></h2>'+
+ '<label><input type="checkbox"><span>Добавить даты и гостей<small></small></span></label>'+
+ '<input readonly aria-label="Ссылка на жильё"><button class="copy-link" type="button">Скопировать ссылку</button><span id="share-info" role="status"></span></dialog>'+
  '<nav class="room-nav" aria-label="В карточке">'+
  [['.gallery','Фотографии'],['#results h2','Описание'],['.neighborhood','Район'],['.calendar-link','Календарь'],['#ask-host','Написать хозяину'],['[data-action=reprice]','Даты и цена']].filter((_,j)=>j||h.photos?.length).map(([target,title])=>'<button type="button" data-jump="'+target+'">'+title+'</button>').join('')+'</nav>'+
  '<div class="detail-grid"><article class="panel" id="results">'+info(h,true)+neighborhood(h)+comments(h)+
  housingReport(h)+'<details class="calendar-link"><summary>Посмотреть календарь</summary>'+monthWidget(h)+'</details>'+
- '<button type="button" id="share-trip">Скопировать ссылку</button><span id="share-info" role="status"></span><details id="ask-host" data-id="'+Number(h.id)+'"><summary>Написать хозяину</summary><a class="textlink">Войти и задать вопрос</a>'+form('send',h,area('Сообщение','text',1000),'Отправить',true)+'</details></article>'+
+ '<details id="ask-host" data-id="'+Number(h.id)+'"><summary>Написать хозяину</summary><a class="textlink">Войти и задать вопрос</a>'+form('send',h,area('Сообщение','text',1000),'Отправить',true)+'</details></article>'+
  '<aside class="panel"><h2>Ваша поездка</h2><p>Заезд, выезд и срок отмены — по времени объекта'+(zones[h.details?.zone]?' · '+e(zones[h.details.zone]):'')+'</p>'+form('reprice',h,controls,'Проверить даты')+
  '<div id="summary">'+next+'</div></aside></div>';
  $('#ask-host form').hidden=true;tripTools(h,q,invalid);
@@ -1068,7 +1105,7 @@ function listing(h,q){
  const suggestions=document.createElement('section');
  suggestions.className='similar';suggestions.setAttribute('aria-live','polite');box.append(suggestions);
  similarHomes(h,q,suggestions);
- edit.oninput=()=>{box.querySelector('.trip-total')?.remove();suggestions.remove();quotes.delete(+h.id);$('#summary').textContent='Проверьте даты, чтобы обновить стоимость.'};
+ edit.oninput=()=>{box.querySelector('.room-period')?.remove();box.querySelector('.trip-total')?.remove();suggestions.remove();quotes.delete(+h.id);$('#summary').textContent='Проверьте даты, чтобы обновить стоимость.'};
 }
 function catalog(){
  box.innerHTML='<section class="panel">'+form('filter',null,'<div class="fields">'+field('Город','city','','text','placeholder="Вся Россия"')+field('Гости','capacity',1,'number','required min="1" max="50"')+'</div>'+range(''),'Найти жильё',true)+'</section><p>Выберите даты для расчёта стоимости и отправки заявки. Не переводите предоплату напрямую.</p><div class="grid-hub" id="results"></div>';

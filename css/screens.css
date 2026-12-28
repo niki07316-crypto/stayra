@@ -228,3 +228,27 @@ main:has(.profile-sections)>section{padding:0}
 body .journey-footer:not(:empty){grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:360px){.mast .frame .wordmark,body #site-nav .wordmark{font-size:20px}.mast .frame .wordmark svg,body #site-nav .wordmark svg{width:24px}}
+.hub .room-actions{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}
+.hub .room-actions a{margin-right:auto}
+.hub .room-actions #share-trip{display:flex;align-items:center;gap:6px;border-radius:28px;background:transparent;color:var(--ink);border:1px solid var(--divider);padding:10px 15px;margin:0}
+.room-actions svg{width:18px;height:18px}
+.hub .room-actions #share-trip:hover{background:#fff}
+.room-period{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
+.hub .share-room{width:min(450px,94vw);max-height:90dvh;padding:26px;border:0;border-radius:24px;color:var(--ink);background:var(--canvas);margin:auto}
+.share-room::backdrop{background:#151412ad}
+.hub .share-room .close-share{float:right;border-radius:50%;width:42px;height:42px;padding:0;font-size:23px}
+.hub .share-room p{font-size:14px;margin:8px 0 22px}
+.hub .share-room h2{font:500 32px/1.06 var(--display);letter-spacing:-.03em;overflow-wrap:anywhere;clear:both}
+.hub .share-room label:not([hidden]){display:flex;align-items:center;gap:12px;margin:18px 0;cursor:pointer}
+.hub .share-room input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+.share-room small{display:block;margin-top:3px}
+.hub .share-room input[readonly]{width:100%;margin:12px 0}
+.hub .share-room .copy-link{width:100%;border-radius:32px;background:var(--accent);color:white;min-height:48px}
+.hub #share-info:not(:empty){margin-top:14px;font-size:14px}
+@media(max-width:720px){
+.hub .room-actions{gap:4px;font-size:13px}
+.hub .room-actions #share-trip{font-size:13px;padding:8px}
+.room-period{order:3;flex-basis:100%;font-size:13px}
+}
+.hub .detail-grid .gallery{background:#eee9e1}
+.hub .detail-grid .gallery img[data-photo]:not([src]):not(:focus-visible){opacity:0}
