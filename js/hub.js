@@ -190,7 +190,7 @@ function changeHistory(h){
   const before=JSON.parse(r.before_json),after=JSON.parse(r.after_json);
   const amount=x=>x==null?'Базовый тариф':money(x);
   return '<details><summary>'+date(r.at)+' · хозяин №'+Number(r.actor)+' · '+(r.undo?'откат №'+Number(r.undo):'изменение №'+Number(r.id))+'</summary>'+
-   Object.keys(before).map(day=>'<p>'+shortDate(day)+' · '+amount(before[day])+' → '+amount(after[day])+'</p>').join('')+
+   Object.keys(before).sort().map(day=>'<p>'+shortDate(day)+' · '+amount(before[day])+' → '+amount(after[day])+'</p>').join('')+
    (r.undo?'':+r.reverted?'<small>Отменено</small>':form('undoRate',h,hidden('change',r.id),'Вернуть прежние тарифы'))+'</details>'
  }).join('')
 }
@@ -856,6 +856,7 @@ function pricing(h){
 async function encodePhoto(file){
  if(!file?.size||file.size>15000000||!['image/jpeg','image/webp','image/png'].includes(file.type))throw Error('Выберите JPEG, WebP или PNG до 15 МБ');
  const image=await createImageBitmap(file).catch(()=>{throw Error('Не удалось прочитать изображение')});
+ if(image.width*image.height>50000000){image.close();throw Error('Уменьшите снимок до 50 мегапикселей')}
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
  for(const edge of [1500,1200,900,640]){
   const scale=Math.min(1,edge/Math.max(image.width,image.height));
@@ -970,7 +971,7 @@ function uploads(h){
  const photos=h.photos||[];
  return `<details class="uploads"><summary>Фотографии · ${photos.length}</summary><p>Первая фотография будет обложкой. Изменения фотографий требуют повторной проверки.</p>
  <div class="thumbs">${photos.map((id,i)=>'<div><img alt="Фото '+(i+1)+'" data-photo="'+Number(id)+'">'+(i?form('cover',h,hidden('photo',id),'На обложку'):'<strong>Обложка</strong>')+(i>1?form('reorder',h,hidden('photo',id)+hidden('position',i),'Раньше'):'')+(i<photos.length-1?form('reorder',h,hidden('photo',id)+hidden('position',i+2),'Позже'):'')+form('erase',h,hidden('photo',id),'Удалить №'+(i+1))+'</div>').join('')}</div>
- ${photos.length<12?form('upload',h,'<label>JPEG, PNG или WebP до 15 МБ<input type="file" name="file" accept="image/jpeg,image/png,image/webp" required></label>','Добавить фото',true):''}</details>`
+ ${photos.length<12?form('upload',h,'<label>JPEG, PNG или WebP до 15 МБ и 50 Мп. Длинная сторона до 1500 пикселей, метаданные исходника удаляются.<input type="file" name="file" accept="image/jpeg,image/png,image/webp" required></label>','Добавить фото',true):''}</details>`
 }
 function roomFacts(h){
  const d=h.details||{},known=new Set(d.amenities||[]);
@@ -1262,6 +1263,7 @@ function publicDetails(d={},version){
  return (lines.length?'<p>'+e(lines.join(' · '))+'</p>':'') +termsBlock(d,version)+(d.rules?'<p class="copy">'+e(d.rules)+'</p>':'')
 }
 const zones={'Europe/Moscow':'Москва · UTC+3','Europe/Kaliningrad':'Калининград · UTC+2','Europe/Samara':'Самара · UTC+4','Asia/Yekaterinburg':'Екатеринбург · UTC+5','Asia/Omsk':'Омск · UTC+6','Asia/Krasnoyarsk':'Красноярск · UTC+7','Asia/Irkutsk':'Иркутск · UTC+8','Asia/Yakutsk':'Якутск · UTC+9','Asia/Vladivostok':'Владивосток · UTC+10','Asia/Magadan':'Магадан · UTC+11','Asia/Kamchatka':'Камчатка · UTC+12'};
+addEventListener('online',()=>document.querySelectorAll('.home-wizard').forEach(f=>f.retryDraft?.()));
 function setupEditor(f,w){
  const {home,version}=f.dataset;
  const item=w.mine.find(h=>h.id==home)||{},h={...item,...item.proposal};
@@ -1321,7 +1323,7 @@ function setupEditor(f,w){
  };
  function jump(input){
   show(pages.findIndex(p=>p.contains(input)));
-  const d=input.closest('details');if(d)d.open=true;
+  for(let d=input.closest('details');d;d=d.parentElement?.closest('details'))d.open=true;
   input.focus()
  }
  function show(i){
@@ -1331,22 +1333,67 @@ function setupEditor(f,w){
   if(index===4){
    const values=new FormData(f),data=Object.fromEntries(values);
    const preview=pages[4];
-   preview.innerHTML='<h3>Как увидит гость</h3>'+info({photos:h.photos,title:data.title,description:data.description,city:data.city,price:+data.price,kind:data.kind,capacity:data.capacity,details:{included:+data.included,perExtra:+data.perExtra,specialNights:[1,2].map(i=>({start:data['specialStart'+i],end:data['specialEnd'+i],min:+data['specialMin'+i]})).filter(x=>x.start&&x.end&&x.min),arrival:data.arrival,departure:data.departure,deposit:+data.deposit,receiver:data.receiver,refundHours:+data.refundHours,quiet:data.quiet,age:+data.age,smoking:data.smoking,rules:data.rules,cancelPolicy:data.cancelPolicy,pets:data.pets,children:data.children,rooms:+data.rooms,areaM2:+data.areaM2,bedCount:+data.bedCount,minNights:+data.minNights,zone:data.zone,noArrival:values.getAll('noArrival'),noDeparture:values.getAll('noDeparture'),longStay:data.longNights&&data.longPercent?{nights:+data.longNights,percent:+data.longPercent}:null,amenities:values.getAll('amenities')}})+'<p>После сохранения откроется раздел фотографий. Объявление отправляется на проверку отдельно.</p>';
+   preview.innerHTML='<h3>Как увидит гость</h3><small>Предпросмотр · только для вас</small>'+info({photos:h.photos,title:data.title,description:data.description,city:data.city,price:+data.price,kind:data.kind,capacity:data.capacity,details:{included:+data.included,perExtra:+data.perExtra,specialNights:[1,2].map(i=>({start:data['specialStart'+i],end:data['specialEnd'+i],min:+data['specialMin'+i]})).filter(x=>x.start&&x.end&&x.min),arrival:data.arrival,departure:data.departure,deposit:+data.deposit,receiver:data.receiver,refundHours:+data.refundHours,quiet:data.quiet,age:+data.age,smoking:data.smoking,rules:data.rules,cancelPolicy:data.cancelPolicy,pets:data.pets,children:data.children,rooms:+data.rooms,areaM2:+data.areaM2,bedCount:+data.bedCount,minNights:+data.minNights,zone:data.zone,noArrival:values.getAll('noArrival'),noDeparture:values.getAll('noDeparture'),longStay:data.longNights&&data.longPercent?{nights:+data.longNights,percent:+data.longPercent}:null,amenities:values.getAll('amenities')}})+'<p>После сохранения откроется раздел фотографий. Объявление отправляется на проверку отдельно.</p>';
    for(const img of preview.querySelectorAll('[data-photo]'))photoLoader.observe(img)
   }
   quality()
  }
  names.forEach((name,i)=>make(nav,(i+1)+' · '+name,()=>show(i)));
  const prev=make(tools,'Назад',()=>show(index-1)),next=make(tools,'Дальше',()=>show(index+1));
+ const fingerprint=note=>note?JSON.stringify([+note.version,+note.step,JSON.parse(note.inputs)]):'';
+ const lookup=data=>data.editNotes?.find(x=>+x.home===+home);
+ let expected=fingerprint(lookup(w)),timer,dirty=false,serial=0,finished=false;
+ const guarded=async task=>{
+  const run=async()=>{
+   if(!f.isConnected||finished)return;
+   const fresh=await call('workspace');
+   const obj=fresh.mine.find(x=>+x.id===+home);
+   if(!f.isConnected||finished)return;
+   if((home&&Number(obj?.proposal?.version??obj?.version)!==+version)||fingerprint(lookup(fresh))!==expected)
+    throw Error('Черновик изменён в другой вкладке. Ваш ввод остался здесь. Скопируйте нужные правки и обновите страницу.');
+   return task()
+  };
+  return navigator.locks?navigator.locks.request('prostoria-editor-'+home,run):run()
+ };
+ f.commitEdit=data=>{
+  clearTimeout(timer);
+  return guarded(async()=>{
+   const result=await call('edit',data);
+   finished=true;dirty=false;return result
+  })
+ };
  const save=make(tools,'Сохранить шаг',async()=>{
-  save.disabled=true;
+  if(save.disabled||!f.isConnected||finished)return;
+  clearTimeout(timer);save.disabled=true;
+  const revision=serial;
   try{
-   const inputs=stepInputs().map((x,i)=>[i,x.type==='checkbox'?String(+x.checked):x.value]);
-   await call('saveStep',{home,version,inputs,step:String(index+1)});
-   state.textContent='Шаг сохранён в аккаунте. Публичная карточка не менялась.'
-  }catch(err){state.textContent=err.message}finally{save.disabled=false}
+   state.textContent='Сохраняем…';
+   await guarded(async()=>{
+    const inputs=stepInputs().map((x,i)=>[i,x.type==='checkbox'?String(+x.checked):x.value]);
+    const step=String(index+1);
+    await call('saveStep',{home,version,inputs,step});
+    expected=JSON.stringify([+version,+step,inputs]);
+    dirty=revision!==serial;
+    state.textContent=dirty?'Есть новые правки':'Шаг сохранён в аккаунте. Публичная карточка не менялась.'
+   })
+  }catch(err){
+   state.textContent=navigator.onLine?err.message:'Нет сети. Оставьте вкладку открытой, повторим при подключении.'
+  }finally{save.disabled=false;if(serial!==revision&&dirty)schedule()}
  });
- f.addEventListener('input',()=>{state.textContent='Есть несохранённые изменения';quality()});
+ function schedule(){clearTimeout(timer);timer=setTimeout(()=>save.click(),2500)}
+ f.addEventListener('input',()=>{serial++;dirty=true;state.textContent='Есть несохранённые изменения';quality();schedule()});
+ f.retryDraft=()=>{if(dirty)save.click()};
+ for(const b of f.closest('article')?.querySelectorAll('[data-correct]')||[]){
+  b.onclick=()=>{
+   if(b.dataset.correct==='photos'){
+    const uploads=b.closest('article').querySelector('.uploads');
+    if(uploads){uploads.open=true;(uploads.querySelector('input[type=file]')||uploads.querySelector('summary'))?.focus();return}
+   }
+   f.closest('details').open=true;
+   const input=f.elements.namedItem(b.dataset.correct);
+   if(input?.focus)jump(input);else show(0)
+  }
+ }
  f.addEventListener('invalid',ev=>{ev.preventDefault();if(!f.querySelector('[data-invalid]')){const x=ev.target;x.dataset.invalid='1';jump(x);state.textContent=x.validationMessage;queueMicrotask(()=>delete x.dataset.invalid)}},true);
  show(draft?draft.step-1:0);
  if(draft){state.textContent='Открыт сохранённый шаг';f.closest('details').open=true}
@@ -1367,7 +1414,10 @@ function rateCheck(f,data){
   count++;total+=Number(h.rates?.[day.toISOString().slice(0,10)]??h.price)
  }
  if(!count)throw Error('В этом периоде нет выбранных дней');
- return confirm(data.start+' → '+data.finish+' · '+days.map(x=>weekdays[x-1]).join(', ')+'\nНочей · '+count+'\nСумма базовых тарифов без скидки за срок · '+money(total)+' → '+money(count*+data.price)+'\nСуществующие брони сохранят цену. Применить?')
+ const excluded=(Date.parse(data.finish)-Date.parse(data.start))/86400000-count;
+ const delta=count*Number(data.price)-total;
+ const skip=weekdays.filter((_,i)=>!days.includes(String(i+1))).join(', ');
+ return confirm(data.start+' → '+data.finish+' · '+days.map(x=>weekdays[x-1]).join(', ')+'\nНочей · '+count+'\nПропущено ночей · '+excluded+(excluded?' ('+skip+')':'')+'\nДата выезда не включена.\nСумма базовых тарифов без скидки за срок · '+money(total)+' → '+money(count*+data.price)+'\nИзменение · '+(delta>0?'+':'')+money(delta)+'\nСуществующие брони сохранят цену. Применить?')
 }
 function editor(h={}){
  const d=h.details||{},priv=h.private||{};
@@ -1578,7 +1628,7 @@ function channelPanel(h){
  const select='<label>Канал<select name="channel">'+Array.from({length:9},(_,i)=>'<option value="'+(i?'ics:'+(i+1):'ics')+'">Канал '+(i+1)+'</option>').join('')+'</select></label>';
  const rows=channels.map(c=>{
   const id=hidden('channel',c.channel);
-  return '<div class="sync-row"><b>Канал '+number(c.channel)+' · '+(+c.remote?'по ссылке':'файл')+'</b><p>Последняя сверка · '+(+c.success?date(c.success):'ещё не было')+'</p>'+
+  return '<div class="sync-row"><b>Канал '+number(c.channel)+' · '+(+c.remote?'по ссылке':'файл')+'</b><p>Последняя успешная сверка · '+(+c.success?date(c.success):'ещё не было')+'</p>'+
    (c.stale?'<p class="error">'+(+c.failed?'Ошибка или конфликт. ':'Нет свежих данных. ')+'Сверьте даты перед подтверждением.</p>':'')+
    (+c.remote?form('refreshChannel',h,id,+c.due?'Повторить сверку':'В очереди · повторить'):'')+form('clear',h,id,'Отключить канал '+number(c.channel))+'</div>'
  }).join('');
@@ -1626,7 +1676,7 @@ function reviewInfo(h,staff){
  const warning=staff&&h.status==='pending'?
   '<p class="returned">'+(h.matches?.length?'Нужна ручная проверка · совпадает '+e(h.matches.join(', '))+'<br>':'')+
   (h.submitted?((clockNow()/1000-h.submitted>=86400?'Ожидает более суток · ':'Отправлено · ')+date(h.submitted)):'Дата отправки неизвестна')+'</p>':'';
- return warning+(h.issues||[]).map(x=>'<p class="returned"><strong>'+e(issueFields[x.field]||'Комментарий')+'</strong> · '+date(x.created)+'<br>'+e(x.reason)+'</p>').join('')
+ return warning+(h.issues||[]).map(x=>'<p class="returned"><strong>'+e(issueFields[x.field]||'Комментарий')+'</strong> · '+date(x.created)+'<br>'+e(x.reason)+(!staff&&Object.hasOwn(issueFields,x.field)?'<br><button type="button" data-correct="'+e(x.field)+'">Исправить · '+e(issueFields[x.field])+'</button>':'')+'</p>').join('')
 }
 function reviewQueue(w){
  if(!w.moderator){box.textContent='Доступ только для модератора';return}
@@ -2193,7 +2243,7 @@ box.onsubmit=async ev=>{
   if(op==='decision'&&data.state!=='cancelled'&&!confirm(({approved:f.closest('[data-license]')?'Согласовать указанную сумму при заселении и открыть резерв на 15 минут?':'Подтвердить бронь с расчётом напрямую при заселении? При нехватке мест другие заявки будут отклонены.',declined:'Отклонить заявку?',cancelled:'Подтвердить отмену?'})[data.state]))return;
   if(op==='upload'){tell('Подготавливаем фото…');data.jpeg=await encodePhoto(data.file);delete data.file;if(key!==epoch)return}
   if(op==='erase'&&!confirm('Удалить фото из редактируемой версии?'))return;
-  if(op==='rest'&&!confirm('Скрыть объект и закрыть неподтверждённые заявки? Действующие брони и блокировки сохранятся.'))return;
+  if(op==='rest'&&!confirm('Скрыть «'+(f.closest('article')?.querySelector('h2')?.textContent||'объект')+'» из поиска и закрыть неподтверждённые заявки? Действующие брони, поездки гостей и блокировки сохранятся.'))return;
   if(op==='rate'&&!rateCheck(f,data))return;
   if(op==='undoRate'&&!confirm('Восстановить прежние тарифы за весь период? При последующих изменениях откат будет заблокирован.'))return;
   if(op==='resetRate'){op='rate';data.price=''}
@@ -2219,7 +2269,7 @@ box.onsubmit=async ev=>{
   if(['revoke','feed'].includes(op)&&!confirm('Прежняя ссылка перестанет работать. Продолжить?'))return;
   if(op==='archive'&&!confirm('Убрать объект в архив?'))return;
   let res;
-  try{res=await call(op,data)}
+  try{res=op==='edit'&&f.commitEdit?await f.commitEdit(data):await call(op,data)}
   catch(err){
    if(op==='reserve'&&(!err.status||err.status>=500)){
     f.pendingOffer=data.offer;
