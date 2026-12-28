@@ -318,3 +318,42 @@ html:has(dialog:modal){overflow:hidden}
 #filters .refine legend{float:none}
 #filters #search-error{margin:0}
 body .journey-footer a[aria-current=page]{color:#ffad92;text-decoration:underline;text-underline-offset:4px}
+/* Горизонт · план поездки */
+.week-plan{margin:0 0 32px;color:var(--ink)}
+.plan-row,.city-options,#weekends:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.plan-row button,.city-options button,#weekends button,.area-trip button{display:inline-flex;align-items:center;justify-content:center;gap:9px;font:var(--label);min-height:44px;border-radius:32px;padding:10px 18px;background:var(--surface);color:var(--ink);border:1px solid var(--divider);cursor:pointer}
+.plan-row svg{width:18px;height:18px;color:var(--accent)}
+.plan-row button:is([aria-pressed=true],[aria-expanded=true]),#weekends button{color:white;background:var(--ink)}
+.plan-row button:is([aria-pressed=true],[aria-expanded=true]) svg{color:#ffb099}
+.plan-row button:hover,.city-options button:hover,.area-trip button:hover{border-color:var(--accent)}
+.plan-note:not(:empty),.city-options:not(:empty){font:var(--label);margin:12px 0;color:var(--ink);padding:10px 14px;background:var(--control);border-radius:16px}
+#weekends:not([hidden]){margin-top:12px;padding:18px;border-radius:20px;background:white;border:1px solid var(--divider);gap:18px}
+#weekends label{font:var(--caption);color:var(--muted)}
+#weekends select{display:block;color:var(--ink);background:var(--control);border:0;border-radius:12px;min-height:44px;padding:8px;font:var(--label);margin-top:4px}
+#weekends output{font:var(--label);margin-right:auto}
+.week-plan+.search-memory:not(:empty){margin:-12px 0 28px}
+body .places .city-state{position:absolute;left:14px;top:14px;font:600 12px/1.35 var(--ui-type);border-radius:18px;padding:6px 11px;background:#1a1715db;color:white;letter-spacing:0}
+body .places [data-inventory=yes] .city-state{background:var(--positive-soft);color:var(--positive)}
+body .places button{background:#393129}
+.area-trip{font:var(--caption);color:var(--muted);margin:14px 0}
+#story .area-trip button{display:flex;font:var(--label);margin:10px 0;background:var(--control);color:var(--ink);text-align:left}
+.kazan-page{display:inline-block;font:var(--label);color:var(--accent);padding-block:14px}
+body .party-row{gap:8px;padding:0;margin:20px 0}
+.party-row b{font:var(--label);margin-right:auto}
+body .party-row output{font-size:21px;min-width:28px;text-align:center}
+body .party-sheet label{display:flex;align-items:center;gap:12px;font:var(--label);min-height:44px}
+.party-sheet input{width:21px;height:21px;accent-color:var(--accent)}
+body .party-sheet p{font:var(--caption);color:var(--muted);margin:12px 0 20px}
+@media(max-width:600px){
+ .plan-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .plan-row button{font-size:13px;padding:8px 4px;gap:6px}
+ .plan-row svg{width:16px;flex-shrink:0}
+ .week-plan{margin-bottom:26px}
+ #weekends:not([hidden]){gap:12px}
+ #weekends button{width:100%}
+ body .party-sheet{padding:18px}
+ body .party-row button{width:44px;height:44px}
+ body .places .city-state{left:8px;top:8px;padding:5px 8px;font-size:11px}
+}
+.city-intro{max-width:780px;font:var(--label);color:var(--muted);margin:14px 0 22px}
+.city-intro a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}

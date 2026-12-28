@@ -5,7 +5,7 @@
  const collection={favs:'Избранное',recent:'Недавно просмотренные'}[Saved.mode];
  if(collection)$('destination').textContent=collection;
  document.title=(collection||'Поиск жилья')+' — Простория';
- $('reset').onclick=()=>{form.elements.district?.remove();form.elements.region?.remove();for(const k of ['low','high','kind','rooms','beds','bedCount'])form.elements[k].value='';for(const el of $('filters').querySelectorAll('[type=checkbox]'))el.checked=false;form.dispatchEvent(new Event('input'));form.requestSubmit()};
+ $('reset').onclick=()=>{form.elements.kids?.remove();form.elements.district?.remove();form.elements.region?.remove();for(const k of ['low','high','kind','rooms','beds','bedCount'])form.elements[k].value='';for(const el of $('filters').querySelectorAll('[type=checkbox]'))el.checked=false;form.dispatchEvent(new Event('input'));form.requestSubmit()};
  const order=$('order'),list=$('cards');
  function counter(){
   const n=[...$('filters').querySelectorAll('input,select')].filter(e=>e.type==='checkbox'?e.checked:e.value!=='').length;

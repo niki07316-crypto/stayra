@@ -35,6 +35,10 @@ if(!window.Prostoria){
  const form=el('search-form'), params=Prostoria.read();
  if(params.get('object')==='2294462'){params.delete('object');params.set('home','1');location.replace('/hub?'+params+'#catalog');return;}
  const {city,start,finish,people}=form.elements;
+ if(document.documentElement.dataset.city){
+  if(!params.has('city'))params.set('city',document.documentElement.dataset.city);
+  if(location.search){location.replace('/search?'+params+location.hash);return}
+ }
  const {low,high,kind}=form.elements;
  const collection=Saved.mode;
  if(collection){
@@ -91,7 +95,7 @@ if(!window.Prostoria){
  picks.className='discover-links';picks.setAttribute('aria-label','Уточнить поиск');
  el('towns').after(picks);
  const memory=document.createElement('div');memory.className='search-memory';picks.after(memory);
- const savedKeys=['city','region','district','start','finish','people','kind','low','high','pets','wifi','parking','kitchen','ac','washer','lift','rooms','beds','bedCount','children'];
+ const savedKeys=['kids','city','region','district','start','finish','people','kind','low','high','pets','wifi','parking','kitchen','ac','washer','lift','rooms','beds','bedCount','children'];
  // Only public trip conditions cross between collections. Never copy the full URL.
  function choiceURL(mode,reset=false){
   const values=new URLSearchParams();
@@ -161,7 +165,7 @@ if(!window.Prostoria){
    if(q.get('start')&&q.get('start')<today){
     q.delete('start');q.delete('finish');q.delete('low');q.delete('high');a.href='/search?'+q+'&renew=1'
    }
-   a.textContent='Повторить поиск · '+(q.get('city')||'Россия')+' · '+(q.get('start')||'любые даты');
+   a.textContent=(q.has('start')?'Повторить поиск · ':a.href.includes('renew=1')?'Выбрать новые даты · ':'Повторить поиск · ')+(q.get('city')||'Россия')+' · '+(q.has('start')?q.get('start')+' — '+q.get('finish'):'любые даты')+' · гостей: '+(q.get('people')||1);
    memory.append(a)
   }
   if(last||Saved.hasRecent()){
@@ -215,12 +219,17 @@ function counted(n,one,few,many){
    for(const [key,value] of Object.entries(changes))value?fields.set(key,value):fields.delete(key);
    a.href='/search?'+fields;a.textContent=label;picks.append(a)
   }
-  const place=result.destination||q.city||'Россия',amount=counted(result.count,'объект','объекта','объектов');
+  if(el('filters')){
+   if(q.children)link('С детьми ×',{children:'',kids:''});
+   if(q.kind)link(q.kind+' ×',{kind:''});
+   if(q.pets)link('С питомцами ×',{pets:''})
+  }
+  const place=document.documentElement.dataset.city?'Жильё в Казани':result.destination||q.city||'Россия',amount=counted(result.count,'объект','объекта','объектов');
   document.title=place+' · '+amount+' — Простория';
   const desc=document.querySelector('meta[name="description"]');
   if(desc)desc.content=place+' · '+amount+' по выбранным условиям. '+(q.start?'Стоимость за весь срок.':'Базовые цены за ночь.');
   if(el('destination'))el('destination').textContent=place;
-  if(result.destination&&el('destination')){
+  if(result.destination&&el('destination')&&!document.documentElement.dataset.city){
    el('destination').textContent=[result.destination,q.region,q.district].filter(Boolean).join(' · ');
 
   }
@@ -245,6 +254,20 @@ function counted(n,one,few,many){
   if(facets.group?.includes('four')&&Number(q.people)<4)link('Для семьи · от 4 мест',{people:'4'});
   if(facets.group?.includes('wifi')&&!q.wifi)link('Для работы · Wi-Fi',{wifi:'yes'})
  }
+ function hiddenValue(key,value){
+  let node=form.elements[key];
+  if(!node){node=document.createElement('input');node.type='hidden';node.name=key;form.append(node)}
+  if(node.type==='checkbox')node.checked=!!value;
+  else if(value)node.value=value;
+  else node.remove()
+ }
+ const kids=()=>Number(form.elements.kids?.value)||0;
+ const children=params.get('kids');
+ if(/^[1-9]\d?$/.test(children)&&+children<+people.value){
+  hiddenValue('kids',children);hiddenValue('children','yes')
+ }
+ if(document.querySelector('.atlas')&&params.get('wifi')==='yes')hiddenValue('wifi','yes');
+ if(params.get('children')==='yes')hiddenValue('children','yes');
  function setupParty(){
   const open=document.createElement('button');
   open.type='button';open.className='party-open';open.setAttribute('aria-haspopup','dialog');
@@ -253,34 +276,101 @@ function counted(n,one,few,many){
   people.before(wrap);wrap.append(people,open);
   const dialog=document.createElement('dialog');dialog.className='party-sheet';
   dialog.setAttribute('aria-labelledby','party-title');
-  dialog.innerHTML='<header><h2 id="party-title">Сколько гостей?</h2><button type="button" aria-label="Закрыть без изменений">×</button></header>'+
-   '<div class="party-row"><button type="button" aria-label="Уменьшить число гостей">−</button><output aria-live="polite"></output><button type="button" aria-label="Увеличить число гостей">+</button></div>'+
-   '<p>Учитывайте всех гостей, включая детей. Правила проживания с детьми указаны в объявлении.</p><button class="party-apply" type="button">Готово</button>';
+  dialog.innerHTML='<header><h2 id="party-title">Кто едет?</h2><button type="button" aria-label="Закрыть без изменений">×</button></header>'+
+   ['Взрослые','Дети'].map((title,i)=>'<div class="party-row"><b>'+title+'</b><button aria-label="Уменьшить число '+(i?'детей':'взрослых')+'">−</button><output aria-live="polite"></output><button aria-label="Увеличить число '+(i?'детей':'взрослых')+'">+</button></div>').join('')+
+   '<label><input type="checkbox"> С питомцами</label><p>Дети входят в общее число гостей. Подберём жильё с подходящими правилами.</p><button class="party-apply">Готово</button>';
   document.body.append(dialog);
-  const [close,minus,plus,apply]=dialog.querySelectorAll('button');
+  const pet=dialog.querySelector('input'),rows=[...dialog.querySelectorAll('.party-row')];
   let draft;
   function paint(){
-   dialog.querySelector('output').value=String(draft);
-   minus.disabled=draft<=Number(people.min);
-   plus.disabled=draft>=Number(people.max);
-   if(document.activeElement===minus&&minus.disabled)plus.focus();
-   if(document.activeElement===plus&&plus.disabled)minus.focus()
+   rows.forEach((row,i)=>{
+    const [minus,plus]=row.querySelectorAll('button');
+    row.querySelector('output').value=draft[i];
+    minus.disabled=draft[i]<=1-i;
+    plus.disabled=draft[0]+draft[1]>=50;
+    if(document.activeElement===minus&&minus.disabled)plus.focus();
+    if(document.activeElement===plus&&plus.disabled)minus.focus()
+   })
   }
+  rows.forEach((row,i)=>row.querySelectorAll('button').forEach((b,j)=>b.onclick=()=>{draft[i]+=j?1:-1;paint()}));
   open.onclick=()=>{
-   draft=people.validity.valid?people.valueAsNumber:1;
-   paint();dialog.showModal();(plus.disabled?minus:plus).focus()
+   draft=[Math.max(1,(people.validity.valid?+people.value:1)-kids()),kids()];
+   pet.checked=form.elements.pets.checked;paint();dialog.showModal();
+   rows[0].querySelector('button:not(:disabled)')?.focus()
   };
-  minus.onclick=()=>{draft--;paint()};
-  plus.onclick=()=>{draft++;paint()};
-  close.onclick=()=>dialog.close();
-  apply.onclick=()=>{
-   people.value=String(draft);
+  dialog.querySelector('header button').onclick=()=>dialog.close();
+  const summary=()=>{
+   const withPet=form.elements.pets.checked;
+   el('people').closest('.party').querySelector('label').textContent=kids()||withPet?(+people.value-kids())+' взр.'+(kids()?' · '+kids()+' дет.':'')+(withPet?' · питомцы':''):'Всего гостей'
+  };
+  people.addEventListener('input',()=>{
+   if(kids()>=+people.value){hiddenValue('kids','');hiddenValue('children','')}
+   summary()
+  });
+  form.elements.pets.addEventListener('change',summary);
+  form.elements.children?.addEventListener('change',()=>{if(!form.elements.children.checked){hiddenValue('kids','');summary()}});
+  dialog.querySelector('.party-apply').onclick=()=>{
+   people.value=String(draft[0]+draft[1]);
+   if(kids()||draft[1])hiddenValue('children',draft[1]?'yes':'');
+   hiddenValue('kids',draft[1]||'');
+   form.elements.pets.checked=pet.checked;
    for(const event of ['input','change'])people.dispatchEvent(new Event(event,{bubbles:true}));
+   form.elements.pets.dispatchEvent(new Event('change',{bubbles:true}));
    dialog.close()
   };
-  dialog.onclose=()=>open.focus({preventScroll:true})
+  summary();dialog.onclose=()=>open.focus({preventScroll:true})
  }
  setupParty();
+ const atlas=document.querySelector('.atlas');
+ if(atlas){
+  const plan=document.createElement('div');plan.className='week-plan';
+  plan.innerHTML='<div class="plan-row"><button type="button" aria-expanded="false" aria-controls="weekends"><i data-lucide="calendar-days"></i>Выходные</button>'+
+   ['С семьёй','Для работы','За городом'].map((name,i)=>'<button type="button" aria-pressed="false"><i data-lucide="'+['users','laptop','trees'][i]+'"></i>'+name+'</button>').join('')+
+   '</div><div id="weekends" hidden><label>Заезд<select></select></label><label>Ночей<select></select></label><output aria-live="polite"></output><button type="button">Выбрать даты</button></div><div class="plan-note" aria-live="polite"></div>';
+  atlas.before(plan);plan.after(memory);
+  const [toggle,...modes]=plan.querySelectorAll('.plan-row button'),panel=el('weekends'),[friday,nights]=panel.querySelectorAll('select');
+  const short=d=>new Date(d).toLocaleDateString('ru',{day:'numeric',month:'short',timeZone:'UTC'});
+  const base=Date.parse(today),offset=(12-new Date(base).getUTCDay())%7;
+  for(let n=0;n<6;n++){
+   const t=base+(offset+7*n)*day;friday.add(new Option('Пт, '+short(t),t))
+  }
+  for(let i=1;i<=7;i++)nights.add(new Option(i,i,false,i===2));
+  function preview(){
+   const a=+friday.value,b=a+day*nights.value;
+   panel.querySelector('output').textContent=short(a)+' — '+short(b);
+   return [a,b]
+  }
+  friday.onchange=nights.onchange=preview;preview();
+  toggle.onclick=()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden))};
+  panel.querySelector('button').onclick=()=>{
+   [start.valueAsNumber,finish.valueAsNumber]=preview();
+   for(const f of [start,finish])f.dispatchEvent(new Event('input',{bubbles:true}));
+   toggle.lastChild.textContent=panel.querySelector('output').textContent;
+   toggle.click();form.querySelector('.go').focus()
+  };
+  for(const f of [start,finish])f.addEventListener('input',()=>toggle.lastChild.textContent='Выходные');
+  const rules=[['children','yes','Можно с детьми'],['wifi','yes','Wi-Fi'],['kind','Дом','Тип жилья — дом. Уточните расположение на карте']];
+  function describe(){
+   const lines=[];
+   rules.forEach(([key,value,label],i)=>{
+    const active=form.elements[key]?.value===value;
+    modes[i].setAttribute('aria-pressed',String(active));if(active)lines.push(label)
+   });
+   plan.lastElementChild.textContent=lines.join(' · ')
+  }
+  modes.forEach((btn,i)=>btn.onclick=()=>{
+   const [key,value]=rules[i],on=btn.getAttribute('aria-pressed')==='true';
+   if(key==='kind'){
+    if(!Array.from(kind.options).some(o=>o.value===value))kind.add(new Option(value,value));
+    kind.value=on?'':value;kind.parentElement.hidden=false;kind.dispatchEvent(new Event('input',{bubbles:true}))
+   }else{
+    hiddenValue(key,on?'':value);
+    if(on&&key==='children'){hiddenValue('kids','');people.dispatchEvent(new Event('input',{bubbles:true}))}
+   }
+   describe()
+  });
+  kind.addEventListener('change',describe);people.addEventListener('change',describe);describe()
+ }
  function validate(){
    const first=start.valueAsNumber;
    const shift=n=>new Date(first+n*day).toISOString().slice(0,10);
@@ -559,7 +649,7 @@ function counted(n,one,few,many){
    append('strong',total.toLocaleString('ru')+(n?' ₽ за весь срок':' ₽ за ночь по базовой цене'));
    const pretty=document.documentElement.dataset.homes?.split(',').includes(String(h.id));
    const url=new URL(pretty?'/home-'+h.id:'/hub',location.href);
-   url.search=new URLSearchParams({...q,home:h.id});if(pretty)url.searchParams.delete('home');else url.hash='catalog';
+   url.search=new URLSearchParams({...q,home:h.id});if(q.pets)url.searchParams.set("animal","yes");if(pretty)url.searchParams.delete('home');else url.hash='catalog';
    const view=append('a','Посмотреть жильё');view.href=url;view.dataset.listingLink='';
    view.setAttribute('aria-label',h.title+' · '+card.querySelector('strong').textContent+' · Посмотреть жильё');
    view.onclick=()=>{window.pathStats?.open();history.replaceState({...history.state,listing:String(h.id)},'')};
@@ -591,7 +681,7 @@ function counted(n,one,few,many){
      const item=r.homes.find(x=>x.id===home.id);
      if(!item)return document.createTextNode(label+' · нет варианта по фильтрам');
      const delta=item.total-home.total,a=document.createElement('a');
-     delete data.ids;
+     delete data.ids;if(kids())data.kids=String(kids());
      a.href='/search?'+new URLSearchParams(data);
      a.textContent=label+' · '+item.total.toLocaleString('ru')+' ₽ ('+(delta>0?'+':'')+delta.toLocaleString('ru')+' ₽)';
      return a
@@ -603,7 +693,57 @@ function counted(n,one,few,many){
    button.disabled=false
   }
  }
+ let known=[],timer,seq=0;
+ const options=document.createElement('div');options.className='city-options';options.id='city-options';city.setAttribute('aria-controls',options.id);options.setAttribute('role','group');options.setAttribute('aria-label','Уточнить город');
+ form.after(options);
+ const normalizeCity=()=>{city.value=city.value.trim().replace(/\s+/gu,' ');const hit=known.find(k=>norm(k)===norm(city.value));if(hit)city.value=hit};
+ function suggest(){
+  clearTimeout(timer);const ticket=++seq;options.replaceChildren();
+  const text=norm(city.value);if(!text)return;
+  const matches=known.filter(k=>norm(k).includes(text));
+  function display(list){
+   options.replaceChildren();
+   for(const [name,region] of list.slice(0,8)){
+    const btn=document.createElement('button');btn.type='button';
+    btn.textContent=[name,region].filter(Boolean).join(' · ');
+    btn.onclick=()=>{
+     city.value=name;resetPlace();if(region)hiddenValue('region',region);
+     ++seq;options.replaceChildren();if(region)options.textContent='Выбран регион · '+region;
+     start.focus()
+    };options.append(btn)
+   }
+  }
+  display(matches.map(name=>[name,'']));
+  const name=matches.find(k=>norm(k)===text);
+  if(name)timer=setTimeout(async()=>{
+   try{
+    const r=await api('search',{city:name,people:'1'});
+    if(ticket!==seq)return;
+    const regions=r.facets?.region?.filter(s=>typeof s==='string'&&s);
+    if(regions?.length)display(regions.map(region=>[name,region]))
+   }catch{}
+  },300)
+ }
+ city.removeAttribute('list');city.addEventListener('input',suggest);
+ city.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){++seq;options.replaceChildren()}
+  if(e.key==='ArrowDown'&&options.firstElementChild){e.preventDefault();options.firstElementChild.focus()}
+ });
+ form.addEventListener('submit',normalizeCity,true);
+ function inventory(cities,ok){
+  known=[...new Set([...cities,...Object.values(guides).map(g=>g[0])])];
+  if(document.activeElement===city&&!form.elements.region)suggest();
+  for(const btn of document.querySelectorAll('[data-story]')){
+   const name=guides[btn.dataset.story][0];
+   const available=cities.some(k=>norm(k)===norm(name));
+   let badge=btn.querySelector('.city-state');
+   if(!badge){badge=document.createElement('span');badge.className='city-state';btn.append(badge)}
+   badge.textContent=!ok?'Путеводитель':available?'Есть жильё':'Только гид';
+   btn.dataset.inventory=!ok?'unknown':available?'yes':'no'
+  }
+ }
  function filters(result,q){
+   inventory(result.cities,true);
    el('cities').replaceChildren(...result.cities.map(v=>new Option(v,v)));
    const current=kind.value;
    const options=new Set(result.kinds);
@@ -629,7 +769,7 @@ function counted(n,one,few,many){
      state('Проверяем предложения…');
    }else el('message').textContent='Загружаем следующие варианты…';
    try{
-     const payload={...q};if(!payload.bedCount)delete payload.bedCount;if(!payload.beds)delete payload.beds;delete payload.folder;delete payload.favs;delete payload.recent;
+     const payload={...q};if(!payload.bedCount)delete payload.bedCount;if(!payload.beds)delete payload.beds;delete payload.kids;delete payload.folder;delete payload.favs;delete payload.recent;
      if(collection){
        if(!await Saved.ready)await Saved.sync();
        if(key!==generation)return;
@@ -655,7 +795,7 @@ function counted(n,one,few,many){
      if(!homes.length&&!el('examples').hidden){state('Найдено вариантов — '+el('samples').childElementCount,'Свободные даты подтверждает хозяин.');return}
      if(!homes.length&&!append){alternatives(q,result.cities.concat(published.map(h=>h.city)));return}
      el('heading').textContent='Найдено вариантов — '+(result.count+el('samples').childElementCount);
-     if(!append&&!collection)window.pathStats?.search();
+     if(!append&&!collection&&el('filters')&&!bbox)window.pathStats?.search();
      const seen=new Set(Array.from(el('cards').children,c=>c.dataset.home));
      for(const h of homes){
        const id=String(h.id);
@@ -700,7 +840,7 @@ function counted(n,one,few,many){
      if([401,403].includes(error.status)){state('Нет доступа к подборке','Проверьте вход в профиль.',true);return}
      if(error.status===400){state('Проверьте параметры поиска','Измените даты, тип жилья или бюджет.');return}
      if(append){more.hidden=false;el('message').textContent='Не удалось загрузить продолжение. Повторите попытку.';return}
-     cityLinks(published.map(h=>h.city),q);showPublished(q);
+     inventory([],false);cityLinks(published.map(h=>h.city),q);showPublished(q);
      state(error instanceof SyntaxError?'Не удалось прочитать ответ каталога':navigator.onLine?'Нет связи с каталогом':'Нет подключения к интернету','Ваш выбор сохранён. Повторите проверку.'+(error.trace||''),true);
    }
  }
@@ -730,6 +870,12 @@ function counted(n,one,few,many){
  window.lucide?.createIcons();
  const dialog=document.querySelector('#story');
  if(!dialog)return;
+ const lazy=new IntersectionObserver(entries=>{
+  for(const entry of entries)if(entry.isIntersecting){
+   const img=entry.target;img.src=img.dataset.src;lazy.unobserve(img)
+  }
+ },{rootMargin:navigator.connection?.saveData?'0px':'180px'});
+ document.querySelectorAll('[data-story] img[data-src]').forEach(img=>lazy.observe(img));
  const control=document.querySelector('.scene-nav');
  if(control){
   const hero=control.closest('.travel'), title=hero.querySelector('h1');
@@ -747,20 +893,24 @@ function counted(n,one,few,many){
    ['Новосибирск','novosibirsk.webp','Обь уносит<br><i>все заботы</i>'],
    ['Екатеринбург','ekaterinburg.webp','Вечер зажёг<br><i>огни Урала</i>']
   ];
-  let n=0, stopped=motion.matches, visible=true;
-  const layers=slides.map(([,file])=>{
-   if(!file)return null;
-   const layer=document.createElement('div'), img=new Image();
-   layer.className='view-bg';
-   layer.setAttribute('aria-hidden','true');
-   img.onload=()=>{
-    layer.style.setProperty('--landscape','url("'+img.src+'")');
-    hero.append(layer);
-   };
-   img.fetchPriority='low';
-   img.src='/img/'+file;
-   return layer;
-  });
+  const save=navigator.connection?.saveData===true;
+  let n=0,stopped=motion.matches||save,visible=true,serial=0;
+  const layers=new Map();
+  function prepare(i){
+   if(!i)return Promise.resolve(null);
+   if(layers.has(i))return layers.get(i);
+   const request=new Promise(resolve=>{
+    const layer=document.createElement('div'),img=new Image();
+    layer.className='view-bg';layer.setAttribute('aria-hidden','true');
+    img.onload=()=>{
+     layer.style.setProperty('--landscape','url("'+img.src+'")');
+     hero.append(layer);resolve(layer)
+    };
+    img.onerror=()=>{layers.delete(i);resolve(false)};
+    img.fetchPriority='low';img.src='/img/'+slides[i][1]
+   });
+   layers.set(i,request);return request
+  }
   const destination=control.querySelector('.scene-city');
   destination.onclick=()=>{
    const key=Object.keys(guides).find(k=>guides[k][0]===slides[n][0]);
@@ -777,17 +927,17 @@ function counted(n,one,few,many){
    toggle.classList.toggle('stopped',stopped);
    toggle.setAttribute('aria-label',stopped?'Запустить слайд-шоу':'Остановить слайд-шоу');
    label.setAttribute('aria-live',stopped?'polite':'off');
-   if(stopped||document.hidden||document.activeElement===destination||dialog.open||!visible||hero.querySelector('#search-form:focus-within'))clock.pause();
+   if(stopped||document.hidden||document.activeElement===destination||dialog.open||!visible||hero.matches(':has(#search-form:focus-within,.city-options:focus-within)')||document.querySelector('.week-plan:focus-within,.party-sheet[open],.more-filters:focus-within'))clock.pause();
    else clock.play();
   }
-  function change(step){
-   let i=n;
-   do{i=(i+step+slides.length)%slides.length}while(i!==0&&!layers[i].isConnected);
-   clock.currentTime=0;
-   sync();
-   if(i===n)return;
+  async function change(step,automatic=false){
+   const ticket=++serial,i=(n+step+slides.length)%slides.length;
+   clock.currentTime=0;sync();
+   const layer=await prepare(i);
+   if(ticket!==serial||layer===false||(automatic&&clock.playState==='paused'))return;
    n=i;
-   layers.forEach((layer,j)=>layer?.classList.toggle('shown',j===n));
+   if(layer)void layer.offsetWidth;
+   hero.querySelectorAll('.view-bg').forEach(node=>node.classList.toggle('shown',node===layer));
    label.firstChild.data=slides[n][0];
    if(!motion.matches){
     const old=title.cloneNode(true);
@@ -799,22 +949,24 @@ function counted(n,one,few,many){
    }
    title.innerHTML=slides[n][2];
   }
-  clock.onfinish=()=>{if(clock.playState==='finished')change(1)};
+  clock.onfinish=()=>{if(clock.playState==='finished')change(1,true)};
   toggle.onclick=()=>{stopped=!stopped;sync()};
   control.querySelectorAll('button:not(.scene-toggle,.scene-city)').forEach((btn,j)=>btn.onclick=()=>change(j?1:-1));
   dialog.addEventListener('close',sync);
   new MutationObserver(sync).observe(dialog,{attributes:true,attributeFilter:['open']});
   document.addEventListener('visibilitychange',sync);
-  hero.addEventListener('focusin',sync);
-  hero.addEventListener('focusout',()=>queueMicrotask(sync));
+  document.querySelector('.party-sheet')?.addEventListener('close',sync);
+  document.addEventListener('focusin',sync);
+  document.addEventListener('focusout',()=>queueMicrotask(sync));
   motion.addEventListener('change',()=>{if(motion.matches){stopped=true;sync()}});
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(hero);
   sync();
  }
  const form=document.querySelector('#search-form'),city=form.elements.city,more=document.querySelector('.more-filters');
  document.querySelectorAll('[data-story]').forEach(btn=>btn.onclick=()=>{
+  window.pathStats?.guide?.();
   const [place,title,copy]=guides[btn.dataset.story];
-  dialog.querySelector('img').src=btn.querySelector('img').src;
+  dialog.querySelector('img').src=guides[btn.dataset.story][3];
   dialog.querySelector('h2').textContent=title;
   dialog.querySelector('p').textContent=copy;
   const available=[...document.querySelectorAll('#towns a')].some(a=>a.textContent===place);
@@ -824,7 +976,20 @@ function counted(n,one,few,many){
   cta.onclick=()=>{
    dialog.close();city.value=place;city.dispatchEvent(new Event('input',{bubbles:true}));form.requestSubmit()
   };
-  dialog.showModal()
+  dialog.querySelector('.area-trip')?.remove();
+  const district={kzn:'Вахитовский',krasnoyarsk:'Центральный',nn:'Нижегородский',moscow:'Тверской',sp:'Адмиралтейский',nsk:'Октябрьский',ekb:'Ленинский',coast:'Центральный',vladivostok:'Ленинский',kaliningrad:'Московский',volgograd:'Центральный'}[btn.dataset.story];
+  const area=document.createElement('div');area.className='area-trip';
+  area.textContent='Район для поиска рядом с маршрутом. Точный адрес жилья уточняйте у хозяина.';
+  const find=document.createElement('button');find.type='button';find.textContent='Поиск · '+district+' район →';
+  find.onclick=()=>{
+   dialog.close();city.value=place;city.dispatchEvent(new Event('input',{bubbles:true}));
+   const input=document.createElement('input');input.type='hidden';input.name='district';input.value=district;form.append(input);
+   form.requestSubmit()
+  };
+  area.append(find);cta.before(area);
+  dialog.querySelector('small').textContent=place+(available?' · Есть жильё':btn.dataset.inventory==='no'?' · Пока только путеводитель':' · Путеводитель');
+  cta.textContent=available?'Жильё по всему городу':'Проверить весь город';
+  dialog.showModal();dialog.scrollTop=0
  });
  if(more){
   const fields=[...more.querySelectorAll('input,select')];

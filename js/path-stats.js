@@ -15,7 +15,8 @@
   row[step]=1;
  }
  window.pathStats={
-  search(){update(d=>{d.search=1})},
+  guide(){update(d=>{d.guide=(d.guide||0)+1})},
+  search(){update(d=>{d.search=1;d.nonempty=(d.nonempty||0)+1})},
   open(){update(d=>{if(d.search)d.card=1})},
   sent(id){update(d=>{if(d.card)mark(d.guest,id,'request')})},
   workspace(w){update(d=>{
@@ -32,7 +33,7 @@
   totals(){
    const out={search:0,card:0,request:0,confirmed:0,draft:0,submitted:0,published:0,response:0};
    update(d=>{
-    out.search=+!!d.search;out.card=+!!d.card;
+    out.guides=d.guide||0;out.nonempty=d.nonempty||0;out.search=+!!d.search;out.card=+!!d.card;
     for(const group of [d.guest,d.host])for(const row of Object.values(group))for(const k of Object.keys(row))if(Object.hasOwn(out,k))out[k]++
    });return out
   }
