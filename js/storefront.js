@@ -656,7 +656,7 @@ function counted(n,one,few,many){
    url.search=new URLSearchParams({...q,home:h.id});if(q.pets)url.searchParams.set("animal","yes");if(pretty)url.searchParams.delete('home');else url.hash='catalog';
    const view=append('a','Посмотреть жильё');view.href=url;view.dataset.listingLink='';
    view.setAttribute('aria-label',h.title+' · '+card.querySelector('strong').textContent+' · Посмотреть жильё');
-   view.onclick=()=>{window.pathStats?.open();history.replaceState({...history.state,listing:String(h.id)},'')};
+   view.onclick=()=>{window.pathStats?.choose(h.id);history.replaceState({...history.state,listing:String(h.id)},'')};
    if(compare){
     const small=document.createElement('small');small.className='comfort-summary';small.textContent=deposit(h);card.querySelector('p').append(small);
     compareHome(card,h,url)
@@ -791,6 +791,7 @@ function counted(n,one,few,many){
        filters({cities,kinds:[...new Set([...result.kinds,...published.map(h=>StayraData.TYPES[h.type])])]},q);
        showPublished(q);
      }
+     if(!append&&!collection&&el('filters')&&!bbox)window.pathStats?.search(homes.length>0);
      if(collection&&!homes.length&&!append){
        if(el('examples').hidden&&el('next-search')&&!q.bbox){emptyChoices();return}
        state(collection==='favs'?'Избранное':'Недавно смотрели',el('examples').hidden?'Здесь пока нет доступных вариантов. Проверьте фильтры или откройте каталог.':'Свободные даты подтверждает хозяин.');return
@@ -799,7 +800,6 @@ function counted(n,one,few,many){
      if(!homes.length&&!el('examples').hidden){state('Найдено вариантов — '+el('samples').childElementCount,'Свободные даты подтверждает хозяин.');return}
      if(!homes.length&&!append){alternatives(q,result.cities.concat(published.map(h=>h.city)));return}
      el('heading').textContent='Найдено вариантов — '+(result.count+el('samples').childElementCount);
-     if(!append&&!collection&&el('filters')&&!bbox)window.pathStats?.search();
      const seen=new Set(Array.from(el('cards').children,c=>c.dataset.home));
      for(const h of homes){
        const id=String(h.id);
@@ -812,7 +812,7 @@ function counted(n,one,few,many){
        const item=document.createElement('li'),link=document.createElement('a');
        link.textContent=card.querySelector('strong').textContent+' · '+(card.dataset.location||'Район не указан')+' — '+card.querySelector('h3').textContent;
        link.href=card.querySelector('a[data-listing-link]').href;
-       link.onclick=()=>window.pathStats?.open();
+       link.onclick=()=>window.pathStats?.choose(card.dataset.home);
        item.append(link);return item
       });
       index.hidden=!links.length;

@@ -395,3 +395,8 @@ body.results .city-space{min-height:42px}
 body.results #list{min-height:60vh}
 body .hub .calendar-link .days [aria-disabled=true]{color:#595650}
 }
+.hub .trip-side{font:700 14px/1.45 var(--ui-type);color:#77361e;border-bottom:1px solid var(--divider);padding-bottom:10px;margin-bottom:12px}
+.hub .detail-grid .trip-budget dd{align-self:flex-start}
+.hub .detail-grid .trip-budget dt{line-height:1.45}
+.hub .detail-grid .trip-budget .arrival-sum{flex-wrap:wrap}
+@media(max-width:390px){.hub .detail-grid .trip-budget dl>div{flex-wrap:wrap;gap:4px 10px}.hub .detail-grid .trip-budget dd{margin-left:auto}}

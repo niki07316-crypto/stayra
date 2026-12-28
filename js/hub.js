@@ -801,7 +801,7 @@ function reservations(w){
   const owner=+r.owner,pending=r.state==='pending';
 
   const act=(state,label)=>form('decision',{id:r.home},hidden('stay',r.id)+hidden('bookedStart',r.start)+hidden('bookedFinish',r.finish)+hidden('state',state)+(state==='approved'?'<label><input required type="checkbox" name="checkedCalendar" value="yes"> Я вручную проверил эти даты во всех календарях</label>':''),label,state==='approved');
-  return `<article class="panel trip" data-trip="${+r.id}" ${r.license?'data-license':''}><small class="tag ${r.state==='approved'&&(!r.license||r.license.phase==='paid')?'live':''}">${stayLabel(r)}</small> <small>${r.license&&r.license.phase!=='paid'?'':tripGroups[r.group]||''}</small>
+  return `<article class="panel trip" data-trip="${+r.id}" ${r.license?'data-license':''}><div class="trip-side">${owner?'Я хозяин · Приём гостей':'Я гость · Моя поездка'}</div><small class="tag ${r.state==='approved'&&(!r.license||r.license.phase==='paid')?'live':''}">${stayLabel(r)}</small> <small>${r.license&&r.license.phase!=='paid'?'':tripGroups[r.group]||''}</small>
   <small>${r.state==='approved'&&(!r.license||r.license.phase==='paid')?'Бронь':'Заявка'} №${+r.id}${owner&&r.unit?' · Единица №'+Number(r.unit):''}</small><h2>${e(r.title)}</h2>
   <p>${shortDate(r.start)} — ${shortDate(r.finish)} · гости — ${+r.people}</p>
   ${['declined','expired','changed','cancelled'].includes(r.state)?'<p>К оплате ничего нет.</p>'+(owner?'':'<a class="textlink" href="/search?'+new URLSearchParams({start:r.start,finish:r.finish,people:r.people})+'">Найти другое жильё на те же даты →</a>'):`<strong class="list-price">${money(r.totalMinor==null?r.total:r.totalMinor/100)}</strong>${breakdown(JSON.parse(r.quote))}`}
@@ -1233,7 +1233,7 @@ function guestDate(b){
  z.value=d;z.dispatchEvent(new Event('input',{bubbles:true}));f.requestSubmit()
 }
 
-function listing(h,q){window.renderProperty(h,q,{box,$,e,minFor,boundaryIssue,full,field,nextDates,offer,info,neighborhood,comments,housingReport,monthWidget,form,area,zones,tripTools,photoLoader,loadImage,similarHomes,quotes});photoTabs()}
+function listing(h,q){window.renderProperty(h,q,{box,$,e,minFor,boundaryIssue,full,field,nextDates,offer,info,neighborhood,comments,housingReport,monthWidget,form,area,zones,tripTools,photoLoader,loadImage,similarHomes,quotes});photoTabs();window.pathStats?.open(h?.id)}
 function catalog(){
  box.innerHTML='<section class="panel">'+form('filter',null,'<div class="fields">'+field('Город','city','','text','placeholder="Вся Россия"')+field('Гости','capacity',1,'number','required min="1" max="50"')+'</div>'+range(''),'Найти жильё',true)+'</section><p>Выберите даты для расчёта стоимости и отправки заявки. Не переводите предоплату напрямую.</p><div class="grid-hub" id="results"></div>';
  const query=routeQuery();
@@ -1715,11 +1715,11 @@ function guestBudget(total,deposit){
  const cents=Math.round(total*100),fee=Prostoria.fee(cents,900);
  const row=(label,value)=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>';
  return '<section class="trip-budget"><h3>Когда и сколько платить</h3><dl>'+
- row('При отправке заявки',money(0))+row('После согласия хозяина · 9%',money(fee/100))+
- row('Хозяину при заселении',money((cents-fee)/100))+
+ row('При отправке заявки',money(0))+row('Простории после согласия хозяина · 9%',money(fee/100))+
+ row('Хозяину при заселении · 91%',money((cents-fee)/100))+
  row('Возвратный залог отдельно',deposit==null?'Уточните у хозяина':money(+deposit))+
  '</dl>'+(Number(deposit)>0?'<p class="arrival-sum">При заселении с залогом <b>'+money((cents-fee+Math.round(+deposit*100))/100)+'</b></p>':'')+
- '<small>Плата Простории через ЮKassa входит в итог. Расчёт предварительный.</small></section>'
+ '<small>Обе части входят в итог. Залог оплачивается отдельно, если он предусмотрен. Расчёт предварительный.</small></section>'
 }
 function hostDigest(w){
  const now=+w.serverTime||Math.floor(clockNow()/1000);
@@ -1736,11 +1736,12 @@ function hostDigest(w){
 }
 function hostGuide(w){
  const ready=w.mine.some(h=>h.status==='live');
+ const pending=(w.stays||[]).filter(r=>+r.owner===1&&r.state==='pending').sort((a,b)=>a.expires-b.expires)[0];
  return '<details class="panel host-guide" '+(!w.mine.length?'open':'')+'><summary>Как принять первого гостя</summary><ol>'+
  '<li><b>Добавьте жильё.</b> Укажите цену за ночь, правила, адрес и фотографии. Проверьте предпросмотр и отправьте объявление на проверку.</li>'+
  '<li><b>Закройте занятые ночи.</b> В календаре нужного объекта укажите заезд и выезд, затем нажмите «Закрыть даты». День выезда останется свободным.</li>'+
  '<li><b>Проверьте заявку.</b> Сверьте все календари, состав гостей и сумму. Подтверждайте только свободные даты. Проверьте статус брони после ответа.</li></ol>'+
- (ready?'<a class="textlink" href="#incoming">Заявки гостей →</a>':'<small>Публикация откроет приём заявок. Проверяйте уведомления в кабинете.</small>')+'</details>'
+ (pending?'<a class="textlink" href="#incoming/'+Number(pending.id)+'">Ответить по заявке №'+Number(pending.id)+' →</a>':ready?'<a class="textlink" href="#incoming">Заявки гостей →</a>':'<small>Публикация откроет приём заявок. Проверяйте уведомления в кабинете.</small>')+'</details>'
 }
 function incidentGuide(){
  return '<details class="panel host-guide"><summary>Что делать при сбое</summary><ol>'+
@@ -1757,7 +1758,7 @@ function today(w){
  const tile=r=>{
   const host=!!+r.owner,pending=r.state==='pending';
   return `<article class="panel"><small class="tag ${host?'live':''}">${host?'Принимаю':'Еду'}</small>
-   <h2>${e(r.title)}</h2><p>${shortDate(r.start)} — ${shortDate(r.finish)}</p>
+   <h2>${e(r.title)}</h2><p>${host?(pending?'Заявка гостя':'Бронь гостя'):'Моя поездка'} №${+r.id} · ${shortDate(r.start)} — ${shortDate(r.finish)}</p>
    <p>${pending?(host?'Ответить до ':'Ожидаем ответ до ')+date(r.expires)+' по вашему времени':stayLabel(r)}</p>
    <a class="textlink" href="#${host?'incoming':'stays'}/${+r.id}">${host&&r.move?.status==='pending'?'Рассмотреть перенос':pending&&host?'Рассмотреть заявку':host?'Открыть бронь':'Открыть поездку'} →</a></article>`
  };
@@ -2195,7 +2196,7 @@ box.onsubmit=async ev=>{
   if(op==='reserve'){
    if(f.pendingOffer){
     const checked=await call('reservationResult',{offer:f.pendingOffer});
-    if(checked.stay){window.pathStats?.sent(checked.stay);location.hash='stays';return}
+    if(checked.stay){window.pathStats?.sent(checked.stay,home);location.hash='stays';return}
     delete f.pendingOffer
    }
    const terms=quotes.get(+home);
@@ -2295,7 +2296,7 @@ box.onsubmit=async ev=>{
   if(op==='archiveDemo'){tell('Копия сохранена');return}
   if(op==='payOnline'){if(res.url){const dest=new URL(res.url);if(dest.protocol!=='https:'||!['yoomoney.ru','yookassa.ru'].includes(dest.hostname))throw Error('Неверный адрес оплаты');location.assign(dest.href);return}await render();return}
   if(op==='paymentStatus'){await render('Статус платежа обновлён');return}
-  if(op==='reserve'){window.pathStats?.sent(res.stay);location.hash='stays';return}
+  if(op==='reserve'){window.pathStats?.sent(res.stay,home);location.hash='stays';return}
   if(op==='feed'){
    const out=f.closest('details').querySelector('.secret');
    out.innerHTML='<p>Скопируйте сейчас. Повторно ссылка не показывается.</p><input readonly aria-label="Адрес iCal"><button data-copy>Скопировать</button>';
