@@ -372,3 +372,13 @@ body :is(.mast,#site-nav) .areas:not([hidden]){flex-shrink:0}
 @media(max-width:360px){
 body :is(.mast,#site-nav):has(.areas:not([hidden])) .wordmark{font-size:18px}
 }
+.request-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.request-filters label{flex:1 1 155px;min-width:0}
+.request-filters :is(select,input){width:100%;min-width:0;min-height:44px}
+.request-filters small{flex-basis:100%}
+.host-sums{padding:14px;border-radius:16px;background:#f6f5f2;line-height:1.65}
+[data-crew-op="crewDone"]{min-height:48px;width:100%;margin-bottom:14px}
+@media(max-width:390px){
+body :is(.mast,#site-nav) .areas a{font-size:11px;padding:0 6px;white-space:nowrap}
+body :is(.mast,#site-nav):has(.areas:not([hidden])) .wordmark{font-size:17px}
+}

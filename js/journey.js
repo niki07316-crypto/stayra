@@ -37,7 +37,7 @@ if(!window.Prostoria){
  const workLinks=[[paths.today,'calendar-days','Сегодня'],[paths.incoming,'inbox','Заявки'],[paths.manage,'house','Объекты'],...links.slice(3)];
  const areas=document.createElement('nav');
  areas.className='areas';areas.setAttribute('aria-label','Переключить раздел Простории');
- areas.innerHTML='<a href="/" aria-label="Еду · вернуться к путешествиям">Еду</a><a href="/hub#today" aria-label="Принимаю · управление жильём">Принимаю</a>';
+ areas.innerHTML='<a href="/" aria-label="Ищу жильё">Ищу жильё</a><a href="/hub#today" aria-label="Я хозяин">Я хозяин</a>';
  hostLink.after(areas);areas.hidden=true;
  const memory='prostoria.areas';
  const allowed='city start finish people low high kind rooms beds bedCount pets children ac kitchen lift parking washer wifi favs recent folder home sort map'.split(' ');
@@ -55,7 +55,16 @@ if(!window.Prostoria){
  }
  let working=false;
  function area(section,house){
-  areas.hidden=!hosting;hostLink.hidden=hosting;
+  areas.hidden=false;hostLink.hidden=true;
+  const second=areas.children[1],label=hosting?'Я хозяин':'Хочу сдать';
+  second.textContent=label;second.setAttribute('aria-label',label);
+  if(!hosting){
+   const first=areas.children[0];
+   first.href='/';second.href=paths.manage;
+   for(const a of areas.children)a.removeAttribute('aria-current');
+   const active=areas.children[section==='manage'||new URLSearchParams(location.search).get('next')==='manage'?1:0];
+   active.removeAttribute('href');active.setAttribute('aria-current','true')
+  }
   let m={};
   if(hosting)try{m=JSON.parse(sessionStorage.getItem(memory))||{};if(typeof m!=='object')m={}}catch{}
   const shared=['messages','notices','help','finance','review'].includes(section)||location.pathname.includes('account');
