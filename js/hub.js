@@ -1046,8 +1046,8 @@ function connectHost(state){
 function guestDate(b){
  const month=b.closest('.month'),h=calendars.get(+month.dataset.key),f=box.querySelector('[data-action=reprice]');
  if(!f)return;const a=f.elements.start,z=f.elements.finish,d=b.dataset.guestDay;
- if(!a.value||z.value||d<=a.value){a.value=d;z.value='';a.dispatchEvent(new Event('input',{bubbles:true}));drawMonth(month);month.querySelector('[data-guest-day="'+d+'"]')?.focus();return}
- z.value=d;f.requestSubmit()
+ if(!a.value||z.value||d<=a.value){a.value=d;z.value='';a.dispatchEvent(new Event('input',{bubbles:true}));month.querySelector('[data-guest-day="'+d+'"]')?.focus();return}
+ z.value=d;z.dispatchEvent(new Event('input',{bubbles:true}));f.requestSubmit()
 }
 
 function listing(h,q){
@@ -1079,10 +1079,11 @@ function listing(h,q){
  '<div class="detail-grid"><article class="panel" id="results">'+info(h,true)+neighborhood(h)+comments(h)+
  housingReport(h)+'<details class="calendar-link"><summary>Посмотреть календарь</summary>'+monthWidget(h)+'</details>'+
  '<details id="ask-host" data-id="'+Number(h.id)+'"><summary>Написать хозяину</summary><a class="textlink">Войти и задать вопрос</a>'+form('send',h,area('Сообщение','text',1000),'Отправить',true)+'</details></article>'+
- '<aside class="panel"><h2>Ваша поездка</h2><p>Заезд, выезд и срок отмены — по времени объекта'+(zones[h.details?.zone]?' · '+e(zones[h.details.zone]):'')+'</p>'+form('reprice',h,controls,'Проверить даты')+
+ '<aside class="panel"><h2>Ваша поездка</h2><button type="button" class="view-calendar">Выбрать в календаре</button><p>Заезд, выезд и срок отмены — по времени объекта'+(zones[h.details?.zone]?' · '+e(zones[h.details.zone]):'')+'</p>'+form('reprice',h,controls,'Проверить даты')+
  '<div id="summary">'+next+'</div></aside></div>';
  $('#ask-host form').hidden=true;tripTools(h,q,invalid);
  const room=box.querySelector('.detail-grid');
+ room.querySelector('.view-calendar').onclick=()=>box.querySelector('[data-jump=".calendar-link"]').click();
  box.querySelector('.room-nav').onclick=ev=>{
   const btn=ev.target.closest('button[data-jump]');
   if(!btn)return;
@@ -1289,7 +1290,12 @@ function monthWidget(h,owner=false){
  return '<div class="month" data-key="'+Number(h.id)+'" data-owner="'+Number(owner)+'"></div>'
 }
 function drawMonth(el,move=0){
- const month=Number(el.dataset.month||0)+move;
+ let month=Number(el.dataset.month||0)+move;
+ if(el.dataset.owner==='0'&&!el.hasAttribute('data-month')){
+  const date=box.querySelector('[data-action=reprice] [name=start]')?.value;
+  const now=calendars.get(+el.dataset.key).today||Stayra.TODAY;
+  if(date)month=Math.min(36,Math.max(0,(+date.slice(0,4)- +now.slice(0,4))*12+Number(date.slice(5,7))-Number(now.slice(5,7))))
+ }
  el.dataset.month=month;
  const item=calendars.get(+el.dataset.key),today=item.today||Stayra.TODAY;
  const first=new Date(today+'T00:00:00Z');
@@ -1298,32 +1304,69 @@ function drawMonth(el,move=0){
  const periods=item.periods||[], owner=el.dataset.owner==='1';
  const form=owner?el.parentElement.querySelector('[data-action=block]'):box.querySelector('[data-action=reprice]');
  const start=form?.elements.start.value,finish=form?.elements.finish.value;
+ const guests=owner?1:Number(form?.elements.people?.value??1);
+ const groupOK=Number.isInteger(guests)&&guests>=1&&guests<=item.capacity;
+ const surcharge=!owner&&groupOK?extraFor(item,guests):0;
  let html='<div class="month-head"><button type="button" aria-label="Предыдущий месяц" data-move="-1" '+(month<=0?'disabled':'')+'>‹</button><strong aria-live="polite">'+title+'</strong><button type="button" aria-label="Следующий месяц" data-move="1" '+(month>=36?'disabled':'')+'>›</button></div><div class="days">';
  for(const label of ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'])html+='<small>'+label+'</small>';
  html+='<span></span>'.repeat((first.getUTCDay()+6)%7);
  const key=first.getUTCMonth();
  while(first.getUTCMonth()===key){
   const day=first.toISOString().slice(0,10),num=first.getUTCDate();
-  const taken=full(item,day,new Date(Date.parse(day)+86400000).toISOString().slice(0,10));
+  const taken=full(item,day,new Date(Date.parse(day)+86400000).toISOString().slice(0,10),groupOK?guests:1);
   const picked=start&&day>=start&&(finish?day<finish:day===start);
   const sources=owner?periods.filter(p=>p.start<=day&&p.finish>day):[];
   const cls=(taken?'taken':picked?'picked':'')+(sources.length?' mark-'+(sources.some(p=>p.hold)?'hold':sources.some(p=>p.source.startsWith('stay'))?'stay':sources[0].source==='manual'?'manual':'feed'):'');
-  const price=Number(item.rates?.[day]??item.price);
+  const price=Number(item.rates?.[day]??item.price)+surcharge;
   const restriction=[forbidden(item.details,'noArrival',day)&&'без заезда',forbidden(item.details,'noDeparture',day)&&'без выезда'].filter(Boolean).join(', ');
   const cell=num+(restriction?'<small class="boundary" title="'+restriction+'">•</small>':'')+(!taken&&day>=today?'<small class="night-price">'+price+'</small>':'');
   const label=shortDate(day)+(day===start?' · заезд':'')+(day===finish?' · выезд':'')+' · '+money(price)+(sources.length?' · '+sources.map(originLabel).join(', '):'')+(taken?' занято':picked?' выбрано':' свободно')+(restriction?' · '+restriction:'');
   const endOnly=start&&!finish&&day>start;
-  const guests=+(form?.elements.people?.value||1);
   const leaving=!owner&&endOnly;
-  const allowed=!owner&&day>=today&&(leaving?
-   ((Date.parse(day)-Date.parse(start))/86400000>=minFor(item,start,day)&&Date.parse(day)-Date.parse(start)<=90*86400000&&!boundaryIssue(item,start,day)&&!full(item,start,day,guests)):
-   !taken&&!forbidden(item.details,'noArrival',day));
+  const nights=leaving?(Date.parse(day)-Date.parse(start))/86400000:0;
+  let reason='';
+  if(!owner){
+   if(day<today)reason='Эта дата уже прошла.';
+   else if(!groupOK)reason='Проверьте число гостей. Максимум — '+item.capacity+'.';
+   else if(leaving){
+    const min=minFor(item,start,day);
+    reason=nights<min?'Минимум ночей — '+min+'.':nights>90?'Максимум 90 ночей.':boundaryIssue(item,start,day)||
+     (full(item,start,day,guests)?'Не все ночи доступны для вашей группы. Выберите другой срок.':'');
+   }else if(taken)reason='Ночь недоступна для вашей группы.';
+   else if(forbidden(item.details,'noArrival',day))reason='В этот день нет заезда.';
+  }
+  const allowed=!owner&&!reason;
   const only=leaving&&allowed&&(taken||forbidden(item.details,'noArrival',day));
-  html+=owner?'<button type="button" data-day="'+day+'" class="'+cls+'" aria-label="'+label+'" '+(day<today?'disabled':'')+'>'+cell+'</button>':!form?'<span class="'+cls+'" aria-label="'+label+'">'+cell+'</span>':'<button type="button" data-guest-day="'+day+'" class="'+(only?'checkout':cls)+'" aria-label="'+(label+(only?' · только выезд':'')+(!allowed?' · выбор недоступен':''))+'" '+(allowed?'':'aria-disabled="true"')+'>'+ (only?num+'<small>Выезд</small>':cell)+'</button>';
+  const departure=day===finish&&start&&finish>start;
+  const edge=day===start?' arrival':departure?' departure':'';
+  html+=owner?'<button type="button" data-day="'+day+'" class="'+cls+'" aria-label="'+label+'" '+(day<today?'disabled':'')+'>'+cell+'</button>':!form?'<span class="'+cls+'" aria-label="'+label+'">'+cell+'</span>':'<button type="button" data-guest-day="'+day+'" class="'+((only?'checkout':cls)+edge)+'" data-reason="'+e(reason)+'" aria-label="'+e((only?shortDate(day)+' · только выезд':departure?shortDate(day)+' · выбранный выезд':label)+(reason?' · '+reason:''))+'" '+(allowed?'':'aria-disabled="true"')+'>'+ (only||departure?num+'<small>Выезд</small>':cell)+'</button>';
   first.setUTCDate(num+1)
  }
  const limitText=[['noArrival','без заезда'],['noDeparture','без выезда']].map(([k,t])=>item.details?.[k]?.length?t+' — '+item.details[k].map(x=>weekdays[x-1]).join(', '):'').filter(Boolean).join('. ');
  el.innerHTML=html+'</div>'+(limitText?'<p>• '+limitText+'</p>':'')+'<small>Зачёркнутые ночи заняты. '+(owner?(start&&!finish?'Укажите дату выезда.':'Выберите заезд и выезд.'):'Минимум ночей — '+(item.minNights||1)+'. Даты подтверждает хозяин. '+(start&&!finish?'Выберите выезд.':'Выберите заезд.'))+'</small>'
+ if(!owner&&form){
+  const summary=el.lastElementChild;
+  summary.textContent='Цена за ночь в ₽ до скидки за срок'+(surcharge?' с доплатой за гостей':'')+'. Зачёркнутые ночи недоступны. Даты подтверждает хозяин.';
+  const prompt=document.createElement('div');
+  prompt.className='date-guide';
+  const notice=document.createElement('span');
+  notice.setAttribute('role','status');
+  notice.textContent=!groupOK?'Проверьте число гостей.':!start?'Выберите заезд · минимум ночей — '+(item.minNights||1):
+   !finish?'Заезд '+shortDate(start)+' · выберите выезд':shortDate(start)+' — '+shortDate(finish);
+  prompt.append(notice);
+  if(start||finish){
+   const reset=document.createElement('button');
+   reset.type='button';reset.textContent='Сбросить даты';
+   reset.onclick=()=>{
+    form.elements.start.value=form.elements.finish.value='';
+    form.elements.start.dispatchEvent(new Event('input',{bubbles:true}));
+    drawMonth(el);
+    el.querySelector('[data-guest-day]:not([aria-disabled])')?.focus({preventScroll:true});
+   };
+   prompt.append(reset)
+  }
+  el.prepend(prompt)
+ }
 }
 box.addEventListener('invalid',ev=>{
  const f=ev.target.form;
@@ -1370,9 +1413,16 @@ box.addEventListener('keydown',ev=>{
 });
 box.addEventListener('toggle',ev=>{
  const el=ev.target.querySelector(':scope > .month');
- if(el&&ev.target.open)drawMonth(el)
+ if(el&&ev.target.open){if(el.dataset.owner==='0')delete el.dataset.month;drawMonth(el)}
 },true);
 box.addEventListener('input',ev=>{
+ if(ev.target.closest('[data-action=reprice]')){
+  const cal=box.querySelector('.calendar-link[open] .month');
+  if(cal){
+   if(ev.target.name==='start'&&ev.target.value)delete cal.dataset.month;
+   drawMonth(cal)
+  }
+ }
  const f=ev.target.closest('[data-action=block]');
  if(f)drawMonth(f.parentElement.querySelector('.month'))
 });
@@ -1883,7 +1933,11 @@ box.onclick=async ev=>{
    const el=b.closest('.month');drawMonth(el,+b.dataset.move);
    el.querySelector('[data-move="'+b.dataset.move+'"]').focus({preventScroll:true});return
   }
-  if(b.dataset.guestDay){if(b.getAttribute('aria-disabled')!=='true')guestDate(b);return}
+  if(b.dataset.guestDay){
+   if(b.dataset.reason)b.closest('.month').querySelector('.date-guide span').textContent=shortDate(b.dataset.guestDay)+' · '+b.dataset.reason;
+   else if(b.getAttribute('aria-disabled')!=='true')guestDate(b);
+   return
+  }
   if(b.dataset.day)return selectDay(b.closest('.month'),b);
   if(b.hasAttribute('data-retry')||b.hasAttribute('data-refresh-help'))return render();
   if(b.id==='older'){const data=await call('chat',{thread,before:b.dataset.before});if(key===epoch)showChat(data,true)}
