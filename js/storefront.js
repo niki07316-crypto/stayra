@@ -277,7 +277,7 @@ function counted(n,one,few,many){
    finish.setCustomValidity(start.value&&!finish.value?'Выберите дату выезда':n<=0?'Выезд должен быть позже заезда':n>90?'Выберите не более 90 ночей':'');
  }
  const errors=document.createElement('p');
- errors.id='search-error';errors.setAttribute('role','alert');form.after(errors);
+ errors.dataset.tone='error';errors.id='search-error';errors.setAttribute('role','alert');form.after(errors);
  const controls=Array.from(form.elements).filter(x=>x.matches('input,select'));
  let invalid;
  function feedback(){
@@ -290,8 +290,8 @@ function counted(n,one,few,many){
    errors.textContent='';
    if(!invalid)return true;
    const field=invalid;
-   if(field===people)field.closest('.party').append(errors);
-   else field.after(errors);
+   if(field.closest("#filters"))(field.closest("fieldset,label")||field).after(errors);
+   else form.after(errors);
    field.setAttribute('aria-invalid','true');
    field.setAttribute('aria-errormessage',errors.id);
    const label=field.getAttribute('aria-label')||field.labels?.[0]?.textContent||'Значение';
@@ -312,7 +312,6 @@ function counted(n,one,few,many){
    jump.type='button';jump.textContent='Исправить поле';
    jump.onclick=()=>first.focus();
    errors.append(' ',jump);
-   form.after(errors);
    invalid.focus();invalid.scrollIntoView({block:'center'});
  });
  // Only fixed categories. Never store input, labels, URL or account identifiers.
@@ -376,6 +375,7 @@ function counted(n,one,few,many){
    el('heading').textContent=title;
    el('message').textContent=detail;
    el('retry').hidden=!retry;
+   el('message').dataset.tone=retry?'error':'';
    nearby.disconnect();el('cards').replaceChildren();
  }
  async function api(action,fields){
@@ -652,6 +652,7 @@ function counted(n,one,few,many){
      }
      more.hidden=!next;
      const extra=el('samples').childElementCount,count=el('cards').childElementCount+extra;
+     el('message').dataset.tone='';
      el('message').textContent=(q.start?'Цены за весь срок':'Базовые цены за ночь')+' · Показано '+count+' из '+(result.count+extra);
      const pressure=result.pressure;
      if(pressure?.sample>=30&&pressure.booked*5>=pressure.sample*4&&pressure.booked<=pressure.sample)

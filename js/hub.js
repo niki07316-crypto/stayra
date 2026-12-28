@@ -18,7 +18,7 @@ const duty='<p class="duty">Новые заявки приходят тольк�
 const names={catalog:'Жильё',today:'Сегодня',stays:'Мои поездки',incoming:'Заявки гостей',messages:'Сообщения',notices:'Уведомления',help:'Помощь',manage:'Моё жильё',review:'Модерация',finance:'Финансы',claim:'Доступ модератора'};
 const statuses={resting:'Пауза хозяина',paused:'Заявки приостановлены',draft:'Черновик',pending:'На проверке',returned:'На доработке',live:'Опубликовано',archived:'В архиве'};
 let page,thread,epoch=0,busy=false,homes=[],last=0;
-function tell(msg='',error=false){note.className=error?'error':'';note.textContent=msg;if(error)note.scrollIntoView({block:'nearest'})}
+function tell(msg='',error=false){note.className=error?'error':'';note.dataset.tone=error?'error':String(msg).endsWith('…')?'pending':'info';note.textContent=msg;if(error)note.scrollIntoView({block:'nearest'})}
 let serverDelta=Date.now()-performance.now();
 const clockNow=()=>performance.now()+serverDelta;
 const {call,date,money,form,field,area,range,hidden,shortDate,nestedRoute,routeChange,operatorView}=hubCore({
@@ -1397,10 +1397,12 @@ box.addEventListener('invalid',ev=>{
    field.setAttribute('aria-invalid','true');
    const jump=document.createElement('button');jump.type='button';
    jump.textContent=(field.labels?.[0]?.firstChild?.textContent||'Поле')+' · '+field.validationMessage;
+   jump.id='issue-'+f.dataset.action+'-'+field.name;
+   field.setAttribute('aria-errormessage',jump.id);
    jump.onclick=()=>field.focus();group.append(jump);
    field.addEventListener('input',function clear(){
     if(!field.validity.valid)return;
-    field.removeAttribute('aria-invalid');field.removeEventListener('input',clear);
+    field.removeAttribute('aria-invalid');field.removeAttribute('aria-errormessage');field.removeEventListener('input',clear);
     jump.remove();
     if(!group.querySelector('button'))group.remove()
    })

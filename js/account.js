@@ -16,6 +16,7 @@
   document.addEventListener('visibilitychange',reconnect);
   function notify(message='',error=false){
     status.classList.toggle('error',error);
+    status.dataset.tone=error?'error':message.endsWith('…')?'pending':'success';
     status.textContent=message;
     if(message) status.scrollIntoView({block:'nearest'});
   }
@@ -82,10 +83,10 @@
       issue.id='phone-issue';issue.setAttribute('role','alert');issue.hidden=true;
       phone.after(issue);phone.setAttribute('aria-describedby',issue.id);
       phone.oninvalid=()=>{
-        phone.setAttribute('aria-invalid','true');issue.hidden=false;
+        phone.setAttribute('aria-invalid','true');phone.setAttribute('aria-errormessage',issue.id);issue.hidden=false;
         issue.textContent=phone.value?'Проверьте номер. Пример формата +7 900 000-00-00':'Введите номер телефона';
       };
-      phone.oninput=()=>{phone.setCustomValidity('');phone.removeAttribute('aria-invalid');issue.hidden=true;issue.textContent=''};
+      phone.oninput=()=>{phone.setCustomValidity('');phone.removeAttribute('aria-invalid');phone.removeAttribute('aria-errormessage');issue.hidden=true;issue.textContent=''};
       phone.onblur=()=>{
         const digits=phone.value.replace(/[ ()\u00a0\u202f-]/g,'').match(/^(?:\+7|7|8)?(9\d{9})$/)?.[1];
         if(digits)phone.value='+7 '+digits.slice(0,3)+' '+digits.slice(3,6)+'-'+digits.slice(6,8)+'-'+digits.slice(8);
@@ -152,6 +153,7 @@
     busy=true;
     const trigger=panel.querySelector('button:focus')||panel.querySelector('form button.primary');
     if(trigger&&action!=='me')trigger.setAttribute('aria-busy','true');
+    if(trigger&&action!=='me')trigger.disabled=true;
     panel.inert=true;
     notify(action==='me'?'Проверяем вход…':'Подождите…');
     try{
@@ -199,7 +201,10 @@
       }else{
         notify('Не удалось получить ответ сервера. Проверьте подключение. Запрос не будет отправлен повторно автоматически.',true);
       }
-    } finally {busy=false;panel.inert=false;trigger?.removeAttribute('aria-busy');}
+    } finally {busy=false;panel.inert=false;if(trigger&&action!=='me'){
+        trigger.removeAttribute('aria-busy');trigger.disabled=false;
+        if(status.classList.contains('error')&&trigger.isConnected)trigger.focus({preventScroll:true})
+      }}
   }
   panel.addEventListener('submit',event=>{
     event.preventDefault();
