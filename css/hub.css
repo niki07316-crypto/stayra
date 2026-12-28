@@ -257,3 +257,9 @@ button{border:none;background:none;padding:0}
 .hub .night-lines{margin:12px 0}
 .hub .night-lines p{font-variant-numeric:tabular-nums}
 .hub .night-lines summary,.hub .trust-note summary{color:var(--accent);cursor:pointer;min-height:44px;padding-block:10px}
+.hub .trip-step{display:grid;gap:6px;border-left:4px solid var(--accent);border-radius:14px;background:var(--control);padding:16px;margin-block:16px;font:var(--label)}
+.hub .trip-step b{font:var(--property)}
+.hub .trip-step span:last-child{color:var(--muted)}
+.hub .chat-trips{display:flex;flex-wrap:wrap;gap:8px;margin-block:14px;max-height:180px;overflow:auto}
+.hub .chat-trips :is(button,a){display:flex;align-items:center;font:var(--label);padding:10px 14px;min-height:44px;background:var(--control);color:var(--ink);border-radius:16px;border:0;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.hub .chat-trips :is(button,a):hover{color:var(--accent)}

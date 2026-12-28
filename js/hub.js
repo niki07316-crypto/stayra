@@ -76,7 +76,8 @@ function groupTrips(stays){
  for(const [key,title] of Object.entries({pending:'Ожидают ответа',current:'Сейчас',upcoming:'Предстоящие',past:'Завершённые',closed:'Отменённые и отклонённые'})){
   const group=stays.filter(r=>(r.group||({approved:'upcoming',pending:'pending'}[r.state]||'closed'))===key);
   if(!group.length)continue;
-  const heading=document.createElement('h2');heading.className='trip-heading';heading.textContent=title+' · '+group.length;grid.append(heading);
+  const heading=document.createElement('h2');heading.className='trip-heading';heading.textContent=title+' · '+group.length;heading.id='group-'+key;grid.append(heading);
+  group.sort((a,b)=>(key==='past'||key==='closed'?-1:1)*String(a.start).localeCompare(String(b.start)));
   for(const r of group){const card=cards.get(String(r.id));if(card)grid.append(card)}
  }
 }
@@ -486,7 +487,7 @@ const outcomes={fixed:'Проблема решена',unavailable:'Замены 
 const optionsFor=items=>Object.entries(items).map(([v,title])=>'<option value="'+v+'">'+title+'</option>').join('');
 function helpForm(stay,tid){
  const topic=stay?hidden('stay',stay)+'<label>Что случилось<select name="topic" required><option value="">Выберите тему</option>'+optionsFor({keys:topics.keys,noShow:topics.noShow,issue:topics.issue})+'</select></label>':hidden('thread',tid)+hidden('topic','transfer');
- return '<details class="help-form"><summary>'+(stay?'Помощь с поездкой':'Сообщить о просьбе перевести деньги')+'</summary>'+
+ return '<details class="help-form"><summary>'+(stay?'Помощь с поездкой №'+Number(stay):'Сообщить о просьбе перевести деньги')+'</summary>'+
  '<p>Обращение увидит поддержка. Не указывайте данные карт, пароли и коды доступа.</p>'+
  form('report',null,topic+area('Опишите ситуацию','text',800),'Отправить обращение',true)+'</details>';
 }
@@ -735,6 +736,22 @@ function overlap(w,r){
  others.map(x=>'<p><a class="textlink" href="#incoming/'+Number(x.id)+'">Заявка №'+Number(x.id)+' · '+shortDate(x.start)+' — '+shortDate(x.finish)+'</a></p>').join('')+
  '<small>Сверьте даты с внешними календарями до подтверждения.</small></details>'
 }
+function tripStep(r){
+ const host=+r.owner,approved=r.state==='approved',phase=r.license?.phase;
+ const step=r.state==='pending'?['Ответ хозяина',r.expires?'Срок ответа до '+date(r.expires):'Время ответа уточняйте в переписке',host?'Проверьте даты перед подтверждением':'Дождитесь решения в кабинете']:
+ !approved?['Заявка закрыта','Даты больше не удерживаются этой заявкой','Откройте историю заявки']:
+ phase==='due'?['Оплата гостем','Резерв до '+date(r.license.due),host?'Дождитесь подтверждения сервиса':'Проверьте сумму перед оплатой']:
+ phase&&phase!=='paid'?['Статус расчётов',licenseNames[phase]||'Уточняется','Проверьте операции по поездке']:
+ r.group==='past'?['Поездка завершена','Выезд '+shortDate(r.finish),'Проверьте историю и доступность отзыва']:
+ r.group==='current'?['Проживание','Выезд '+shortDate(r.finish),'Обсудите выезд в переписке']:
+ ['Подготовка к заезду','Заезд '+shortDate(r.start),host?'Согласуйте встречу с гостем':'Уточните время встречи с хозяином'];
+ return '<div class="trip-step"><b>'+e(step[0])+'</b><span>'+e(step[1])+'</span><span>'+e(step[2])+'</span></div>'
+}
+function chatTrips(w,t){
+ const rows=w.stays.filter(r=>+r.thread===+t.id);
+ if(!rows.length)return '<p>Вопрос о жилье без привязки к поездке</p>';
+ return '<nav class="chat-trips" aria-label="Поездки в диалоге">'+rows.map(r=>'<a href="#'+(+r.owner?'incoming':'stays')+'/'+Number(r.id)+'">№'+Number(r.id)+' · '+shortDate(r.start)+' — '+shortDate(r.finish)+' · '+e(stayLabel(r))+'</a>').join('')+'</nav>'
+}
 function reservations(w){
  const incoming=page==='incoming';
  const stays=(w.stays||[]).filter(r=>!!+r.owner===incoming);
@@ -748,6 +765,7 @@ function reservations(w){
   ${['declined','expired','changed','cancelled'].includes(r.state)?'<p>К оплате ничего нет.</p>'+(owner?'':'<a class="textlink" href="/search?'+new URLSearchParams({start:r.start,finish:r.finish,people:r.people})+'">Найти другое жильё на те же даты →</a>'):`<strong class="list-price">${money(r.totalMinor==null?r.total:r.totalMinor/100)}</strong>${breakdown(JSON.parse(r.quote))}`}
   ${owner&&pending?overlap(w,r):''}
   ${owner&&(pending||r.state==='approved')&&r.hostMinor!=null?'<p><b>К получению от гостя · '+money(r.hostMinor/100)+'</b><br><small>Расчёт по условиям брони. Получение денег не подтверждено.</small></p>':''}
+  ${tripStep(r)}
   ${partyLabel(r.snapshot)}
   ${earlyRequest(r)}
   ${!r.license||r.license.phase==='paid'&&!r.license.refundedMinor?movePanel(r):''}
@@ -756,7 +774,7 @@ function reservations(w){
   ${r.snapshot?savings(r.snapshot.discountPercent,r.snapshot.originalMinor/100,r.snapshot.totalMinor/100):''}
   ${r.snapshot?'<details><summary>Условия при отправке</summary>'+publicDetails(r.snapshot.rules,r.snapshot.policyVersion)+'</details>':''}
   ${r.state==='approved'?`<p>Гость и хозяин · диалог №${+r.thread}</p>
-  <div class="line trip-tools"><button data-print-trip>Печать памятки</button>
+  <div class="line trip-tools"><button data-print-trip>Печать памятки</button><small>Памятка содержит условия брони. Она не подтверждает оплату и не заменяет чек.</small>
   ${r.group!=='past'&&(!r.license||r.license.phase==='paid')?(r.accessFrom&&clockNow()<r.accessFrom*1000?'<small>Инструкции откроются '+date(r.accessFrom)+'</small>':'<button data-arrival>Как заселиться</button>'):''}</div>
   <p class="arrival-info" role="status" hidden></p>`:''}
   ${r.history?.length?'<details class="events"><summary>История заявки</summary>'+r.history.map(x=>'<p>'+date(x.created)+' · '+(x.state==='approved'&&r.license?'Резерв открыт':states[x.state])+'</p>').join('')+(r.state==='expired'?'<p>'+date(r.expires)+' · Срок истёк</p>':'')+'</details>':''}
@@ -767,7 +785,19 @@ function reservations(w){
  if(ledgerLines(stays).length){
   const download=document.createElement('button');download.type='button';download.textContent='Операции по модулю · CSV за всё время';download.onclick=()=>exportLedger(stays);box.prepend(download)
  }
- if(!incoming)groupTrips(stays);updateTimers();
+ if(!incoming){
+  groupTrips(stays);
+  const groups=[...box.querySelectorAll('.trip-heading')];
+  if(groups.length>1){
+   const jump=document.createElement('nav');jump.className='chat-trips';jump.setAttribute('aria-label','Разделы поездок');
+   for(const heading of groups){
+    const btn=document.createElement('button');btn.type='button';btn.textContent=heading.textContent;
+    btn.onclick=()=>{heading.tabIndex=-1;heading.focus();heading.scrollIntoView({block:'center'})};jump.append(btn)
+   }
+   groups[0].parentElement.before(jump)
+  }
+ }
+ updateTimers();
 }
 function pricing(h){
  const rates=Object.entries(h.rates||{}),groups=[];
@@ -1919,7 +1949,7 @@ async function render(message='',navigation=false){
   if(page==='notices')box.innerHTML='<div class="stack">'+notices(w)+'</div>';
   if(page==='messages'){
    const t=w.threads.find(t=>t.id==thread);
-   box.innerHTML='<div class="split chat-layout '+(t?'thread-open':'thread-list')+'"><aside class="panel inbox">'+(inbox(w)||'<p>Пока нет диалогов</p>')+'</aside><section class="panel">'+(t?'<a class="chat-return textlink" href="#messages">← Все диалоги</a>'+`<h2>${e(t.title)}</h2><small>${t.partner==='Гость'?'Принимаю':'Еду'} · ${e(t.partner)} · №${+t.id}</small><p>Не переводите предоплату по ссылке из чата или на личную карту.</p>${helpForm(null,t.id)}<button id="older" hidden>Ранее</button><div id="messages" role="log"></div>`+form('send',null,area('Ваш ответ','text',1000),'Отправить',true):'Выберите диалог')+'</section></div>';
+   box.innerHTML='<div class="split chat-layout '+(t?'thread-open':'thread-list')+'"><aside class="panel inbox">'+(inbox(w)||'<p>Пока нет диалогов</p>')+'</aside><section class="panel">'+(t?'<a class="chat-return textlink" href="#messages">← Все диалоги</a>'+`<h2>${e(t.title)}</h2><small>${t.partner==='Гость'?'Принимаю':'Еду'} · ${e(t.partner)} · №${+t.id}</small>${chatTrips(w,t)}<p>Не переводите предоплату по ссылке из чата или на личную карту.</p>${helpForm(null,t.id)}<button id="older" hidden>Ранее</button><div id="messages" role="log"></div>`+form('send',null,area('Ваш ответ','text',1000),'Отправить',true):'Выберите диалог')+'</section></div>';
    if(t?.partner==='Гость')replyTemplates();
    if(t&&backLink.hash==='#messages')backLink.hidden=true;
    if(t){const data=await call('chat',{thread});if(key===epoch){showChat(data);$('#messages').scrollTop=$('#messages').scrollHeight;t.unread=0;tabs(w);$('.inbox').innerHTML=inbox(w)}}
