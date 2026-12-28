@@ -34,10 +34,58 @@ if(!window.Prostoria){
  const hostLink=document.createElement('a');
  hostLink.className='host-door';hostLink.href=paths.manage;hostLink.textContent='Сдать жильё';
  header.append(hostLink);
+ const workLinks=[[paths.today,'calendar-days','Сегодня'],[paths.incoming,'inbox','Заявки'],[paths.manage,'house','Объекты'],...links.slice(3)];
+ const areas=document.createElement('nav');
+ areas.className='areas';areas.setAttribute('aria-label','Переключить раздел Простории');
+ areas.innerHTML='<a href="/" aria-label="Еду · вернуться к путешествиям">Еду</a><a href="/hub#today" aria-label="Принимаю · управление жильём">Принимаю</a>';
+ hostLink.after(areas);areas.hidden=true;
+ const memory='prostoria.areas';
+ const allowed='city start finish people low high kind rooms beds bedCount pets children ac kitchen lift parking washer wifi favs recent folder home sort map'.split(' ');
+ function destination(raw){
+  if(typeof raw!=='string')return '/';
+  try{
+   const u=new URL(raw,location.origin);
+   if(u.origin!==location.origin)return '/';
+   if(u.pathname==='/hub'&&/^#stays(\/\d+)?$/.test(u.hash))return '/hub'+u.hash;
+   if(!/^\/(search|cities|kazan|home-\d+)?$/.test(u.pathname))return '/';
+   const q=new URLSearchParams();
+   for(const k of allowed)if(u.searchParams.has(k))q.set(k,u.searchParams.get(k));
+   return u.pathname+(q.size?'?'+q:'')
+  }catch{return '/'}
+ }
+ let working=false;
+ function area(section,house){
+  areas.hidden=!hosting;hostLink.hidden=hosting;
+  let m={};
+  if(hosting)try{m=JSON.parse(sessionStorage.getItem(memory))||{};if(typeof m!=='object')m={}}catch{}
+  const shared=['messages','notices','help','finance','review'].includes(section)||location.pathname.includes('account');
+  const next=hosting&&(house||shared&&m.work===true);
+  if(hosting){
+   if(house)m.host=section;
+   else if(!shared)m.guest=destination(location.href);
+   m.work=next;
+   try{sessionStorage.setItem(memory,JSON.stringify(m))}catch{}
+   areas.children[0].href=destination(m.guest);
+   areas.children[1].href=paths[['manage','incoming','today'].includes(m.host)?m.host:'today'];
+   [...areas.children].forEach((a,i)=>{
+    if(i===Number(next)){a.setAttribute('aria-current','true');a.removeAttribute('href')}
+    else a.removeAttribute('aria-current')
+   });
+  }
+  if(working!==next){
+   working=next;
+   (working?workLinks:links).slice(0,3).forEach(([url,icon,title],i)=>{
+    const a=nav.children[i];a.href=url;
+    a.innerHTML='<i data-lucide="'+icon+'"></i><span>'+title+'</span>'
+   });
+   window.lucide?.createIcons();document.dispatchEvent(new Event('journey-links'))
+  }
+ }
  function mark(){
   const section=location.pathname.match(/^\/hub(?:\.html)?$/)?location.hash.slice(1).split('/')[0]:'';
   const house=['today','incoming','manage'].includes(section);
-  const i=house?-1:location.pathname.includes('account')?4:section==='messages'?3:section==='stays'?2:
+  area(section,house);
+  const i=working&&house?['today','incoming','manage'].indexOf(section):house?-1:location.pathname.includes('account')?4:section==='messages'?3:section==='stays'?2:
     ['notices','help','review','finance','claim'].includes(section)?4:
     new URLSearchParams(location.search).get('favs')==='1'?1:
     /\/(terms|details)(\.html)?$/.test(location.pathname)?-1:0;
@@ -49,6 +97,7 @@ if(!window.Prostoria){
   if(house)hostLink.setAttribute('aria-current','page');else hostLink.removeAttribute('aria-current');
  }
  let hosting=false;
+ addEventListener('pageshow',e=>{if(e.persisted)mark()});
  function mode(host){
   hosting=host;
   renderFooter();document.dispatchEvent(new Event('journey-links'));

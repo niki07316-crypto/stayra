@@ -29,7 +29,7 @@ window.Prostoria=(()=>{
   return Number((BigInt(minor)*BigInt(bps)+5000n)/10000n)
  }
  function reset(){
-  for(const key of ['journey.v2','steps.1','searchExits.v1','tripPreview','awaiting'])try{sessionStorage.removeItem('prostoria.'+key)}catch{}
+  for(const key of ['areas','journey.v2','steps.1','searchExits.v1','tripPreview','awaiting'])try{sessionStorage.removeItem('prostoria.'+key)}catch{}
  }
  addEventListener('storage',ev=>{
   if(ev.key!=='prostoria.sessionChange')return;
