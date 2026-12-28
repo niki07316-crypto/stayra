@@ -349,11 +349,28 @@ function earlyRequest(r){
  return '<p>Запрос на заезд в '+time+' · без согласования заезд с '+regular+'</p>'+
  (+r.owner&&r.state==='approved'&&r.group==='upcoming'?'<div class="line">'+reply('yes','Разрешить в '+time)+reply('no','Оставить '+regular)+'</div>':'')
 }
+function checkQuote(s,terms,home){
+ const nights=Object.keys(terms.quote),daily=s?.dailyMinor,t=s?.settlement;
+ if(!daily||s.currency!=='RUB'||+s.home!==+home||s.start!==terms.start||s.finish!==terms.finish||+s.people!==+terms.people||
+   !Number.isSafeInteger(s.totalMinor)||s.totalMinor<=0||Object.keys(daily).length!==nights.length||
+   nights.some(d=>!Number.isSafeInteger(daily[d])||daily[d]<0)||
+   nights.reduce((sum,d)=>sum+daily[d],0)!==s.totalMinor||
+   !t||t.baseMinor!==s.totalMinor||![t.feeMinor,t.arrivalMinor].every(v=>Number.isSafeInteger(v)&&v>=0)||t.feeMinor+t.arrivalMinor!==s.totalMinor)
+   throw Error('Расчёт не совпал с условиями поездки. Заявка не отправлена. Проверьте даты ещё раз.')
+}
+function ruleChanges(old={},rules={}){
+ const changes=[];
+ for(const [key,label] of Object.entries({arrival:'Заезд',departure:'Выезд',quiet:'Тишина',deposit:'Залог, ₽',minNights:'Минимум ночей',age:'Возраст',pets:'Питомцы',children:'Дети',smoking:'Курение',refundHours:'Возврат залога, ч'})){
+  const show=x=>x==null?'не указано':({yes:'можно',no:'нельзя',unknown:'уточнить',outside:'на улице'})[x]||String(x);
+  if(show(old[key])!==show(rules[key]))changes.push(label+' · '+show(old[key])+' → '+show(rules[key]))
+ }
+ return changes
+}
 function confirmOffer(terms,fresh,guest){
  const s=fresh.snapshot;
  const diff=Object.entries(s.dailyMinor).filter(([day,n])=>n!==Math.round(terms.quote[day]*100));
  const prior=routeQuery().get('prior');
- const changed=diff.length>0||(/^[1-9]\d{0,10}$/.test(prior)&&Number(prior)!==s.totalMinor/100);
+ const changed=diff.length>0||(/^[1-9]\d{0,10}(?:\.\d{1,2})?$/.test(prior)&&Number(prior)!==s.totalMinor/100);
  const dialog=document.createElement('dialog');
  dialog.className='ics-preview offer-check';
  dialog.setAttribute('aria-labelledby','offer-title');
@@ -362,20 +379,30 @@ function confirmOffer(terms,fresh,guest){
  '<p>'+shortDate(s.start)+' — '+shortDate(s.finish)+' · гостей — '+Number(s.people)+'</p>'+
  (changed?'<p>Было '+money(diff.length?terms.total:prior)+'</p>'+diff.map(([day,n])=>'<p>'+shortDate(day)+' · '+money(terms.quote[day])+' → '+money(n/100)+'</p>').join(''):'')+
  (s.extraNightMinor?'<p>Включена доплата за гостей · '+money(s.extraNightMinor/100)+' за ночь до скидки</p>':'')+savings(s.discountPercent,s.originalMinor/100,s.totalMinor/100)+
+ '<details class="night-lines"><summary>Стоимость по ночам</summary>'+Object.entries(s.dailyMinor).map(([d,n])=>'<p>'+shortDate(d)+' · '+money(n/100)+'</p>').join('')+'</details>'+
  '<strong>Итого за весь срок · '+money(s.totalMinor/100)+'</strong>'+
  paymentTerms(s)+(s.early?'<p>Запрос на заезд в '+e(s.early)+'. Требуется отдельное согласие хозяина.</p>':'')+
  (s.settlement?.licenseLive?'<label class="lic-agree"><input type="checkbox" required name="acceptLicense"> Принимаю условия использования модуля и расчёт двух платежей.</label>':s.settlement?.licenseDemo?'<label class="lic-agree"><input type="checkbox" required name="acceptLicense"> Принимаю условия лицензии и обе суммы. Тестовый перевод в течение 15 минут после согласия хозяина.</label>':'<p>Отправляя заявку, вы соглашаетесь с расчётом напрямую при заселении. Даты закрепит хозяин при подтверждении.</p>')+
- '<small>Расчёт действует до '+date(fresh.expires)+' по вашему времени.</small>'+publicDetails(s.rules,s.policyVersion)+
+ '<small class=quote-clock role=timer></small>'+publicDetails(s.rules,s.policyVersion)+
  '<footer><button autofocus formnovalidate value="cancel">Назад</button><button value="send">'+(changed?'Принять новую цену и отправить':'Отправить заявку')+'</button></footer></form>';
  document.body.append(dialog);
  return new Promise(resolve=>{
    const expires=fresh.expires*1000;
-   const timer=setTimeout(()=>{
-     dialog.querySelector('[value=send]').disabled=true;
-     dialog.querySelector('[value=send]').textContent='Расчёт истёк';
-     dialog.querySelector('small').textContent='Расчёт истёк. Вернитесь назад и проверьте цену ещё раз.';
-   },Math.max(0,expires-Date.now()));
-   dialog.onclose=()=>{clearTimeout(timer);dialog.remove();resolve(dialog.returnValue==='send'&&Date.now()<expires)};
+   const send=dialog.querySelector('[value=send]'),clock=dialog.querySelector('.quote-clock');
+   let checking=false;
+   function tick(){
+    const left=Math.max(0,Math.floor((expires-clockNow())/1000));
+    send.disabled=checking||!left;
+    clock.textContent=checking?'Сверяем время…':left?'Расчёт действует ещё '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+'. Даты пока не закреплены.':'Расчёт истёк. Вернитесь назад и проверьте цену ещё раз.'
+   }
+   async function syncTime(){
+    checking=true;tick();if(document.hidden)return;
+    try{await call('workspace');checking=document.hidden;tick()}
+    catch{clearInterval(timer);clock.textContent='Не удалось сверить время. Вернитесь и повторите расчёт.'}
+   }
+   const timer=setInterval(tick,1000);tick();
+   document.addEventListener('visibilitychange',syncTime,{signal:modalSignal(dialog)});
+   dialog.onclose=()=>{clearInterval(timer);dialog.remove();resolve(dialog.returnValue==='send'&&!checking&&clockNow()<expires)};
    dialog.showModal();
    dialog.scrollTop=0;
  });
@@ -2055,8 +2082,14 @@ box.onsubmit=async ev=>{
    if(key!==epoch)return;
    tell();
    const s=fresh.snapshot;
-   if(+version!==s.version)throw Error('Условия проживания изменились. Обновите страницу и проверьте правила.');
-   const profile=await call('me');
+   checkQuote(s,terms,home);
+   if(+version!==+s.version){
+    const changes=ruleChanges(homes.find(x=>+x.id===+home)?.details,s.rules);
+    tell(['Хозяин изменил объявление.',...changes,'Обновите карточку и подтвердите условия заново.'].join(' '),true);
+    const refresh=document.createElement('button');refresh.type='button';refresh.textContent='Обновить условия';
+    refresh.onclick=()=>location.reload();note.append(refresh);return
+   }
+   const [profile]=await Promise.all([call('me'),call('workspace')]);
    if(key!==epoch||!profile.user)throw Error('Сеанс завершён. Войдите заново.');
    if(!await confirmOffer(terms,fresh,profile.user)||key!==epoch)return;
    if(s.settlement?.licenseDemo||s.settlement?.licenseLive)data.acceptLicense=s.settlement.version;
@@ -2069,7 +2102,9 @@ box.onsubmit=async ev=>{
    const fresh=(await call('workspace')).stays.find(r=>String(r.id)===data.stay);
    if(key!==epoch)return;
    if(!fresh||fresh.start!==data.bookedStart||fresh.finish!==data.bookedFinish||!['approved','pending'].includes(fresh.state)||fresh.arriveAt*1000<=clockNow())throw Error('Условия изменились. Обновите поездку перед отменой.');
-   if(!confirm('Отменить №'+data.stay+' · '+fresh.title+'?\n'+fresh.start+' — '+fresh.finish+'\n'+consequence+'\n'+refundText(fresh)))return
+   const deadline=fresh.snapshot?.rules?.cancelPolicy==='free-v1'?'Без штрафа до начала '+fresh.start+' по времени жилья.':'Условия отмены указаны в поездке.';
+   const recipient=fresh.snapshot?.settlement?.licenseLive?'Возврат онлайн-платежа — плательщику через ЮKassa.':'Прямые расчёты — с хозяином.';
+   if(!confirm('Отменить №'+data.stay+' · '+fresh.title+'?\n'+fresh.start+' — '+fresh.finish+'\n'+consequence+'\n'+deadline+'\n'+recipient+'\n'+refundText(fresh)))return
   }
   if(op==='decision'&&data.state!=='cancelled'&&!confirm(({approved:f.closest('[data-license]')?'Согласовать указанную сумму при заселении и открыть резерв на 15 минут?':'Подтвердить бронь с расчётом напрямую при заселении? При нехватке мест другие заявки будут отклонены.',declined:'Отклонить заявку?',cancelled:'Подтвердить отмену?'})[data.state]))return;
   if(op==='upload'){tell('Подготавливаем фото…');data.jpeg=await encodePhoto(data.file);delete data.file;if(key!==epoch)return}
