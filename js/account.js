@@ -24,15 +24,46 @@
   const booking=/^[1-9]\d{0,8}$/.test(query.get('home'));
   const hosting=query.get('next')==='manage'||location.hash==='#host';
   const mobile='<label>Мобильный телефон<input required type="tel" inputmode="tel" name="phone" autocomplete="tel" maxlength="24" placeholder="+7 9XX XXX-XX-XX"><small>Номер России · можно начать с +7, 8 или 9</small></label>';
+  const tripKeys=['home','city','start','finish','people','early','ask','prior','kids','animal'];
+  function returnToRoom(){
+    const back=new URLSearchParams();
+    for(const key of tripKeys)if(query.has(key))back.set(key,query.get(key));
+    return '/hub?'+back+'#catalog'
+  }
+  function showTrip(){
+    if(!booking)return;
+    const link=panel.querySelector('.explore');
+    link.href=returnToRoom();link.textContent='← Вернуться к жилью без входа';
+    if(query.get('ask')==='1')return;
+    try{
+      const key='prostoria.tripPreview',trip=JSON.parse(sessionStorage.getItem(key));
+      if(!trip)return;
+      if(!Number.isFinite(trip.at)||Date.now()-trip.at>900000||trip.at>Date.now()){
+        sessionStorage.removeItem(key);return
+      }
+      if(['home','start','finish','people'].some(k=>trip[k]!==query.get(k))||trip.total!==query.get('prior')||!(+trip.total>0))return;
+      const date=d=>new Date(d+'T00:00:00Z').toLocaleDateString('ru',{day:'numeric',month:'short',timeZone:'UTC'});
+      const money=n=>Number(n).toLocaleString('ru')+' ₽';
+      const card=document.createElement('div');
+      card.className='auth-trip';
+      const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;card.append(el)};
+      add('b',trip.title);
+      add('span',trip.city+' · гостей — '+trip.people);
+      add('span',date(trip.start)+(trip.start.slice(0,4)!==trip.finish.slice(0,4)?' '+trip.start.slice(0,4):'')+' — '+date(trip.finish)+' '+trip.finish.slice(0,4));
+      add('b','За весь срок · '+money(trip.total));
+      add('small',+trip.deposit>0?'Возвратный залог отдельно · '+money(trip.deposit):trip.deposit==null?'Залог уточните у хозяина':'Предварительный расчёт');
+      panel.querySelector('.switch').before(card)
+    }catch{}
+  }
   function auth(view){
     notify();
     const previous=panel.querySelector('[name=phone]')?.value||'';
     const signup=view==='signup', recover=view==='recover';
     if(signup)legacy=false;
     const title=signup?'Создать аккаунт':recover?'Восстановить доступ':'Войти';
-    const intro=query.get('ask')==='1'?'После входа откроем переписку по этому жилью.':booking?'После входа вернём вас к выбранным датам. Заявку вы подтвердите отдельно.':hosting?'Для размещения жилья нужен аккаунт. В нём же можно бронировать поездки.':'Один аккаунт для поездок и сдачи жилья.';
+    const intro=query.get('ask')==='1'?'После входа откроем переписку по этому жилью.':booking?'После входа проверьте условия и подтвердите отправку. Сейчас платить не нужно.':hosting?'Для размещения жилья нужен аккаунт. В нём же можно бронировать поездки.':'Один аккаунт для поездок и сдачи жилья.';
     const identity=legacy?'<label>Прежний логин<input required name="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30"></label>':mobile;
-    panel.innerHTML=`<h1>${recover?title:hosting?'Сдать жильё':query.get('ask')==='1'?'Вопрос хозяину':booking?'Продолжить бронь':'Моя Простория'}</h1>
+    panel.innerHTML=`<h1>${recover?title:hosting?'Сдать жильё':query.get('ask')==='1'?'Вопрос хозяину':booking?'Ваша заявка':'Моя Простория'}</h1>
       <p>${recover?'Введите резервный код, который вы сохранили при регистрации или смене пароля.':intro}</p>
       <div class="switch"><button data-view="signin" aria-pressed="${view==='signin'}">Вход</button>
       <button data-view="signup" aria-pressed="${signup}">Регистрация</button></div>
@@ -43,6 +74,7 @@
       <div class="options">${view==='signin'?'<button class="link" data-view="recover">Забыли пароль?</button>':''}
       ${!signup?'<button class="link" data-legacy>'+ (legacy?'Вход по телефону':'У меня старый логин')+'</button>':''}</div>
       <a class="explore" href="/">Смотреть жильё без входа →</a>`;
+    showTrip();
     const phone=panel.querySelector('[name=phone]');
     if(phone){
       phone.value=previous;
@@ -146,9 +178,8 @@
       } else if(data.user){
         const q=new URLSearchParams(location.search);
         if(['me','signin'].includes(action)&&/^[1-9][0-9]{0,8}$/.test(q.get('home'))){
-          const back=new URLSearchParams();
-          for(const k of ['home','city','start','finish','people','early','ask','prior','kids','animal'])if(q.has(k))back.set(k,q.get(k));
-          location.replace('/hub?'+back+'#catalog');return
+          try{sessionStorage.removeItem('prostoria.tripPreview')}catch{}
+          location.replace(returnToRoom());return
         }
         const next=q.get('next')||(hosting?'manage':'');
         if(['me','signin'].includes(action)&&['stays','today','messages','manage','notices','help','incoming'].includes(next)){

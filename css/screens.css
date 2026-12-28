@@ -270,3 +270,6 @@ body .journey-footer:not(:empty){grid-template-columns:repeat(2,minmax(0,1fr))}
 .hub .calendar-link .days [data-guest-day] small{font-size:clamp(9px,2.5vw,11px);letter-spacing:-.03em}
 }
 .hub .calendar-link .month-head strong{text-transform:none}.hub .calendar-link .month-head strong:first-letter{text-transform:uppercase}
+.hub .detail-grid .trip-budget .arrival-sum{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;font-weight:650;margin:12px 0}
+.arrival-sum b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.hub .trip-total[hidden]{display:none}.hub .detail-grid #summary{scroll-margin-top:94px}

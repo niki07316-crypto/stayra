@@ -44,3 +44,7 @@ code{display:block;user-select:all;overflow-wrap:anywhere;padding:16px;font-size
  #panel form{gap:10px}
  #panel .options{gap:0 12px}
 }
+#panel .auth-trip{display:grid;gap:4px;padding:17px 19px;margin:0 0 20px;background:#f8f4ec;border-radius:18px;font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums}
+#panel .auth-trip b:first-child{font-size:16px}
+#panel .auth-trip b:nth-child(3){border-top:1px solid #ded5c7;margin-top:8px;padding-top:10px}
+#panel .auth-trip small{color:#655c52;font-size:13px}

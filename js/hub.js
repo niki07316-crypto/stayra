@@ -221,7 +221,7 @@ function offer(h,start,finish,people,n){
  return `<div class="offer"><strong>Итого за ${counted(n,"ночь","ночи","ночей")} — ${money(total)}</strong><small>${shortDate(start)} — ${shortDate(finish)} · ${counted(+people,"гость","гостя","гостей")}</small>
  ${extraFor(h,people)?'<p>Включена доплата за гостей · '+money(extraFor(h,people))+' за ночь до скидки</p>':''}${savings(pct,gross,total)}${breakdown(quote)}
  ${h.licenseBps?splitLicense(Math.round(total*100),h.licenseBps):guestBudget(total,h.details?.deposit)}
- ${form('reserve',h,composition(h,people)+field('Ранний заезд · по желанию','early',routeQuery().get('early')||'','time','')+'<small>По местному времени. Дождитесь отдельного ответа хозяина.</small>','Проверить и отправить',true)}</div>`
+ ${form('reserve',h,composition(h,people)+field('Ранний заезд · по желанию','early',routeQuery().get('early')||'','time','')+'<small>По местному времени. Дождитесь отдельного ответа хозяина.</small>','Проверить заявку',true)}</div>`
 }
 const licenseNames={request:'Заявка на рассмотрении',due:'Резерв · ожидает оплаты',reported:'Проверяем перевод',paid:'Оплата подтверждена',check_cancel:'Отмена · проверяем перевод',return_due:'Ожидается возврат',returned:'Возврат выполнен',void:'Резерв закрыт'};
 function splitLicense(total,bps,fee=Math.round(total*bps/10000)){
@@ -954,6 +954,12 @@ function publicTrip(h,q){
  if(/^[1-9]\d?$/.test(q.get('people')))out.set('people',q.get('people'));
  return out
 }
+const tripPanelObserver=new IntersectionObserver(entries=>{
+ for(const entry of entries){
+  if(!entry.target.isConnected){tripPanelObserver.unobserve(entry.target);continue}
+  entry.target.closest('.detail-grid')?.querySelector('.trip-total')?.toggleAttribute('hidden',entry.isIntersecting)
+ }
+},{rootMargin:'-70px 0px -90px'});
 function tripTools(h,q,invalid){
  const share=$('#share-trip'),message=$('#share-info');
  const point=h.details?.point;
@@ -1023,7 +1029,10 @@ function tripTools(h,q,invalid){
  if(!invalid){
   const button=document.createElement('button');button.type='button';button.className='trip-total';
   button.textContent=money(quotes.get(+h.id).total)+' за весь срок · К расчёту';
-  button.onclick=()=>$('#summary').scrollIntoView({block:'center'});
+  button.onclick=()=>{
+   const summary=$('#summary');summary.tabIndex=-1;
+   summary.focus({preventScroll:true});summary.scrollIntoView({block:'start'})
+  };
   box.querySelector('.detail-grid').append(button)
  }else if(!q.get('start')&&!q.get('finish')){
   const jump=document.createElement('button');
@@ -1035,6 +1044,8 @@ function tripTools(h,q,invalid){
   };
   box.querySelector('.detail-grid').append(jump)
  }
+ tripPanelObserver.disconnect();
+ tripPanelObserver.observe(box.querySelector('.detail-grid>aside'))
 }
 function connectHost(state){
  const ask=$('#ask-host');if(!ask)return;
@@ -1533,10 +1544,11 @@ function guestBudget(total,deposit){
  const cents=Math.round(total*100),fee=Math.floor((cents*900+5000)/10000);
  const row=(label,value)=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>';
  return '<section class="trip-budget"><h3>Когда и сколько платить</h3><dl>'+
- row('При отправке заявки',money(0))+row('После согласия хозяина · ЮKassa',money(fee/100))+
+ row('При отправке заявки',money(0))+row('После согласия хозяина · 9%',money(fee/100))+
  row('Хозяину при заселении',money((cents-fee)/100))+
  row('Возвратный залог отдельно',deposit==null?'Уточните у хозяина':money(+deposit))+
- '</dl><small>Плата Простории 9% уже входит в итог. Предварительный расчёт. Проверьте сумму и условия перед отправкой заявки.</small></section>'
+ '</dl>'+(Number(deposit)>0?'<p class="arrival-sum">При заселении с залогом <b>'+money((cents-fee+Math.round(+deposit*100))/100)+'</b></p>':'')+
+ '<small>Плата Простории через ЮKassa входит в итог. Расчёт предварительный.</small></section>'
 }
 function hostDigest(w){
  const now=+w.serverTime||Math.floor(clockNow()/1000);
@@ -1836,6 +1848,15 @@ async function render(message='',navigation=false){
   if(page==='catalog'){
    homes=w.homes;catalog();
    const user=await call('me');
+   if(key===epoch&&!user.user){
+    const button=box.querySelector('[data-action=reserve] .primary');
+    if(button){
+     button.textContent='Войти и продолжить';
+     const hint=document.createElement('small');
+     hint.textContent='После входа вы сможете проверить и отправить заявку. Сейчас платить не нужно.';
+     button.before(hint);
+    }
+   }
    if(key===epoch&&user.user){const state=await call('workspace');if(key===epoch){tabs(state);watchControls(state);connectHost(state)}}
   }
   if(page==='finance')finances(w);
@@ -2014,6 +2035,14 @@ box.onsubmit=async ev=>{
    catch(err){
     if(err.status!==401||key!==epoch)throw err;
     const back=new URLSearchParams({home,city:homes.find(x=>+x.id===+home)?.city||'',prior:terms.total,kids:data.kids,animal:data.animal,early:data.early,start:terms.start,finish:terms.finish,people:terms.people});
+    const item=homes.find(x=>+x.id===+home);
+    try{
+     if(item&&!item.licenseBps)sessionStorage.setItem('prostoria.tripPreview',JSON.stringify({
+      at:Date.now(),home:String(home),title:item.title,city:item.city,start:terms.start,finish:terms.finish,
+      people:terms.people,total:terms.total,deposit:item.details?.deposit
+     }));
+     else sessionStorage.removeItem('prostoria.tripPreview');
+    }catch{}
     location.assign('/account?'+back);return
    }
    if(key!==epoch)return;
