@@ -1,4 +1,20 @@
 (()=>{
+// Recover once when a cached document references a newer script.
+if(!window.Prostoria){
+ if(!window.routeRecovery){
+  window.routeRecovery=true;
+  const url=new URL(location.href);
+  if(!url.searchParams.has('_ui')){
+   url.searchParams.set('_ui','11');location.replace(url.href)
+  }else{
+   const hint=document.createElement('a');hint.href=url.href;
+   hint.textContent='Не удалось загрузить страницу. Проверить подключение и повторить';
+   (document.body||document.documentElement).prepend(hint)
+  }
+ }
+ return
+}
+
  const page=location.pathname.slice(1).replace(/\.html$/,'');
  const old=Prostoria.read(), query=new URLSearchParams();
  const number=v=>/^[1-9]\d{0,8}$/.test(v||'')?v:'';

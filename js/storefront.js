@@ -1,5 +1,21 @@
 'use strict';
-{
+(()=>{
+// Recover once when a cached document references a newer script.
+if(!window.Prostoria){
+ if(!window.routeRecovery){
+  window.routeRecovery=true;
+  const url=new URL(location.href);
+  if(!url.searchParams.has('_ui')){
+   url.searchParams.set('_ui','11');location.replace(url.href)
+  }else{
+   const hint=document.createElement('a');hint.href=url.href;
+   hint.textContent='Не удалось загрузить страницу. Проверить подключение и повторить';
+   (document.body||document.documentElement).prepend(hint)
+  }
+ }
+ return
+}
+
  const guides={
   krasnoyarsk:['Красноярск','Закат на Енисее','От Театральной площади спуститесь к Коммунальному мосту. Пройдите по набережной Енисея и встретьте закат у воды.','/img/krasnoyarsk.webp'],
   nn:['Нижний Новгород','Над Волгой и Окой','Начните у стен кремля. От памятника Чкалову полюбуйтесь Стрелкой, а затем спуститесь по Чкаловской лестнице на Нижне-Волжскую набережную.','/img/nn.jpg'],
@@ -821,4 +837,4 @@ function counted(n,one,few,many){
  }
 })();
 
-}
+})();

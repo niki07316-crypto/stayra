@@ -1,4 +1,20 @@
 (() => {
+// Recover once when a cached document references a newer script.
+if(!window.Prostoria){
+ if(!window.routeRecovery){
+  window.routeRecovery=true;
+  const url=new URL(location.href);
+  if(!url.searchParams.has('_ui')){
+   url.searchParams.set('_ui','11');location.replace(url.href)
+  }else{
+   const hint=document.createElement('a');hint.href=url.href;
+   hint.textContent='Не удалось загрузить страницу. Проверить подключение и повторить';
+   (document.body||document.documentElement).prepend(hint)
+  }
+ }
+ return
+}
+
   const panel = document.querySelector('#panel');
   new MutationObserver(()=>{
     const heading=panel.querySelector('h1');

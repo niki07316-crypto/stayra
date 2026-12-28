@@ -38,3 +38,10 @@ window.Prostoria=(()=>{
  });
  return Object.freeze({paths,read,pick,share,fee,reset})
 })();
+
+addEventListener('DOMContentLoaded',()=>{
+ const url=new URL(location.href);
+ if(!window.routeRecovery&&url.searchParams.get('_ui')==='11'){
+  url.searchParams.delete('_ui');history.replaceState(history.state,'',url)
+ }
+});
