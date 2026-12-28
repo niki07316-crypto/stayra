@@ -317,3 +317,4 @@ html:has(dialog:modal){overflow:hidden}
 #filters .refine fieldset{grid-area:auto;align-items:stretch}
 #filters .refine legend{float:none}
 #filters #search-error{margin:0}
+body .journey-footer a[aria-current=page]{color:#ffad92;text-decoration:underline;text-underline-offset:4px}

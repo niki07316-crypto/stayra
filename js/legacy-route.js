@@ -1,16 +1,10 @@
 (()=>{
  const page=location.pathname.slice(1).replace(/\.html$/,'');
- const old=new URLSearchParams(location.search), query=new URLSearchParams();
+ const old=Prostoria.read(), query=new URLSearchParams();
  const number=v=>/^[1-9]\d{0,8}$/.test(v||'')?v:'';
- const date=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
  const city=(old.get('city')||'').trim();
  if(city&&city.length<=120)query.set('city',city);
- for(const [name,alias] of [['start','from'],['finish','to']]){
-  const value=old.get(name)||old.get(alias);
-  if(date(value))query.set(name,value)
- }
- const guests=number(old.get('people')||old.get('guests'));
- if(guests&&+guests<=50)query.set('people',guests);
+ for(const k of ['start','finish','people'])if(old.has(k))query.set(k,old.get(k));
  const anchor=location.hash.slice(1);
  const listing=['booking','listing'].includes(page);
  let target='/hub',section='';

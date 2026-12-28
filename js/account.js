@@ -21,14 +21,13 @@
     if(message) status.scrollIntoView({block:'nearest'});
   }
   let legacy=false;
-  const query=new URLSearchParams(location.search);
+  const query=Prostoria.read();
   const booking=/^[1-9]\d{0,8}$/.test(query.get('home'));
   const hosting=query.get('next')==='manage'||location.hash==='#host';
   const mobile='<label>Мобильный телефон<input required type="tel" inputmode="tel" name="phone" autocomplete="tel" maxlength="24" placeholder="+7 9XX XXX-XX-XX"><small>Номер России · можно начать с +7, 8 или 9</small></label>';
   const tripKeys=['home','city','start','finish','people','early','ask','prior','kids','animal'];
   function returnToRoom(){
-    const back=new URLSearchParams();
-    for(const key of tripKeys)if(query.has(key))back.set(key,query.get(key));
+    const back=Prostoria.pick(query,tripKeys);
     return '/hub?'+back+'#catalog'
   }
   function showTrip(){
@@ -168,17 +167,18 @@
         return notify((data.error||'Повторите попытку')+(/^[a-f0-9]{16}$/.test(data.trace)?' · Код '+data.trace:''),true);
       }
       if(action==='forgetExtras'){
+       Prostoria.reset();
        Saved.clearHistory();
        try{localStorage.removeItem('prostoria.favs');for(const k of ['prostoria.steps.1','prostoria.searchExits.v1'])sessionStorage.removeItem(k)}catch{}
       }
-      if(['logoutAll','logout','signin','signup','recover'].includes(action)){Saved.clearHistory();try{localStorage.setItem('prostoria.sessionChange',String(Date.now()));sessionStorage.removeItem('prostoria.awaiting')}catch{}}
+      if(['logoutAll','logout','signin','signup','recover'].includes(action)){Saved.clearHistory();Prostoria.reset();try{localStorage.setItem('prostoria.sessionChange',String(Date.now()));sessionStorage.removeItem('prostoria.awaiting')}catch{}}
       if(data.user&&['signin','signup','recover'].includes(action))await Saved.sync().catch(()=>{});
       if(data.code){
         panel.innerHTML='<h1>Сохраните резервный код</h1><p>Он понадобится для восстановления доступа. Запишите его вместе с данными для входа в менеджер паролей. Повторно код не показывается.</p><b></b><code></code><button class="primary" data-view="me">Код сохранён, продолжить</button>';
         panel.querySelector('b').textContent=data.user.login;
         panel.querySelector('code').textContent=data.code;
       } else if(data.user){
-        const q=new URLSearchParams(location.search);
+        const q=Prostoria.read();
         if(['me','signin'].includes(action)&&/^[1-9][0-9]{0,8}$/.test(q.get('home'))){
           try{sessionStorage.removeItem('prostoria.tripPreview')}catch{}
           location.replace(returnToRoom());return

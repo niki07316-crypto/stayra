@@ -16,7 +16,7 @@
 
 (()=>{
  const el=id=>document.getElementById(id);
- const form=el('search-form'), params=new URLSearchParams(location.search);
+ const form=el('search-form'), params=Prostoria.read();
  if(params.get('object')==='2294462'){params.delete('object');params.set('home','1');location.replace('/hub?'+params+'#catalog');return;}
  const {city,start,finish,people}=form.elements;
  const {low,high,kind}=form.elements;
@@ -95,6 +95,7 @@
   }
   return '/search?'+values
  }
+ document.addEventListener('journey-links',choiceLinks);
  function choiceLinks(){
   const tabs=document.querySelector('.choices');
   if(!tabs)return;
@@ -379,14 +380,30 @@ function counted(n,one,few,many){
    nearby.disconnect();el('cards').replaceChildren();
  }
  async function api(action,fields){
-   const response=await fetch('https://api.stayra.ru/',{
-     method:'POST',credentials:'omit',redirect:'error',signal:action==='search'&&AbortSignal.any?AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]):AbortSignal.timeout(15000),
-     headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...fields})});
-   if(!response.ok){
+   if(!['search','photo'].includes(action))throw TypeError('Только чтение');
+   const signal=action==='search'?controller.signal:null,request=new AbortController();
+   const abort=()=>request.abort();
+   signal?.addEventListener('abort',abort,{once:true});
+   const timer=setTimeout(abort,15000);
+   try{
+    const response=await fetch('https://api.stayra.ru/',{
+     method:'POST',credentials:'omit',redirect:'error',signal:request.signal,
+     headers:{'Content-Type':'application/json'},body:JSON.stringify({...fields,action})});
+    if(!response.ok){
      const result=await response.json().catch(()=>null);
      throw Object.assign(Error('network'),{status:response.status,trace:/^[a-f0-9]{16}$/.test(result?.trace)?' · Код '+result.trace:''})
-   }
-   return response.json();
+    }
+    const result=await response.json();
+    if(action==='photo'){
+     if(typeof result?.jpeg!=='string'||!result.jpeg)throw SyntaxError();
+    }else{
+     const homes=result?.homes;
+     if(!Array.isArray(homes)||!Array.isArray(result.kinds)||!Array.isArray(result.cities)||
+        !Number.isSafeInteger(result.count)||result.count<homes.length||homes.some(h=>!h||!price(h.id)||!(Number.isFinite(h.total)&&h.total>0)||!price(h.capacity)||
+        typeof h.city!=='string'||typeof h.title!=='string'))throw SyntaxError();
+    }
+    return result
+   }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
  }
  const published=window.StayraData.LISTINGS;
  const points=Object.fromEntries(published.map(h=>[h.id,h.point]));
@@ -600,14 +617,12 @@ function counted(n,one,few,many){
      if(collection){
        if(!await Saved.ready)await Saved.sync();
        if(key!==generation)return;
+       if(key!==generation)return;
        payload.ids=Saved.list().filter(x=>!x.startsWith('l')).join(',');
      }
      const result=await api('search',append?{...payload,cursor:next}:payload);
      if(key!==generation)return;
      const homes=result?.homes;
-     if(!Array.isArray(homes)||!Array.isArray(result.kinds)||!Array.isArray(result.cities)||
-        !Number.isInteger(result.count)||homes.some(h=>!h||!price(h.id)||!(Number.isFinite(h.total)&&h.total>0)||!price(h.capacity)||
-        typeof h.city!=='string'||typeof h.title!=='string'))throw SyntaxError();
      if(!append){
        recommendations(result,q);
        const cities=[...new Set([...result.cities,...published.map(h=>h.city)])];
