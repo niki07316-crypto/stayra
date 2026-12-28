@@ -26,7 +26,7 @@
   if(collection==='favs'&&/^\d+$/.test(params.get('folder'))){
    const f=hidden.cloneNode();f.name='folder';f.value=params.get('folder');form.append(f)
   }
-  const link=document.createElement('a');link.href='/search';link.textContent='Весь каталог';el('saved-note').before(link);
+  if(!el('next-search')){const link=document.createElement('a');link.href='/search';link.textContent='Весь каталог';el('saved-note').before(link)}
  }
  Saved.refresh();
  const selected=params.get('kind');
@@ -76,6 +76,60 @@
  el('towns').after(picks);
  const memory=document.createElement('div');memory.className='search-memory';picks.after(memory);
  const savedKeys=['city','region','district','start','finish','people','kind','low','high','pets','wifi','parking','kitchen','ac','washer','lift','rooms','beds','bedCount','children'];
+ // Only public trip conditions cross between collections. Never copy the full URL.
+ function choiceURL(mode,reset=false){
+  const values=new URLSearchParams();
+  if(mode)values.set(mode,'1');
+  if(reset){
+   values.set('people','1');
+   if(mode==='favs'&&form.elements.folder)values.set('folder',form.elements.folder.value);
+  }else{
+   const data=new FormData(form);
+   for(const k of savedKeys)if(data.get(k))values.set(k,data.get(k));
+   if(!start.value||!finish.value||start.value<today||finish.value<=start.value){
+    values.delete('start');values.delete('finish');
+    if(start.value||finish.value||params.get('start')||params.get('finish')){
+     values.delete('low');values.delete('high')
+    }
+   }
+  }
+  return '/search?'+values
+ }
+ function choiceLinks(){
+  const tabs=document.querySelector('.choices');
+  if(!tabs)return;
+  for(const a of tabs.querySelectorAll('a')){
+   const mode=a.dataset.viewMode;
+   if(mode===collection)a.setAttribute('aria-current','page');
+   a.href=choiceURL(mode)
+  }
+  for(const a of document.querySelectorAll('.journey a[href*="favs="],.journey-footer a[href*="favs="]'))a.href=choiceURL('favs');
+ }
+ if(el('next-search')){
+  choiceLinks();
+  document.addEventListener('DOMContentLoaded',choiceLinks);
+  addEventListener('pageshow',choiceLinks);
+  document.addEventListener('input',ev=>{if(ev.target.form===form)choiceLinks()});
+ }
+ function emptyChoices(){
+  const fav=collection==='favs',has=Saved.list().length>0;
+  const folder=fav&&el('folder-bar')?.querySelector('select')?.value;
+  const title=has?'Нет совпадений':folder?'В папке пока пусто':fav?'Сохраните жильё на потом':'Здесь появятся просмотренные варианты';
+  const detail=has?'Проверьте другие даты или снимите условия поиска. Список сохранится.':
+   folder?'Добавьте жильё в эту папку из общего списка избранного.':
+   fav?'Нажмите «Сохранить» на карточке жилья. Сюда можно вернуться без регистрации.':
+   'Откройте карточку жилья в каталоге. Недавние просмотры доступны в этой вкладке.';
+  state(title,detail);
+  const panel=el('next-search');
+  if(!panel)return;
+  panel.hidden=false;
+  const actions=add(panel,'div','');
+  const link=(text,url)=>{const a=add(actions,'a',text);a.href=url};
+  if(has)link('Снять условия поиска',choiceURL(collection,true));
+  if(folder)link('Всё избранное',choiceURL('favs'));
+  link('Перейти в каталог',choiceURL(''));
+  if(!has&&!folder)link('Куда поехать','/cities');
+ }
  function remember(){
   const data=new FormData(form),out=new URLSearchParams();
   for(const key of savedKeys)if(data.get(key))out.set(key,data.get(key));
@@ -544,7 +598,7 @@ function counted(n,one,few,many){
    try{
      const payload={...q};if(!payload.bedCount)delete payload.bedCount;if(!payload.beds)delete payload.beds;delete payload.folder;delete payload.favs;delete payload.recent;
      if(collection){
-       if(!await Saved.ready&&collection==='favs')await Saved.sync();
+       if(!await Saved.ready)await Saved.sync();
        if(key!==generation)return;
        payload.ids=Saved.list().filter(x=>!x.startsWith('l')).join(',');
      }
@@ -558,10 +612,12 @@ function counted(n,one,few,many){
        recommendations(result,q);
        const cities=[...new Set([...result.cities,...published.map(h=>h.city)])];
        cityLinks(cities,q);
+       choiceLinks();
        filters({cities,kinds:[...new Set([...result.kinds,...published.map(h=>StayraData.TYPES[h.type])])]},q);
        showPublished(q);
      }
-     if(collection&&!homes.length){
+     if(collection&&!homes.length&&!append){
+       if(el('examples').hidden&&el('next-search')&&!q.bbox){emptyChoices();return}
        state(collection==='favs'?'Избранное':'Недавно смотрели',el('examples').hidden?'Здесь пока нет доступных вариантов. Проверьте фильтры или откройте каталог.':'Свободные даты подтверждает хозяин.');return
      }
      if(q.bbox&&!homes.length&&el('examples').hidden){state('В этой области ничего не найдено','Расширьте карту или снимите ограничение.');return}

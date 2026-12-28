@@ -10,12 +10,12 @@
 <link rel="stylesheet" href="css/home.css?v=h05">
 <link rel="stylesheet" href="css/storefront.css?v=h01">
 <script defer src="js/data.js?v=40"></script>
-<script defer src="js/storefront.js?v=h05"></script>
+<script defer src="js/storefront.js?v=h09"></script>
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="css/results.css?v=h01">
 
 <script defer src="js/results.js?v=134"></script>
-<link rel="stylesheet" href="css/saved.css?v=h01">
+<link rel="stylesheet" href="css/saved.css?v=h09">
 <script src="js/saved.js?v=10401"></script>
 <link rel="stylesheet" href="css/journey.css?v=h01">
 <link rel="manifest" href="/app.webmanifest">
@@ -44,10 +44,10 @@
 </form>
 </div></section>
 <section class="frame content">
-<div class="result-title"><h1 id="destination">Жильё по всей России</h1><div class="saved-nav"><a href="/search?favs=1&amp;people=1">♡ Избранное</a><a href="/search?recent=1&amp;people=1">Недавно смотрели</a><span id="saved-note"></span></div>
-</div><div class="city-space"><nav id="towns" aria-label="Выберите город"></nav></div>
+<div class="result-title"><h1 id="destination">Жильё по всей России</h1><nav class="saved-nav choices" aria-label="Выбор жилья"><a data-view-mode="" href="/search">Каталог</a><a data-view-mode="favs" href="/search?favs=1">Избранное</a><a data-view-mode="recent" href="/search?recent=1">Просмотры</a></nav></div>
+<div class="choice-info"><span id="saved-note" hidden></span></div><div class="choice-tools"><div class="city-space"><nav id="towns" aria-label="Выберите город"></nav></div>
 <div class="toolbar"><button id="clear-area" hidden>Снять ограничение</button><button id="filter-toggle" aria-controls="filters">Фильтры</button><button id="map-toggle" aria-controls="geo">Скрыть карту</button></div>
-<div class="layout"><aside id="filters" aria-label="Фильтры жилья"><h2>Фильтры</h2><div class="refine">
+</div><div class="layout"><aside id="filters" aria-label="Фильтры жилья"><h2>Фильтры</h2><div class="refine">
 <label>Тип жилья<select name="kind" form="search-form"><option value="">Любой</option></select></label>
 <fieldset><legend id="budget">Бюджет за ночь, ₽</legend>
 <input name="low" form="search-form" type="number" min="0" max="999999999" aria-label="Минимальная цена" placeholder="От">

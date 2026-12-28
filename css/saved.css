@@ -3,3 +3,21 @@
 #saved-note{font-size:13px;font-weight:450;color:#706961}
 body #list article button.save-home,body #samples article button.save-home,body article button.save-home,body #cards article button.save-home{display:block;color:#9e3519;background:#fcece5;padding:9px 14px;border:0;border-radius:12px;font:600 14px Manrope,Arial;margin:0 0 12px;cursor:pointer}
 .save-home[aria-pressed=true]{box-shadow:inset 0 0 0 1px #d67b65}
+body.results .result-title .choices{display:flex;align-items:stretch;flex-wrap:nowrap;gap:3px;padding:4px;background:#eeeae2;border-radius:32px;font-size:14px;max-width:100%;margin-bottom:14px}
+body.results .choices a{display:grid;place-items:center;min-height:42px;padding:0 16px;border-radius:28px;color:#49423c}
+body.results .choices a[aria-current]{background:#201e1c;color:white}
+body.results .choices a:hover{text-decoration:underline;text-underline-offset:4px}
+.choice-info:has(#saved-note:not([hidden])){margin:0 0 16px}
+.results #next-search a{display:inline-flex;align-items:center;padding:11px 18px;font-size:14px;font-weight:700;min-height:44px;background:#eeeae2;color:var(--ink);border-radius:26px}
+.results #next-search a:first-child{background:var(--accent);color:white}
+.results #next-search a:hover{text-decoration:underline}
+body.results .content:has(.choices) .toolbar{position:static;display:flex;gap:10px;justify-content:flex-end;margin-bottom:12px}
+body.results .content:has(.choices) .city-space{padding-right:0}
+body.results .content:has(.choices) .toolbar [hidden]{display:none}
+@media(min-width:951px){.choice-tools{display:flex;align-items:flex-start;gap:12px}.choice-tools .city-space{flex:1;min-width:0}.choice-tools .toolbar{max-width:35%}}
+@media(max-width:950px){body.results .content:has(.choices) .toolbar{justify-content:space-between}body.results .result-title .choices{width:100%;font-size:clamp(12px,3.5vw,14px)}body.results .choices a{padding:0 3px;flex:1}}
+@media(min-width:951px) and (max-width:1180px){
+body.results .layout:has(#geo:not([hidden])) #list #cards article{display:flex;flex-direction:column;align-items:stretch;padding:0 16px 14px;gap:10px}
+body.results .layout:has(#geo:not([hidden])) #list #cards article img{height:185px!important;min-height:0;width:calc(100% + 32px);max-width:none;margin:0 -16px 4px;object-fit:cover}
+body.results .layout:has(#geo:not([hidden])) #list article :is(h3,a,button){margin:0}
+}
