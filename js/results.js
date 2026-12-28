@@ -7,7 +7,24 @@
  document.title=(collection||'Поиск жилья')+' — Простория';
  $('reset').onclick=()=>{form.elements.kids?.remove();form.elements.district?.remove();form.elements.region?.remove();for(const k of ['low','high','kind','rooms','beds','bedCount'])form.elements[k].value='';for(const el of $('filters').querySelectorAll('[type=checkbox]'))el.checked=false;form.dispatchEvent(new Event('input'));form.requestSubmit()};
  const order=$('order'),list=$('cards');
+ const pending=document.createElement('div');pending.className='filter-preview';
+ $('filters').querySelector('h2').after(pending);
  function counter(){
+  pending.replaceChildren();
+  const labels={kind:'Тип',low:'От',high:'До',rooms:'Комнат',beds:'Мест',bedCount:'Кроватей'};
+  for(const field of $('filters').querySelectorAll('input,select')){
+   const check=field.type==='checkbox';
+   if(check?!field.checked:!field.value)continue;
+   const chip=document.createElement('button');chip.type='button';
+   chip.textContent=(check?field.labels[0].textContent.trim():(labels[field.name]||'')+' '+(field.selectedOptions?.[0]?.text||field.value)+(['low','high'].includes(field.name)?' ₽':''))+' ×';
+   chip.onclick=()=>{
+    if(check)field.checked=false;else field.value='';
+    for(const name of ['input','change'])field.dispatchEvent(new Event(name,{bubbles:true}));
+    field.focus()
+   };
+   pending.append(chip)
+  }
+
   const n=[...$('filters').querySelectorAll('input,select')].filter(e=>e.type==='checkbox'?e.checked:e.value!=='').length;
   $('filters').querySelector('h2').textContent=$('filter-toggle').textContent='Фильтры'+(n?' · '+n:'')
  }
@@ -18,11 +35,39 @@
   rows.sort((a,b)=>value(a)-value(b)||a.dataset.price-b.dataset.price||a.dataset.home-b.dataset.home);
   if(rows.some((c,i)=>c!==before[i]))list.replaceChildren(...rows)
  }
- order.onchange=()=>{sortCards();document.dispatchEvent(new Event('sort-all'))};
+ if(history.state?.ordering==='rating')order.value='rating';
+ order.onchange=()=>{history.replaceState({...history.state,ordering:order.value},'');sortCards();document.dispatchEvent(new Event('sort-all'))};
  let map,layer,failed=false,summary='';
- let area=null;
+ let area=history.state?.bounds||null;
+ $('clear-area').hidden=!area;
+ const panel=document.createElement('div');panel.className='map-pick';panel.hidden=true;
+ $('map').after(panel);
+ const retry=document.createElement('button');retry.type='button';retry.hidden=true;retry.className='tile-retry';retry.textContent='Загрузить карту ещё раз';status.after(retry);
+ function unavailable(){
+  failed=true;retry.hidden=false;status.textContent='Карта загружена не полностью. Цены доступны в списке.'
+ }
+ function showPoint(items,marker,selected){
+  panel.hidden=false;panel.replaceChildren();
+  const head=document.createElement('strong');head.textContent=items.length>1?'В этом районе · '+items.length:'Выбранное жильё';panel.append(head);
+  const close=document.createElement('button');close.type='button';close.textContent='Закрыть';close.onclick=()=>{panel.hidden=true;marker.getElement()?.focus({preventScroll:true})};panel.append(close);
+  for(const card of items){
+   const b=document.createElement('button');b.type='button';b.className='pick-item';
+   b.textContent=card.querySelector('h3').textContent+' · '+card.querySelector('strong').textContent;
+   b.setAttribute('aria-pressed',String(card===selected));
+   b.onclick=()=>{
+    select(card,marker);
+    panel.querySelectorAll('.pick-item').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+    history.replaceState({...history.state,listing:card.dataset.home},'');
+    card.scrollIntoView({block:'center'});card.querySelector('a[data-listing-link]')?.focus({preventScroll:true})
+   };panel.append(b)
+  }
+  if(small.matches)panel.scrollIntoView({block:'nearest'});
+  panel.onkeydown=e=>{if(e.key==='Escape')close.click()};
+  panel.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+ }
+
  function searchArea(bounds){
-  area=bounds;$('clear-area').hidden=!area;
+  area=bounds;history.replaceState({...history.state,bounds,listing:null},'');$('clear-area').hidden=!area;
   document.dispatchEvent(new CustomEvent('map-search',{detail:area}));
  }
  $('clear-area').onclick=()=>searchArea(null);
@@ -51,7 +96,7 @@
    const length=metres<1000?'менее 1 км':'около '+Math.round(metres).toLocaleString('ru')+' км';
    const line=document.createElement('small');line.className='straight-line';
    line.textContent=point.label+' · '+length+' по прямой';
-   line.title='До приблизительной точки на карте';
+   line.textContent+=' · до района, по карте OpenStreetMap';
    card.querySelector('p')?.append(line)
   }
  }
@@ -90,7 +135,7 @@
  let loadingMap=false;
  function draw(){
   distances();sortCards();
-  if(geo.hidden)return;
+  if(geo.hidden){for(const c of list.children)c.classList.toggle('chosen',c.dataset.home===history.state?.listing);return}
   if(!window.L){
    if(loadingMap||!document.querySelector('#cards article,#samples article'))return;
    loadingMap=true;
@@ -98,7 +143,7 @@
    const lib=document.createElement('script');
    lib.src='/vendor/leaflet.js';
    lib.onload=()=>{if(window.L)draw();else lib.onerror()};
-   lib.onerror=()=>{status.textContent='Карта недоступна. Выберите жильё в списке.'};
+   lib.onerror=()=>{loadingMap=false;unavailable();retry.onclick=()=>{retry.hidden=true;failed=false;draw()}};
    document.head.append(lib);return
   }
   if(!map){
@@ -122,10 +167,11 @@
    map.on('click',ev=>{if(!tools.hidden)place(ev.latlng)});
    L.control.attribution({prefix:false}).addTo(map);
    const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
-   tiles.on('tileerror',()=>{failed=true;status.textContent='Часть карты недоступна. Список жилья работает.'});
+   tiles.on('tileerror',unavailable);
+   retry.onclick=()=>{failed=false;retry.hidden=true;status.textContent=summary;tiles.redraw()};
    tiles.addTo(map);layer=L.layerGroup().addTo(map);
   }
-  map.invalidateSize();layer.clearLayers();
+  map.invalidateSize();layer.clearLayers();panel.hidden=true;panel.replaceChildren();
   const bounds=[],groups=new Map(),cards=document.querySelectorAll('#cards article,#examples:not([hidden]) article');
   for(const card of cards){
    card.onpointermove=null;card.classList.remove('chosen');
@@ -137,12 +183,19 @@
   }
   for(const [key,items] of groups){
    const xy=key.split(',').map(Number),button=document.createElement('span');
-   const price=items[0].querySelector('strong').textContent;button.textContent=price.includes(' ₽')?price.split(' ₽')[0]+' ₽'+(items.length>1?' · '+items.length:''):'По запросу';
+   const cost=Math.min(...items.map(c=>Number(c.dataset.price)));
+   button.textContent=(items.length>1?'от ':'')+cost.toLocaleString('ru')+' ₽'+(items.length>1?' · '+items.length:'');
    const marker=L.marker(xy,{autoPanOnFocus:false,title:items.map(x=>x.querySelector('h3').textContent).join(', '),icon:L.divIcon({className:'price-pin',html:button,iconSize:[100,34],iconAnchor:[50,17]})}).addTo(layer);
-   let i=0;
-   const activate=()=>{const card=items[i++%items.length];select(card,marker);
-    if(items.length>1)status.textContent='В этой точке '+((i-1)%items.length+1)+' из '+items.length+'. Нажмите ещё раз для следующего варианта.';card.scrollIntoView({block:'center'});card.querySelector('button,a')?.focus({preventScroll:true})};
    const icon=marker.getElement();
+   icon.setAttribute('aria-label',button.textContent+' · район приблизительный · '+items.map(c=>c.querySelector('h3').textContent).join(', '));
+   const previous=items.find(c=>c.dataset.home===history.state?.listing);
+   if(previous)select(previous,marker);
+   const activate=()=>{
+    const card=items.find(c=>c.classList.contains('chosen'))||items[0];
+    select(card,marker);history.replaceState({...history.state,listing:card.dataset.home},'');
+    if(items.length>1||small.matches)showPoint(items,marker,card);
+    else{card.scrollIntoView({block:'center'});card.querySelector('a[data-listing-link]')?.focus({preventScroll:true})}
+   };
    icon.addEventListener('mousedown',ev=>{ev.preventDefault();ev.stopPropagation()});
    icon.addEventListener('click',ev=>{ev.stopPropagation();activate()});
    icon.addEventListener('keydown',ev=>{if(['Enter',' '].includes(ev.key)){ev.preventDefault();ev.stopPropagation();activate()}});
@@ -154,11 +207,11 @@
  }
  function toggle(id,control,show){
   $(id).hidden=!show;$(control).setAttribute('aria-expanded',String(show));
-  if(id==='geo'){$('map-toggle').textContent=show?'Скрыть карту':'Показать карту';if(show)draw()}
+  if(id==='geo'){$('map-toggle').textContent=show?'Скрыть карту':'Показать карту';history.replaceState({...history.state,mapOpen:show},'');if(show)draw()}
  }
  $('map-toggle').onclick=()=>toggle('geo','map-toggle',geo.hidden);
  $('filter-toggle').onclick=()=>toggle('filters','filter-toggle',$('filters').hidden);
- function layout(){toggle('filters','filter-toggle',!small.matches);toggle('geo','map-toggle',!small.matches||location.hash==='#geo')}
+ function layout(){toggle('filters','filter-toggle',!small.matches);toggle('geo','map-toggle',!small.matches||history.state?.mapOpen===true||location.hash==='#geo')}
  small.onchange=layout;layout();
  const watcher=new MutationObserver(draw);
  for(const id of ['cards','samples','examples'])watcher.observe($(id),{childList:true,attributes:true,attributeFilter:['hidden']});

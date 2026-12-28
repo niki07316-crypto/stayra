@@ -190,7 +190,7 @@ if(!window.Prostoria){
     const section=document.createElement('section'),a=document.createElement('a'),remove=document.createElement('button');
     a.textContent=item.title;a.href=link;section.append(a);
     const q=new URL(link).searchParams;
-    for(const text of [q.get('start')?q.get('start')+' — '+q.get('finish'):'Базовая цена за ночь',item.total.toLocaleString('ru')+' ₽',item.district||'Район не указан','Спальных мест · '+(item.beds||'уточнить'),'Кроватей · '+(item.bedCount||'уточнить'),item.cancelPolicy==='free-v1'?'Без штрафа до дня заезда':'Отмену уточните у хозяина',deposit(item)]){
+    for(const text of [q.get('start')?q.get('start')+' — '+q.get('finish'):'Базовая цена за ночь',item.total.toLocaleString('ru')+' ₽',item.district||'Район не указан','Спальных мест · '+(item.beds||'уточнить'),'Кроватей · '+(item.bedCount||'уточнить'),item.cancelPolicy==='free-v1'?'Без штрафа до дня заезда':'Отмену уточните у хозяина',deposit(item),'До '+item.capacity+' гостей', 'Удобства · '+(convenience.filter(k=>item.amenities?.includes(k)).map(k=>labels[k]).join(', ')||'уточнить'),q.get('children')==='yes'?'Можно с детьми':'Дети · уточнить условия',q.get('pets')==='yes'?'Можно с питомцами':'Питомцы · уточнить условия']){
      const line=document.createElement('p');line.textContent=text;section.append(line)
     }
     remove.type='button';remove.textContent='Убрать';remove.onclick=()=>toggle.click();section.append(remove);box.append(section)
@@ -658,9 +658,9 @@ function counted(n,one,few,many){
     compareHome(card,h,url)
    }
    card.dataset.location=[h.district,h.city].filter(Boolean).join(', ');
-   card.style.contentVisibility='auto';card.style.containIntrinsicSize='auto 400px';card.dataset.home=h.id;if(h.point)card.dataset.point=h.point.join(',');el('cards').append(card);card.append(Saved.button(h.id));Saved.folderMenu(card,h.id);
+   card.style.contentVisibility='auto';card.style.containIntrinsicSize='auto 400px';card.dataset.home=h.id;if(Array.isArray(h.point)&&h.point.length===2&&h.point.every(Number.isFinite))card.dataset.point=h.point.map(v=>v.toFixed(2)).join(',');el('cards').append(card);card.append(Saved.button(h.id));Saved.folderMenu(card,h.id);
  }
- let bbox,controller;
+ let bbox=el('geo')?history.state?.bounds:null,controller;
  let generation=0,next=null,active;
  const more=el('more');
  function flexible(payload,home,key){
@@ -806,7 +806,7 @@ function counted(n,one,few,many){
      if(index){
       const links=Array.from(el('cards').children,card=>{
        const item=document.createElement('li'),link=document.createElement('a');
-       link.textContent=(card.dataset.location||'Район не указан')+' — '+card.querySelector('h3').textContent;
+       link.textContent=card.querySelector('strong').textContent+' · '+(card.dataset.location||'Район не указан')+' — '+card.querySelector('h3').textContent;
        link.href=card.querySelector('a[data-listing-link]').href;
        link.onclick=()=>window.pathStats?.open();
        item.append(link);return item
@@ -818,7 +818,7 @@ function counted(n,one,few,many){
      if(el('options')){
       el('options').hidden=false;
       el('order').closest('label').hidden=Number(result.count)<=1&&!next;
-      el('order-note').textContent=next?'Сортировка среди загруженных вариантов':'';
+      el('order-note').textContent=next?'Сортировка среди загруженных вариантов':'Сортировка по всей выдаче';
       if(!append)flexible(payload,homes[0],key)
      }
      more.hidden=!next;

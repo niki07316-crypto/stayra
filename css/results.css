@@ -92,3 +92,12 @@
 #compare button,.results #cards .compare-home{background:#f3efe9;color:#242830;min-height:44px;border-radius:12px;border:0;padding:8px 12px;font:inherit;cursor:pointer}
 .results #cards .compare-home[aria-pressed=true]{color:white;background:#103d39}
 @media(min-width:951px){.results #list #cards article img{grid-row:1/8}}
+.filter-preview:not(:empty){display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#filters .filter-preview button,.map-pick button,.tile-retry{border:0;background:var(--control);color:var(--ink);font:var(--label);padding:10px 12px;min-height:44px;width:auto;border-radius:16px;cursor:pointer;overflow-wrap:anywhere}
+.map-pick:not([hidden]){padding:12px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;max-height:32dvh;overflow:auto;scroll-margin-block:80px 110px}
+.map-pick .pick-item{grid-column:1/-1;text-align:left;width:100%}
+.map-pick [aria-pressed=true]{background:var(--ink);color:white}
+.tile-retry{margin:0 12px 10px}
+#geo:has(.map-pick:not([hidden])),#geo:has(.tile-retry:not([hidden])){max-height:calc(100dvh - 100px);overflow:auto}
+#map .price-pin span{white-space:nowrap;display:inline-block;width:max-content}
+@media(max-width:950px){#geo:has(.map-pick:not([hidden])),#geo:has(.tile-retry:not([hidden])){max-height:none}}
