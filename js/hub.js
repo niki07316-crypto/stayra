@@ -237,6 +237,8 @@ function offer(h,start,finish,people,n){
  return `<div class="offer"><strong>Итого за ${counted(n,"ночь","ночи","ночей")} — ${money(total)}</strong><small>${shortDate(start)} — ${shortDate(finish)} · ${counted(+people,"гость","гостя","гостей")}</small>
  ${extraFor(h,people)?'<p>Включена доплата за гостей · '+money(extraFor(h,people))+' за ночь до скидки</p>':''}${savings(pct,gross,total)}${breakdown(quote)}
  ${h.licenseBps?splitLicense(Math.round(total*100),h.licenseBps):guestBudget(total,h.details?.deposit)}
+ <details class="night-lines"><summary>Цена по ночам</summary>${Object.entries(quote).map(([d,v])=>'<p>'+shortDate(d)+' · '+money(v)+'</p>').join('')}</details>
+ ${h.details?.cancelPolicy==='free-v1'?'<p>Без штрафа до начала '+shortDate(start)+' по местному времени жилья.</p>':''}
  ${form('reserve',h,composition(h,people)+field('Ранний заезд · по желанию','early',routeQuery().get('early')||'','time','')+'<small>По местному времени. Дождитесь отдельного ответа хозяина.</small>','Проверить заявку',true)}</div>`
 }
 const licenseNames={request:'Заявка на рассмотрении',due:'Резерв · ожидает оплаты',reported:'Проверяем перевод',paid:'Оплата подтверждена',check_cancel:'Отмена · проверяем перевод',return_due:'Ожидается возврат',returned:'Возврат выполнен',void:'Резерв закрыт'};
@@ -423,7 +425,7 @@ function guestFeedback(r){
  form('feedback',null,hidden('stay',r.id)+fields+area('Ваши впечатления без контактов, ссылок и цифр','text',800),'Отправить на проверку',true)+'</details>'
 }
 function comments(h){
- if(!h.rating||!h.reviews?.length)return '';
+ if(!h.rating||!h.reviews?.length)return '<p>Отзывов после подтверждённых поездок пока нет.</p>';
  const avg=h.rating;
  return '<details class="reviews"><summary>★ '+score(avg.stars)+' из 5 · отзывов '+Number(avg.n)+'</summary>'+
  Object.entries(criteria).map(([key,title])=>'<p>'+title+' · '+score(avg[key])+'</p>').join('')+
@@ -771,6 +773,10 @@ function photoFallback(img){
 document.addEventListener('error',event=>{
  if(event.target.matches?.('img[data-photo]'))photoFallback(event.target)
 },true);
+const roomPhotos=['','Гостиная','Кухня','Спальня','Комната с диваном','Балкон','Спальня · вид на окно','Ванная','Санузел','Прихожая','Кремль','Постирочная','Панорама Казанки'];
+function photoName(g,id,index){
+ return (g.dataset.home==='1'&&roomPhotos[Number(id)])||'Фото '+(index+1)
+}
 function enlarge(target){
  const photos=target.closest('.gallery').dataset.ids.split(',');
  let index=photos.indexOf(target.dataset.photo),touch;
@@ -780,8 +786,8 @@ function enlarge(target){
  const image=modal.querySelector('img'),[close,prev,next]=modal.querySelectorAll('button');
  function step(delta){
   index=(index+delta+photos.length)%photos.length;
-  image.dataset.photo=photos[index];image.alt='Фото '+(index+1);
-  modal.querySelector('span').textContent=(index+1)+' / '+photos.length;
+  image.dataset.photo=photos[index];image.dataset.caption=photoName(target.closest('.gallery'),photos[index],index);image.alt=image.dataset.caption;
+  modal.querySelector('span').textContent=image.alt+' · '+(index+1)+' / '+photos.length;
   loadImage(image)
  }
  close.onclick=()=>modal.close();prev.onclick=()=>step(-1);next.onclick=()=>step(1);
@@ -804,7 +810,7 @@ function gallery(h,detail=false){
  if(!h.photos?.length)return '';
  const previews=detail&&h.photos.length>=3&&!navigator.connection?.saveData&&!/2g/.test(navigator.connection?.effectiveType||'')&&matchMedia('(min-width:1050px)').matches
  ?'<div class="peek">'+h.photos.slice(1,3).map((id,j)=>'<img role="button" tabindex="0" alt="Фото '+(j+2)+'" aria-label="Увеличить фото '+(j+2)+'" data-photo="'+Number(id)+'">').join('')+'</div>':'';
- return `<div class="gallery" data-ids="${h.photos.map(Number).join(',')}"><img width="900" height="600" style="height:auto" decoding="async" tabindex="0" role="button" aria-label="Открыть фотографии" alt="${e(h.title)}" data-photo="${+h.photos[0]}">${previews}${h.photos.length>1?'<div class="line"><button type="button" data-step="-1" aria-label="Предыдущее фото">‹</button><span>1 / '+h.photos.length+'</span><button type="button" data-step="1" aria-label="Следующее фото">›</button></div>':''}</div>`
+ return `<div class="gallery" data-home="${Number(h.id)}" data-ids="${h.photos.map(Number).join(',')}"><img width="900" height="600" style="height:auto" decoding="async" tabindex="0" role="button" aria-label="Открыть фотографии" alt="${e(h.title)}" data-photo="${+h.photos[0]}">${previews}${h.photos.length>1?'<div class="line"><button type="button" data-step="-1" aria-label="Предыдущее фото">‹</button><span>1 / '+h.photos.length+'</span><button type="button" data-step="1" aria-label="Следующее фото">›</button></div>':''}</div>`
 }
 const photoLoader=new IntersectionObserver(entries=>{
  for(const x of entries)if(x.isIntersecting){photoLoader.unobserve(x.target);loadImage(x.target)}
@@ -832,14 +838,61 @@ new MutationObserver(records=>{
   for(const image of el.querySelectorAll('img[data-photo]'))if(image.fetchPriority!=='high')photoLoader.observe(image)
  }
 }).observe(box,{childList:true,subtree:true});
+function shiftPhoto(gallery,step){
+   const img=gallery.querySelector('img'),ids=gallery.dataset.ids.split(',');
+   const i=(ids.indexOf(img.dataset.photo)+Number(step)+ids.length)%ids.length;
+   gallery.querySelectorAll('.peek img').forEach((preview,j)=>{
+    preview.dataset.photo=ids[(i+j+1)%ids.length];
+    const label='Фото '+((i+j+1)%ids.length+1);
+    preview.dataset.caption=label;preview.setAttribute('aria-label','Увеличить '+label);loadImage(preview)
+   });
+   img.dataset.photo=ids[i];img.dataset.caption=photoName(gallery,ids[i],i);
+   gallery.nextElementSibling?.querySelectorAll('[data-frame]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.frame===i)));
+   img.setAttribute('aria-label','Открыть фотографии · '+(i+1)+' из '+ids.length);gallery.querySelector('span').textContent=(i+1)+' / '+ids.length;return loadImage(img,true)
+  }
+function photoTabs(){
+ const g=box.querySelector('#results .gallery');if(!g)return;
+ const ids=g.dataset.ids.split(','),tabs=document.createElement('div');
+ tabs.className='photo-tabs';tabs.setAttribute('aria-label','Перейти к фотографии');tabs.setAttribute('role','group');
+ const img=g.querySelector('img');img.dataset.caption=photoName(g,ids[0],0);
+ for(const [i,id] of ids.entries()){
+  const b=document.createElement('button');b.type='button';b.dataset.frame=i;
+  b.textContent=photoName(g,id,i);b.setAttribute('aria-pressed',String(i===0));
+  b.onclick=()=>{
+   const step=i-ids.indexOf(img.dataset.photo);
+   if(!step){loadImage(img,true);return}
+   shiftPhoto(g,step)
+  };tabs.append(b)
+ }
+ g.after(tabs)
+}
 function uploads(h){
  const photos=h.photos||[];
  return `<details class="uploads"><summary>Фотографии · ${photos.length}</summary><p>Первая фотография будет обложкой. Изменения фотографий требуют повторной проверки.</p>
  <div class="thumbs">${photos.map((id,i)=>'<div><img alt="Фото '+(i+1)+'" data-photo="'+Number(id)+'">'+(i?form('cover',h,hidden('photo',id),'На обложку'):'<strong>Обложка</strong>')+(i>1?form('reorder',h,hidden('photo',id)+hidden('position',i),'Раньше'):'')+(i<photos.length-1?form('reorder',h,hidden('photo',id)+hidden('position',i+2),'Позже'):'')+form('erase',h,hidden('photo',id),'Удалить №'+(i+1))+'</div>').join('')}</div>
  ${photos.length<12?form('upload',h,'<label>JPEG, PNG или WebP до 15 МБ<input type="file" name="file" accept="image/jpeg,image/png,image/webp" required></label>','Добавить фото',true):''}</details>`
 }
+function roomFacts(h){
+ const d=h.details||{},known=new Set(d.amenities||[]);
+ const facts=[['Комнаты',d.rooms],['Кровати',d.bedCount],['Спальные места',d.beds],['Максимум гостей',h.capacity]];
+ const groups=[['Кухня',['kitchen']],['Работа и отдых',['wifi','ac']],['Быт',['washer']],['Вход и двор',['lift','parking']]];
+ const absent=Object.keys(comforts).filter(k=>!known.has(k)).map(k=>comforts[k]);
+ const missing=[['arrival','заезд'],['departure','выезд'],['age','возраст'],['quiet','тишину'],['pets','питомцев']].filter(([k])=>d[k]==null).map(x=>x[1]);
+ return '<dl class="room-facts">'+facts.map(([name,value])=>'<div><dt>'+name+'</dt><dd>'+(Number(value)>0?Number(value):'Уточнить')+'</dd></div>').join('')+'</dl>'+
+ (d.beds&&+d.beds<+h.capacity?'<p>Спальных мест указано меньше, чем гостей. Уточните у хозяина, как разместится ваша группа.</p>':'')+
+ '<h3>Правила проживания</h3>'+publicDetails({...d,rooms:null,beds:null,bedCount:null,amenities:[]})+
+ (missing.length?'<p>Уточните у хозяина: '+missing.join(', ')+'.</p>':'')+
+ '<h3>Удобства и доступность</h3>'+groups.map(([label,keys])=>{
+ const names=keys.filter(k=>known.has(k)).map(k=>comforts[k]);
+ return names.length?'<p><b>'+label+'</b> · '+names.join(', ')+'</p>':''
+ }).join('')+
+ (absent.length?'<p>Нет сведений · '+absent.join(', ')+'</p>':'')+
+ '<p>Вход без ступеней и ширину дверей уточните у хозяина.</p>'+
+ '<details class="trust-note"><summary>Что проверено</summary>'+(evidence(h)||'<p>Подтверждение полномочий не указано.</p>')+
+ '<p>Отдельной отметки о проверке личности нет. Качество жилья оценивают гости после поездки.</p></details>'
+}
 function info(h,detail=false){
- return `${gallery(h,detail)}<small>${e(h.city)} · ${e(h.kind||'Жильё')} · мест — ${Number(h.capacity)||'—'}</small><h2>${detail?'О жилье':e(h.title)}</h2>${evidence(h)}<p class="copy">${e(h.description||'')}</p>${publicDetails(h.details)}<strong class="list-price">${money(h.price)} за ночь по базовой цене</strong>`
+ return `${gallery(h,detail)}<small>${e(h.city)} · ${e(h.kind||'Жильё')} · мест — ${Number(h.capacity)||'—'}</small><h2>${detail?'О жилье':e(h.title)}</h2>${detail?'':evidence(h)}<p class="copy">${e(h.description||'')}</p>${detail?roomFacts(h):publicDetails(h.details)}<strong class="list-price">${money(h.price)} за ночь по базовой цене</strong>`
 }
 const normalizeCity=value=>value.trim().toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ');
 function results({city='',capacity=1,start,finish,home}={}){
@@ -929,16 +982,20 @@ async function similarHomes(h,q,section){
  try{
   const result=await call('search',fields);
   if(key!==epoch||!section.isConnected)return;
-  const items=result.homes.filter(x=>+x.id!==+h.id&&+x.capacity>=+fields.people);
+  const seen=new Set([Number(h.id)]);
+  const items=result.homes.filter(x=>{
+   if(seen.has(+x.id)||x.status&&x.status!=='live'||+x.capacity<+fields.people)return false;
+   seen.add(+x.id);return true
+  });
   if(!items.length){section.remove();return}
-  section.innerHTML='<h2>Похожее жильё · '+e(h.city)+'</h2><p>'+
+  section.innerHTML='<h2>Похожее жильё · '+(items.some(x=>x.city!==h.city)?'разные города':e(h.city))+'</h2><p>'+
    (dated?shortDate(fields.start)+' — '+shortDate(fields.finish):'Базовая цена без выбора дат')+' · гостей — '+Number(fields.people)+'</p><div class="similar-grid"></div>';
   for(const item of items){
    const url=publicTrip(item,q);
-   url.delete('favs');url.delete('recent');
+   for(const k of ['kids','children','pets','animal'])if(q.has(k))url.set(k,q.get(k));
    const card=document.createElement('article');
    card.className='panel';
-   card.innerHTML=gallery(item)+'<h3><a href="/hub?'+e(url.toString())+'#catalog">'+e(item.title)+'</a></h3>'+
+   card.innerHTML=gallery(item)+'<small>'+e(item.city)+'</small><h3><a href="/hub?'+e(url.toString())+'#catalog">'+e(item.title)+'</a></h3>'+
     '<p>'+e(item.kind)+' · до '+Number(item.capacity)+' гостей</p><strong>'+money(item.total)+(dated?' за весь срок':' за ночь')+'</strong>';
    if(item.discountPercent)card.insertAdjacentHTML('beforeend',savings(item.discountPercent,item.originalTotal,item.total));
    card.append(Saved.button(item.id));section.querySelector('.similar-grid').append(card)
@@ -1034,7 +1091,10 @@ function tripTools(h,q,invalid){
   share.before(info)
  }
  const ask=$('#ask-host');
- const link=new URLSearchParams(safe);link.set('ask','1');link.set('city',h.city);
+ const context=document.createElement('p');context.textContent=h.title+' · '+h.city;ask.querySelector('summary').after(context);
+ const link=new URLSearchParams(safe);
+ for(const k of ['kids','animal'])if(q.has(k))link.set(k,q.get(k));
+ link.set('ask','1');link.set('city',h.city);
  ask.querySelector('a').href='/account?'+link;
  if(q.get('ask')==='1'){ask.open=true;ask.scrollIntoView({block:'center'})}
  if(!invalid){
@@ -1072,7 +1132,7 @@ function guestDate(b){
  z.value=d;z.dispatchEvent(new Event('input',{bubbles:true}));f.requestSubmit()
 }
 
-function listing(h,q){return window.renderProperty(h,q,{box,$,e,minFor,boundaryIssue,full,field,nextDates,offer,info,neighborhood,comments,housingReport,monthWidget,form,area,zones,tripTools,photoLoader,loadImage,similarHomes,quotes})}
+function listing(h,q){window.renderProperty(h,q,{box,$,e,minFor,boundaryIssue,full,field,nextDates,offer,info,neighborhood,comments,housingReport,monthWidget,form,area,zones,tripTools,photoLoader,loadImage,similarHomes,quotes});photoTabs()}
 function catalog(){
  box.innerHTML='<section class="panel">'+form('filter',null,'<div class="fields">'+field('Город','city','','text','placeholder="Вся Россия"')+field('Гости','capacity',1,'number','required min="1" max="50"')+'</div>'+range(''),'Найти жильё',true)+'</section><p>Выберите даты для расчёта стоимости и отправки заявки. Не переводите предоплату напрямую.</p><div class="grid-hub" id="results"></div>';
  const query=routeQuery();
@@ -1896,16 +1956,7 @@ box.onclick=async ev=>{
    finally{b.disabled=false}
    return
   }
-  if(b.dataset.step){
-   const gallery=b.closest('.gallery'),img=gallery.querySelector('img'),ids=gallery.dataset.ids.split(',');
-   const i=(ids.indexOf(img.dataset.photo)+Number(b.dataset.step)+ids.length)%ids.length;
-   gallery.querySelectorAll('.peek img').forEach((preview,j)=>{
-    preview.dataset.photo=ids[(i+j+1)%ids.length];
-    const label='Фото '+((i+j+1)%ids.length+1);
-    preview.dataset.caption=label;preview.setAttribute('aria-label','Увеличить '+label);loadImage(preview)
-   });
-   img.dataset.photo=ids[i];img.setAttribute('aria-label','Открыть фотографии · '+(i+1)+' из '+ids.length);gallery.querySelector('span').textContent=(i+1)+' / '+ids.length;return loadImage(img)
-  }
+  if(b.dataset.step)return shiftPhoto(b.closest('.gallery'),b.dataset.step);
   if(b.dataset.move){
    const el=b.closest('.month');drawMonth(el,+b.dataset.move);
    el.querySelector('[data-move="'+b.dataset.move+'"]').focus({preventScroll:true});return
