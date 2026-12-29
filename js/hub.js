@@ -236,7 +236,7 @@ function offer(h,start,finish,people,n){
  }
  quotes.set(+h.id,{quote,total:String(total),start,finish,people:String(people)});
  return `<div class="offer"><strong>Итого за ${counted(n,"ночь","ночи","ночей")} — ${money(total)}</strong><small>${shortDate(start)} — ${shortDate(finish)} · ${counted(+people,"гость","гостя","гостей")}</small>
- ${extraFor(h,people)?'<p>Включена доплата за гостей · '+money(extraFor(h,people))+' за ночь до скидки</p>':''}${savings(pct,gross,total)}${breakdown(quote)}
+ ${extraFor(h,people)?'<p>Включена доплата за гостей · '+money(extraFor(h,people))+' за ночь до скидки</p>':''}${savings(pct,gross,total)}
  ${h.licenseBps?splitLicense(Math.round(total*100),h.licenseBps):guestBudget(total,h.details?.deposit)}
  <details class="night-lines"><summary>Цена по ночам</summary>${Object.entries(quote).map(([d,v])=>'<p>'+shortDate(d)+' · '+money(v)+'</p>').join('')}</details>
  ${h.details?.cancelPolicy==='free-v1'?'<p>Без штрафа до начала '+shortDate(start)+' по местному времени жилья.</p>':''}
