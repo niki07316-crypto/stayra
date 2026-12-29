@@ -3,7 +3,7 @@
  const key='prostoria.steps.2';
  const enabled=location.origin==='https://stayra.ru'&&!navigator.webdriver;
  function update(fn){
-  if(!enabled)return;
+  try{if(!enabled||localStorage.getItem('prostoria.metrics')!=='yes'){sessionStorage.removeItem(key);return}}catch{return}
   try{
    const data=JSON.parse(sessionStorage.getItem(key)||'{"guest":{},"host":{}}');
    fn(data);
