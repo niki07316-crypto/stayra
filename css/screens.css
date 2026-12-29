@@ -400,3 +400,7 @@ body .hub .calendar-link .days [aria-disabled=true]{color:#595650}
 .hub .detail-grid .trip-budget dt{line-height:1.45}
 .hub .detail-grid .trip-budget .arrival-sum{flex-wrap:wrap}
 @media(max-width:390px){.hub .detail-grid .trip-budget dl>div{flex-wrap:wrap;gap:4px 10px}.hub .detail-grid .trip-budget dd{margin-left:auto}}
+.hub .decision-guide,.hub .payment-advice{padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.55;background:#f6f2ec;color:#4a3428}
+.hub .trip:focus{scroll-margin-block:110px 120px}
+.hub .trip form[data-action="decision"] label{display:flex;align-items:flex-start;gap:10px;line-height:1.5;cursor:pointer}
+.hub .trip form[data-action="decision"] input[type="checkbox"]{width:20px;height:20px;flex:none;margin:1px 0}

@@ -249,16 +249,26 @@ function splitLicense(total,bps,fee=Prostoria.fee(total,bps)){
 function licForm(stay,step,label,inputs=''){
  return form('licenseAction',null,hidden('stay',stay)+hidden('step',step)+inputs,label,step!=='missing')
 }
+const uncheckedPayments=new Set();
+function paymentAdvice(r){
+ const x=r.license;
+ const unclear=uncheckedPayments.has(String(r.id));
+ if(x.phase==='due')return +r.owner?'Дождитесь подтверждения оплаты сервисом.':unclear?'Статус не получен. Не платите повторно. Нажмите «Проверить оплату или возврат».':'Если деньги уже списаны, проверьте статус перед повторной оплатой. Возврат на сайт не подтверждает платёж.';
+ if(x.phase==='return_due')return 'Возврат ещё не подтверждён. Сумма появится в истории операций после подтверждения.';
+ if(x.phase==='paid'&&x.refundedMinor>0&&x.refundedMinor<r.snapshot.settlement.feeMinor)return 'Выполнен частичный возврат. Остаток платы за модуль · '+money((r.snapshot.settlement.feeMinor-x.refundedMinor)/100);
+ return ''
+}
 function licTrip(r){
  const x=r.license;
  if(!x)return '';
  const fee=money(r.snapshot.settlement.feeMinor/100);
  if(r.snapshot.settlement.licenseLive){
   let controls='';
-  if(x.phase==='due'&&!+r.owner&&r.state==='approved'&&x.due*1000>clockNow())controls+=form('payOnline',null,hidden('stay',r.id),'Оплатить '+fee+' через ЮKassa',true);
+  if(!uncheckedPayments.has(String(r.id))&&x.phase==='due'&&!+r.owner&&r.state==='approved'&&x.due*1000>clockNow())controls+=form('payOnline',null,hidden('stay',r.id),'Оплатить '+fee+' через ЮKassa',true);
   if(['due','check_cancel','return_due','void'].includes(x.phase))controls+=form('paymentStatus',null,hidden('stay',r.id),'Проверить оплату или возврат');
+  const advice=paymentAdvice(r);
   const note=licenseNames[x.phase]||'Уточняем статус оплаты';
-  return '<section class="license">'+(note===stayLabel(r)?'':'<strong>'+e(note)+'</strong>')+(x.phase==='due'?'<strong class="hold-time" data-deadline="'+Number(x.due)+'"></strong>':'')+'<p>Плата за модуль · '+fee+'</p>'+(x.refundedMinor?'<p>Возвращено гостю · '+money(x.refundedMinor/100)+'</p>':'')+controls+'</section>';
+  return '<section class="license">'+(note===stayLabel(r)?'':'<strong>'+e(note)+'</strong>')+(x.phase==='due'?'<strong class="hold-time" data-deadline="'+Number(x.due)+'"></strong>':'')+'<p>Плата за модуль · '+fee+'</p>'+(x.refundedMinor?'<p>Возвращено гостю · '+money(x.refundedMinor/100)+'</p>':'')+(advice?'<p class="payment-advice">'+e(advice)+'</p>':'')+controls+'</section>';
  }
  let msg=licenseNames[x.phase],buttons='';
  if(x.phase==='due'){
@@ -801,8 +811,8 @@ function reservations(w){
   const owner=+r.owner,pending=r.state==='pending';
 
   const act=(state,label)=>form('decision',{id:r.home},hidden('stay',r.id)+hidden('bookedStart',r.start)+hidden('bookedFinish',r.finish)+hidden('state',state)+(state==='approved'?'<label><input required type="checkbox" name="checkedCalendar" value="yes"> Я вручную проверил эти даты во всех календарях</label>':''),label,state==='approved');
-  return `<article class="panel trip" data-trip="${+r.id}" ${r.license?'data-license':''}><div class="trip-side">${owner?'Я хозяин · Приём гостей':'Я гость · Моя поездка'}</div><small class="tag ${r.state==='approved'&&(!r.license||r.license.phase==='paid')?'live':''}">${stayLabel(r)}</small> <small>${r.license&&r.license.phase!=='paid'?'':tripGroups[r.group]||''}</small>
-  <small>${r.state==='approved'&&(!r.license||r.license.phase==='paid')?'Бронь':'Заявка'} №${+r.id}${owner&&r.unit?' · Единица №'+Number(r.unit):''}</small><h2>${e(r.title)}</h2>
+  return `<article class="panel trip" aria-labelledby="side-${+r.id} title-${+r.id}" data-trip="${+r.id}" ${r.license?'data-license':''}><div class="trip-side" id="side-${+r.id}">${owner?'Я хозяин · Приём гостей':'Я гость · Моя поездка'}</div><small class="tag ${r.state==='approved'&&(!r.license||r.license.phase==='paid')?'live':''}">${stayLabel(r)}</small> <small>${r.license&&r.license.phase!=='paid'?'':tripGroups[r.group]||''}</small>
+  <small>${r.state==='approved'&&(!r.license||r.license.phase==='paid')?'Бронь':'Заявка'} №${+r.id}${owner&&r.unit?' · Единица №'+Number(r.unit):''}</small><h2 id="title-${+r.id}">${e(r.title)}</h2>
   <p>${shortDate(r.start)} — ${shortDate(r.finish)} · гости — ${+r.people}</p>
   ${['declined','expired','changed','cancelled'].includes(r.state)?'<p>К оплате ничего нет.</p>'+(owner?'':'<a class="textlink" href="/search?'+new URLSearchParams({start:r.start,finish:r.finish,people:r.people})+'">Найти другое жильё на те же даты →</a>'):`<strong class="list-price">${money(r.totalMinor==null?r.total:r.totalMinor/100)}</strong>${breakdown(JSON.parse(r.quote))}`}
   ${owner&&pending?overlap(w,r):''}
@@ -821,6 +831,7 @@ function reservations(w){
   <p class="arrival-info" role="status" hidden></p>`:''}
   ${r.history?.length?'<details class="events"><summary>История заявки</summary>'+r.history.map(x=>'<p>'+date(x.created)+' · '+(x.state==='approved'&&r.license?'Резерв открыт':states[x.state])+'</p>').join('')+(r.state==='expired'?'<p>'+date(r.expires)+' · Срок истёк</p>':'')+'</details>':''}
   ${pending?'<p>Срок ответа до '+date(r.expires)+' по вашему времени</p>':''}
+  ${pending&&owner?'<p class="decision-guide">'+(r.license?'После согласия у гостя будет 15 минут на оплату. Бронь подтвердится после проверки платежа.':'После согласия даты займёт этот гость. Расчёт с гостем — напрямую.')+'</p>':''}
   <div class="line">${pending&&owner?act('approved',r.license?'Открыть резерв':'Подтвердить бронь')+act('declined','Отклонить'):pending||r.state==='approved'&&r.group==='upcoming'?act('cancelled','Отменить'):''}
   <a class="textlink" href="#messages/${+r.thread}">Переписка →</a></div>${tripLinks(r)}${tripExtras(r)}${r.state==='approved'?helpForm(r.id):''}${mutualRating(r)}${guestFeedback(r)}</article>`
  }).join('')||(incoming?'<section class="panel"><h2>Пока нет заявок гостей</h2><a href="#manage">Моё жильё →</a></section>':'<section class="panel"><h2>Куда отправимся?</h2><p>Здесь появятся ваши поездки.</p><a class="textlink" href="/">Подобрать жильё →</a></section>'))+'</div>'+(w.archiveEnabled?demoArchive():'')
@@ -2019,8 +2030,8 @@ async function render(message='',navigation=false){
   if(key!==epoch)return;
   const destination=location.hash.match(/^#stays\/([1-9]\d*)$/)?.[1];
   if(destination&&w.stays?.some(r=>!+r.owner&&String(r.id)===destination&&r.license?.phase==='due')){
-   try{await call('paymentStatus',{stay:destination});w=await call('workspace')}
-   catch{message='Статус оплаты уточняется. Проверьте его в карточке поездки.'}
+   try{await call('paymentStatus',{stay:destination});w=await call('workspace');uncheckedPayments.delete(destination)}
+   catch{uncheckedPayments.add(destination);message='Статус оплаты уточняется. Проверьте его в карточке поездки.'}
    if(key!==epoch)return
   }
   if(Array.isArray(w.stays))window.pathStats?.workspace(w);
@@ -2295,7 +2306,11 @@ box.onsubmit=async ev=>{
   }
   if(op==='archiveDemo'){tell('Копия сохранена');return}
   if(op==='payOnline'){if(res.url){const dest=new URL(res.url);if(dest.protocol!=='https:'||!['yoomoney.ru','yookassa.ru'].includes(dest.hostname))throw Error('Неверный адрес оплаты');location.assign(dest.href);return}await render();return}
-  if(op==='paymentStatus'){await render('Статус платежа обновлён');return}
+  if(op==='paymentStatus'){
+   uncheckedPayments.delete(String(data.stay));
+   await render('Заявка №'+Number(data.stay)+' · '+(licenseNames[res.phase]||'Статус уточняется'));
+   return
+  }
   if(op==='reserve'){window.pathStats?.sent(res.stay,home);location.hash='stays';return}
   if(op==='feed'){
    const out=f.closest('details').querySelector('.secret');
@@ -2308,7 +2323,14 @@ box.onsubmit=async ev=>{
   }
   if(op==='review'){await render(({approve:'Объявление опубликовано',pause:'Приём заявок приостановлен',recheck:'Назначена повторная проверка'})[action]||'Замечание отправлено хозяину');return}
   if(op==='claim'){location.hash='review';return}
-  await render(res.conflict?'Спорные даты закрыты. Сверьте их с другой площадкой.':({confirmCheckout:'Выезд подтверждён. Теперь можно оставить отзыв.',transportInterest:data.answer==='remove'?'Ответ удалён':'Ответ сохранён. Трансфер не заказан.',rateGuest:'Оценка сохранена',watchDates:'Подписка добавлена в уведомления',dropWatch:'Подписка отключена',feedback:'Отзыв отправлен на проверку',judgeReview:'Решение сохранено',replyReview:'Ответ отправлен на проверку',flagReview:'Жалоба отправлена модератору',moveRequest:'Запрос отправлен. Прежняя бронь действует.',moveDecision:data.choice==='accepted'?'Поездка перенесена':'Прежние даты сохранены',edit:'Черновик сохранён',submit:'Отправлено на проверку',review:'Решение сохранено',revoke:'Ссылка отозвана'})[op]||'Изменения сохранены');
+  await render(res.conflict?'Спорные даты закрыты. Сверьте их с другой площадкой.':({decision:'Заявка №'+Number(data.stay)+' · '+({approved:'Согласие сохранено',declined:'Отклонена',cancelled:'Отменена'}[data.state]||'Статус обновлён'),confirmCheckout:'Выезд подтверждён. Теперь можно оставить отзыв.',transportInterest:data.answer==='remove'?'Ответ удалён':'Ответ сохранён. Трансфер не заказан.',rateGuest:'Оценка сохранена',watchDates:'Подписка добавлена в уведомления',dropWatch:'Подписка отключена',feedback:'Отзыв отправлен на проверку',judgeReview:'Решение сохранено',replyReview:'Ответ отправлен на проверку',flagReview:'Жалоба отправлена модератору',moveRequest:'Запрос отправлен. Прежняя бронь действует.',moveDecision:data.choice==='accepted'?'Поездка перенесена':'Прежние даты сохранены',edit:'Черновик сохранён',submit:'Отправлено на проверку',review:'Решение сохранено',revoke:'Ссылка отозвана'})[op]||'Изменения сохранены');
+  if(op==='decision'){
+   const trip=box.querySelector('[data-trip="'+Number(data.stay)+'"]');
+   if(trip&&!trip.hidden){
+    trip.tabIndex=-1;trip.focus({preventScroll:true});trip.scrollIntoView({block:'start'})
+   }else{note.tabIndex=-1;note.focus()}
+   return
+  }
   const card=$('#home-'+Number(home||res.home));
   if(card?.querySelector('.uploads')&&['reorder','cover','upload','erase','rate','undoRate','edit'].includes(op))card.querySelector(['rate','undoRate'].includes(op)?'.pricing':'.uploads').open=true;
   if(card&&['block','unblock','import','revoke','subscribe','refreshChannel'].includes(op))card.querySelector('.inventory-calendar').open=true;
