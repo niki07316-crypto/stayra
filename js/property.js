@@ -29,9 +29,10 @@ window.renderProperty=function listing(h,q,{box,$,e,minFor,boundaryIssue,full,fi
  housingReport(h)+'<details class="calendar-link"><summary>Посмотреть календарь</summary>'+monthWidget(h)+'</details>'+
  '<details id="ask-host" data-id="'+Number(h.id)+'"><summary>Написать хозяину</summary><a class="textlink">Войти и задать вопрос</a>'+form('send',h,area('Сообщение','text',1000),'Отправить',true)+'</details></article>'+
  '<aside class="panel"><h2>Ваша поездка</h2><button type="button" class="view-calendar">Выбрать в календаре</button><p>Заезд, выезд и срок отмены — по времени объекта'+(zones[h.details?.zone]?' · '+e(zones[h.details.zone]):'')+'</p>'+form('reprice',h,controls,'Проверить даты')+
- '<div id="summary">'+next+'</div></aside></div>';
+ '<div id="summary">'+next+'</div><button type="button" class="ask-first" aria-controls="ask-host">Сначала задать вопрос хозяину</button><p>Сообщение не резервирует даты и не требует оплаты.</p></aside></div>';
  $('#ask-host form').hidden=true;tripTools(h,q,invalid);
  const room=box.querySelector('.detail-grid');
+ room.querySelector('.ask-first').onclick=()=>box.querySelector('[data-jump="#ask-host"]').click();
  room.querySelector('.view-calendar').onclick=()=>box.querySelector('[data-jump=".calendar-link"]').click();
  box.querySelector('.room-nav').onclick=ev=>{
   const btn=ev.target.closest('button[data-jump]');
