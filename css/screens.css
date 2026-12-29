@@ -404,3 +404,18 @@ body .hub .calendar-link .days [aria-disabled=true]{color:#595650}
 .hub .trip:focus{scroll-margin-block:110px 120px}
 .hub .trip form[data-action="decision"] label{display:flex;align-items:flex-start;gap:10px;line-height:1.5;cursor:pointer}
 .hub .trip form[data-action="decision"] input[type="checkbox"]{width:20px;height:20px;flex:none;margin:1px 0}
+
+/* F111–129. Общие состояния и возврат к объекту. */
+.hub :is(article.panel,dialog.ics-preview,.trip-budget){border-radius:var(--card-radius)}
+.hub article[id^="home-"]{scroll-margin-block-start:94px}
+.hub article[id^="home-"]:focus{outline:3px solid var(--focus);outline-offset:3px}
+.hub .trip-budget dd,.hub .offer strong,.hub .host-sums{font-variant-numeric:tabular-nums}
+.hub .trip-budget dd{white-space:nowrap}
+.hub .fields{align-items:start}
+.hub :is(h1,h2),.results h1,.places h2{overflow-wrap:anywhere}
+#feedback:not(:empty)::before{content:"ⓘ ";font-weight:800}
+#feedback[data-tone="error"]:not(:empty)::before{content:"⚠ "}
+#feedback[data-tone="pending"]:not(:empty)::before{content:"◷ "}
+#feedback[data-tone="success"]:not(:empty)::before{content:"✓ "}
+#feedback[data-tone="success"]{color:var(--positive);background:var(--positive-soft)}
+@media(max-width:760px){html{scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom))}}

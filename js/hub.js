@@ -34,7 +34,7 @@ const duty='<p class="duty">Новые заявки приходят тольк�
 const names={catalog:'Жильё',today:'Сегодня',stays:'Мои поездки',incoming:'Заявки гостей',messages:'Сообщения',notices:'Уведомления',help:'Помощь',manage:'Моё жильё',review:'Модерация',finance:'Финансы',claim:'Доступ модератора'};
 const statuses={resting:'Пауза хозяина',paused:'Заявки приостановлены',draft:'Черновик',pending:'На проверке',returned:'На доработке',live:'Опубликовано',archived:'В архиве'};
 let page,thread,epoch=0,busy=false,homes=[],last=0;
-function tell(msg='',error=false){note.className=error?'error':'';note.dataset.tone=error?'error':String(msg).endsWith('…')?'pending':'info';note.textContent=msg;if(error)note.scrollIntoView({block:'nearest'})}
+function tell(msg='',error=false){note.className=error?'error':'';note.dataset.tone=error?'error':String(msg).endsWith('…')?'pending':/^(Сохранено|Готово|Ночи открыты|Сообщение отправлено|Объявление сохранено)/i.test(msg)?'success':'info';note.textContent=msg;if(error)note.scrollIntoView({block:'nearest'})}
 let serverDelta=Date.now()-performance.now();
 const clockNow=()=>performance.now()+serverDelta;
 const {call,date,money,form,field,area,range,hidden,shortDate,nestedRoute,routeChange,operatorView}=hubCore({
@@ -122,7 +122,7 @@ function tabs(w){
   $('.section-rail').before(quick)
  }
  if(page==='catalog'){$('#sections').innerHTML='';return}
- const counts={finance:w.finance?.filter(x=>['reported','return_due','check_cancel'].includes(x.phase)).length,incoming:w.stays?.filter(r=>+r.owner&&r.state==='pending').length,messages:w.threads?.reduce((s,t)=>s+Number(t.unread),0),notices:w.unread,review:(w.queue?.filter(h=>h.status==='pending').length||0)+(w.reviewTasks?.length||0)};
+ const counts={stays:w.stays?.filter(r=>+r.owner===0&&['pending','approved'].includes(r.state)&&(!r.today||r.finish>=r.today)).length,finance:w.finance?.filter(x=>['reported','return_due','check_cancel'].includes(x.phase)).length,incoming:w.stays?.filter(r=>+r.owner&&r.state==='pending'&&(!r.expires||+r.expires*1000>clockNow())).length,messages:w.threads?.reduce((s,t)=>s+Number(t.unread),0),notices:w.unread,review:(w.queue?.filter(h=>h.status==='pending').length||0)+(w.reviewTasks?.length||0)};
  const nav=$('#sections');
  nav.innerHTML=journeySections(!!host,!!w.moderator,Array.isArray(w.finance),page,counts);
  window.lucide?.createIcons();
@@ -1393,6 +1393,7 @@ function setupEditor(f,w){
  });
  function schedule(){clearTimeout(timer);timer=setTimeout(()=>save.click(),2500)}
  f.addEventListener('input',()=>{serial++;dirty=true;state.textContent='Есть несохранённые изменения';quality();schedule()});
+ f.hasPendingEdits=()=>dirty;
  f.retryDraft=()=>{if(dirty)save.click()};
  for(const b of f.closest('article')?.querySelectorAll('[data-correct]')||[]){
   b.onclick=()=>{
@@ -1772,7 +1773,7 @@ function today(w){
  active.sort((a,b)=>rank(a)-rank(b)||(rank(a)===0?a.expires-b.expires:a.start.localeCompare(b.start))||a.id-b.id);
  const tile=r=>{
   const host=!!+r.owner,pending=r.state==='pending';
-  return `<article class="panel"><small class="tag ${host?'live':''}">${host?'Принимаю':'Еду'}</small>
+  return `<article class="panel"><small class="tag ${host?'live':''}">${host?'Я хозяин':'Моя поездка'}</small>
    <h2>${e(r.title)}</h2><p>${host?(pending?'Заявка гостя':'Бронь гостя'):'Моя поездка'} №${+r.id} · ${shortDate(r.start)} — ${shortDate(r.finish)}</p>
    <p>${pending?(host?'Ответить до ':'Ожидаем ответ до ')+date(r.expires)+' по вашему времени':stayLabel(r)}</p>
    <a class="textlink" href="#${host?'incoming':'stays'}/${+r.id}">${host&&r.move?.status==='pending'?'Рассмотреть перенос':pending&&host?'Рассмотреть заявку':host?'Открыть бронь':'Открыть поездку'} →</a></article>`
@@ -1852,10 +1853,27 @@ function housekeeping(w,shift=false){
   finally{working=false;b.disabled=false;load()}
  }
 }
+document.addEventListener('click',ev=>{
+ if(!ev.target.closest('.areas a[href]')||ev.ctrlKey||ev.metaKey||ev.shiftKey)return;
+ const draft=Array.from(box.querySelectorAll('form[data-action=edit]')).find(f=>f.hasPendingEdits?.());
+ if(draft&&!confirm('Черновик ещё не сохранён. Перейти в другой раздел и потерять последние изменения?')){
+  ev.preventDefault();draft.retryDraft?.()
+ }
+},true);
 function manage(w){
  box.innerHTML=(w.mode==='host'?'<details class="panel" '+(!w.mine.length?'open':'')+'><summary>＋ Добавить жильё</summary>'+editor()+'</details>':'<section class="panel"> <h2>Принимайте гостей</h2><p>В этом же аккаунте можно путешествовать и сдавать жильё. Объявление появится в поиске только после проверки.</p><button class="primary" data-enable-host>Подключить сдачу жилья</button></section>')+'<div class="grid-hub">'+w.mine.map(h=>card(h,false)).join('')+'</div>';
  for(const f of box.querySelectorAll("form[data-action=edit]"))setupEditor(f,w);
  housekeeping(w);
+ const resume=new URL(location.href),target=resume.searchParams.get('resumeHome');
+ if(target){
+  resume.searchParams.delete('resumeHome');
+  history.replaceState(history.state,'',resume);
+  const card=/^[1-9]\d*$/.test(target)&&box.querySelector('#home-'+target);
+  if(card)requestAnimationFrame(()=>{
+   if(!card.isConnected)return;
+   card.tabIndex=-1;card.focus({preventScroll:true});card.scrollIntoView({block:'start'})
+  })
+ }
  if(w.mode==='host')box.insertAdjacentHTML('afterbegin',hostGuide(w));
  filters(w.mine.map(h=>[box.querySelector('#home-'+Number(h.id)),h.title+' '+h.id,h.status||'draft']),statuses,'Название или номер жилья')
 }
@@ -1929,7 +1947,7 @@ function parseICS(raw,zone='Europe/Moscow'){
  if(event||!slots.length)fail();return slots
 }
 function inbox(w){
- return w.threads.map(t=>`<a class="thread" href="#messages/${+t.id}" ${thread==t.id?'aria-current="page"':''}><small>${t.partner==='Гость'?'Принимаю':'Еду'} · ${e(t.partner)} · №${+t.id} ${badge(t.unread)}</small>${e(t.title)}</a>`).join('')||'<p>Диалогов пока нет. <a class="textlink" href="#catalog">Найти жильё →</a></p>'
+ return w.threads.map(t=>`<a class="thread" href="#messages/${+t.id}" ${thread==t.id?'aria-current="page"':''}><small>${t.partner==='Гость'?'Вы хозяин':'Вы гость'} · ${e(t.partner)} · №${+t.id} ${badge(t.unread)}</small>${e(t.title)}</a>`).join('')||'<p>Диалогов пока нет. <a class="textlink" href="#catalog">Найти жильё →</a></p>'
 }
 const tripRoutes=new Map();
 function alertLink(text){
@@ -2072,7 +2090,7 @@ async function render(message='',navigation=false){
   if(page==='notices')box.innerHTML='<div class="stack">'+notices(w)+'</div>';
   if(page==='messages'){
    const t=w.threads.find(t=>t.id==thread);
-   box.innerHTML='<div class="split chat-layout '+(t?'thread-open':'thread-list')+'"><aside class="panel inbox">'+(inbox(w)||'<p>Пока нет диалогов</p>')+'</aside><section class="panel">'+(t?'<a class="chat-return textlink" href="#messages">← Все диалоги</a>'+`<h2>${e(t.title)}</h2><small>${t.partner==='Гость'?'Принимаю':'Еду'} · ${e(t.partner)} · №${+t.id}</small>${chatTrips(w,t)}<p>Не переводите предоплату по ссылке из чата или на личную карту.</p>${helpForm(null,t.id)}<button id="older" hidden>Ранее</button><div id="messages" role="log"></div>`+form('send',null,area('Ваш ответ','text',1000),'Отправить',true):'Выберите диалог')+'</section></div>';
+   box.innerHTML='<div class="split chat-layout '+(t?'thread-open':'thread-list')+'"><aside class="panel inbox">'+(inbox(w)||'<p>Пока нет диалогов</p>')+'</aside><section class="panel">'+(t?'<a class="chat-return textlink" href="#messages">← Все диалоги</a>'+`<h2>${e(t.title)}</h2><small>${t.partner==='Гость'?'Вы хозяин':'Вы гость'} · ${e(t.partner)} · №${+t.id}</small>${chatTrips(w,t)}<p>Не переводите предоплату по ссылке из чата или на личную карту.</p>${helpForm(null,t.id)}<button id="older" hidden>Ранее</button><div id="messages" role="log"></div>`+form('send',null,area('Ваш ответ','text',1000),'Отправить',true):'Выберите диалог')+'</section></div>';
    if(t?.partner==='Гость')replyTemplates();
    if(t&&backLink.hash==='#messages')backLink.hidden=true;
    if(t){const data=await call('chat',{thread});if(key===epoch){showChat(data);$('#messages').scrollTop=$('#messages').scrollHeight;t.unread=0;tabs(w);$('.inbox').innerHTML=inbox(w)}}

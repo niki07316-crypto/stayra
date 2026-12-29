@@ -54,6 +54,11 @@ if(!window.Prostoria){
   try{
    const u=new URL(raw,location.origin);
    if(u.origin!==location.origin)return '/';
+   if(u.pathname==='/hub'&&u.hash==='#catalog'&&/^[1-9]\d{0,8}$/.test(u.searchParams.get('home'))){
+    const params=new URLSearchParams();
+    for(const k of allowed)if(u.searchParams.has(k))params.set(k,u.searchParams.get(k));
+    return '/hub?'+params+'#catalog'
+   }
    if(u.pathname==='/hub'&&/^#stays(\/\d+)?$/.test(u.hash))return '/hub'+u.hash;
    if(!/^\/(search|cities|kazan|home-\d+)?$/.test(u.pathname))return '/';
    const q=new URLSearchParams();
@@ -61,6 +66,22 @@ if(!window.Prostoria){
    return u.pathname+(q.size?'?'+q:'')
   }catch{return '/'}
  }
+ // Only restore the last listing on an explicit switch, never on a direct link.
+ document.addEventListener('click',ev=>{
+  if(!hosting||ev.defaultPrevented)return;
+  try{
+   const m=JSON.parse(sessionStorage.getItem(memory)||'{}');
+   const article=ev.target.closest('article[id^="home-"]');
+   if(location.hash==='#manage'&&article&&/^home-\d+$/.test(article.id)){
+    m.lastHome=article.id;
+    sessionStorage.setItem(memory,JSON.stringify(m))
+   }
+   const link=ev.target.closest('a');
+   if(link===areas.children[1]&&link.getAttribute('href')===paths.manage&&/^home-\d+$/.test(m.lastHome)){
+    link.href='/hub?resumeHome='+m.lastHome.slice(5)+'#manage'
+   }
+  }catch{}
+ });
  let working=false;
  function area(section,house){
   areas.hidden=false;hostLink.hidden=true;
@@ -79,7 +100,7 @@ if(!window.Prostoria){
   const next=hosting&&(house||shared&&m.work===true);
   if(hosting){
    if(house)m.host=section;
-   else if(!shared)m.guest=destination(location.href);
+   else if(!shared&&!['/terms','/details'].includes(location.pathname.replace(/\.html$/,'')))m.guest=destination(location.href);
    m.work=next;
    try{sessionStorage.setItem(memory,JSON.stringify(m))}catch{}
    areas.children[0].href=destination(m.guest);
