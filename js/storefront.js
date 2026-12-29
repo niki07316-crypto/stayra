@@ -543,8 +543,8 @@ function counted(n,one,few,many){
    dialog.onkeydown=e=>{if(e.key==='ArrowRight')photo(1);if(e.key==='ArrowLeft')photo(-1)};
    add(body,'strong',amount);
    if(q.start)add(body,'p',[q.start,q.finish].map(d=>new Date(d+'T12:00').toLocaleDateString('ru')).join(' — ')+' · Гостей — '+q.people);
-   if(q.start)add(body,'p',money(h.price)+' за ночь · Ночей — '+stayCost(h,q)/h.price);
-   add(body,'p','Цена за всю квартиру для 1–6 гостей. Хозяин проверяет даты вручную. До его подтверждения квартира не забронирована.');
+   if(q.start)add(body,'p','Ночей — '+((Date.parse(q.finish)-Date.parse(q.start))/day));
+   add(body,'p','Проверьте выбранные ночи в карточке. Если мгновенная бронь недоступна, можно написать хозяину.');
    const rules=add(body,'a','Тариф и порядок заселения');
    rules.href='/details#flat';rules.className='rate-link';
    const link=add(body,'a','Позвонить хозяину');
@@ -647,7 +647,7 @@ function counted(n,one,few,many){
    if(h.stars>0)card.dataset.stars=h.stars;
    if(el('options')){
     const note=document.createElement('small');note.className='comfort-summary';
-    note.textContent=(h.stars>0?'★ '+Number(h.stars).toLocaleString('ru')+(h.reviewCount?' · отзывов '+Number(h.reviewCount):'')+' · ':'')+'По запросу · даты подтверждает хозяин';
+    note.textContent=(h.stars>0&&h.reviewCount>0?'★ '+Number(h.stars).toLocaleString('ru')+(h.reviewCount?' · отзывов '+Number(h.reviewCount):'')+' · ':'Пока без отзывов · ')+'Условия бронирования в карточке';
     card.querySelector('p').append(note)
    }
    append('strong',total.toLocaleString('ru')+(n?' ₽ за весь срок':' ₽ за ночь по базовой цене'));
@@ -794,10 +794,10 @@ function counted(n,one,few,many){
      if(!append&&!collection&&el('filters')&&!bbox)window.pathStats?.search(homes.length>0);
      if(collection&&!homes.length&&!append){
        if(el('examples').hidden&&el('next-search')&&!q.bbox){emptyChoices();return}
-       state(collection==='favs'?'Избранное':'Недавно смотрели',el('examples').hidden?'Здесь пока нет доступных вариантов. Проверьте фильтры или откройте каталог.':'Свободные даты подтверждает хозяин.');return
+       state(collection==='favs'?'Избранное':'Недавно смотрели',el('examples').hidden?'Здесь пока нет доступных вариантов. Проверьте фильтры или откройте каталог.':'Доступность мгновенной брони указана в карточке.');return
      }
      if(q.bbox&&!homes.length&&el('examples').hidden){state('В этой области ничего не найдено','Расширьте карту или снимите ограничение.');return}
-     if(!homes.length&&!el('examples').hidden){state('Найдено вариантов — '+el('samples').childElementCount,'Свободные даты подтверждает хозяин.');return}
+     if(!homes.length&&!el('examples').hidden){state('Найдено вариантов — '+el('samples').childElementCount,'Доступность мгновенной брони указана в карточке.');return}
      if(!homes.length&&!append){alternatives(q,result.cities.concat(published.map(h=>h.city)));return}
      el('heading').textContent='Найдено вариантов — '+(result.count+el('samples').childElementCount);
      const seen=new Set(Array.from(el('cards').children,c=>c.dataset.home));

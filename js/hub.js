@@ -1529,10 +1529,10 @@ function drawMonth(el,move=0){
   first.setUTCDate(num+1)
  }
  const limitText=[['noArrival','без заезда'],['noDeparture','без выезда']].map(([k,t])=>item.details?.[k]?.length?t+' — '+item.details[k].map(x=>weekdays[x-1]).join(', '):'').filter(Boolean).join('. ');
- el.innerHTML=html+'</div>'+(limitText?'<p>• '+limitText+'</p>':'')+'<small>Зачёркнутые ночи заняты. '+(owner?(start&&!finish?'Укажите дату выезда.':'Выберите заезд и выезд.'):'Минимум ночей — '+(item.minNights||1)+'. Даты подтверждает хозяин. '+(start&&!finish?'Выберите выезд.':'Выберите заезд.'))+'</small>'
+ el.innerHTML=html+'</div>'+(limitText?'<p>• '+limitText+'</p>':'')+'<small>Зачёркнутые ночи заняты. '+(owner?(start&&!finish?'Укажите дату выезда.':'Выберите заезд и выезд.'):'Минимум ночей — '+(item.minNights||1)+'. Мгновенная бронь доступна только на открытые хозяином ночи. '+(start&&!finish?'Выберите выезд.':'Выберите заезд.'))+'</small>'
  if(!owner&&form){
   const summary=el.lastElementChild;
-  summary.textContent='Цена за ночь в ₽ до скидки за срок'+(surcharge?' с доплатой за гостей':'')+'. Зачёркнутые ночи недоступны. Даты подтверждает хозяин.';
+  summary.textContent='Цена за ночь в ₽ до скидки за срок'+(surcharge?' с доплатой за гостей':'')+'. Зачёркнутые ночи недоступны. Мгновенная бронь доступна только на открытые хозяином ночи.';
   const prompt=document.createElement('div');
   prompt.className='date-guide';
   const notice=document.createElement('span');
@@ -1729,11 +1729,12 @@ function guestBudget(total,deposit){
  const cents=Math.round(total*100),fee=Prostoria.fee(cents,900);
  const row=(label,value)=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>';
  return '<section class="trip-budget"><h3>Когда и сколько платить</h3><dl>'+
- row('При отправке заявки',money(0))+row('Простории после согласия хозяина · 9%',money(fee/100))+
+ row('Простории при бронировании · 9%',money(fee/100))+
  row('Хозяину при заселении · 91%',money((cents-fee)/100))+
- row('Возвратный залог отдельно',deposit==null?'Уточните у хозяина':money(+deposit))+
+ row('Возвратный залог за поездку',deposit==null?'Уточните у хозяина':money(+deposit))+
+ (Number(deposit)>0?row('Всего с залогом',money((cents+Math.round(+deposit*100))/100)):'')+
  '</dl>'+(Number(deposit)>0?'<p class="arrival-sum">При заселении с залогом <b>'+money((cents-fee+Math.round(+deposit*100))/100)+'</b></p>':'')+
- '<small>Обе части входят в итог. Залог оплачивается отдельно, если он предусмотрен. Расчёт предварительный.</small></section>'
+ '<small>Плата за модуль уже входит в цену проживания. Залог вносится один раз. Расчёт предварительный.</small></section>'
 }
 function hostDigest(w){
  const now=+w.serverTime||Math.floor(clockNow()/1000);
@@ -2047,7 +2048,7 @@ async function render(message='',navigation=false){
     if(button){
      button.textContent='Войти и продолжить';
      const hint=document.createElement('small');
-     hint.textContent='После входа вы сможете проверить и отправить заявку. Сейчас платить не нужно.';
+     hint.textContent='После входа проверьте сумму. Резерв на оплату действует 15 минут.';
      button.before(hint);
     }
    }
