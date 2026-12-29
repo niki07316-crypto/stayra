@@ -240,7 +240,7 @@ function offer(h,start,finish,people,n){
  ${h.licenseBps?splitLicense(Math.round(total*100),h.licenseBps):guestBudget(total,h.details?.deposit)}
  <details class="night-lines"><summary>Цена по ночам</summary>${Object.entries(quote).map(([d,v])=>'<p>'+shortDate(d)+' · '+money(v)+'</p>').join('')}</details>
  ${h.details?.cancelPolicy==='free-v1'?'<p>Без штрафа до начала '+shortDate(start)+' по местному времени жилья.</p>':''}
- ${form('reserve',h,composition(h,people)+field('Ранний заезд · по желанию','early',routeQuery().get('early')||'','time','')+'<small>По местному времени. Дождитесь отдельного ответа хозяина.</small>','Проверить заявку',true)}</div>`
+ ${!h.instantReady||!Object.keys(quote).every(day=>h.instantDates?.includes(day))?'<p>Мгновенная бронь на весь срок пока недоступна. Уточните даты у хозяина.</p>':'<p>Мгновенная бронь · 15 минут на оплату после резерва</p>'+form('reserve',h,composition(h,people)+field('Ранний заезд · по желанию','early',routeQuery().get('early')||'','time','')+'<small>По местному времени. Дождитесь отдельного ответа хозяина.</small>','Забронировать и оплатить',true)}</div>`
 }
 const licenseNames={request:'Заявка на рассмотрении',due:'Резерв · ожидает оплаты',reported:'Проверяем перевод',paid:'Оплата подтверждена',check_cancel:'Отмена · проверяем перевод',return_due:'Ожидается возврат',returned:'Возврат выполнен',void:'Резерв закрыт'};
 function splitLicense(total,bps,fee=Prostoria.fee(total,bps)){
@@ -395,7 +395,7 @@ function confirmOffer(terms,fresh,guest){
  paymentTerms(s)+'<p><a href="/terms#rates" target="_blank" rel="noopener">Условия бронирования и возврата ↗</a></p>'+(s.early?'<p>Запрос на заезд в '+e(s.early)+'. Требуется отдельное согласие хозяина.</p>':'')+
  (s.settlement?.licenseLive?'<label class="lic-agree"><input type="checkbox" required name="acceptLicense"> Принимаю условия использования модуля и расчёт двух платежей.</label>':s.settlement?.licenseDemo?'<label class="lic-agree"><input type="checkbox" required name="acceptLicense"> Принимаю условия лицензии и обе суммы. Тестовый перевод в течение 15 минут после согласия хозяина.</label>':'<p>Отправляя заявку, вы соглашаетесь с расчётом напрямую при заселении. Даты закрепит хозяин при подтверждении.</p>')+
  '<small class=quote-clock role=timer></small>'+publicDetails(s.rules,s.policyVersion)+
- '<footer><button autofocus formnovalidate value="cancel">Назад</button><button value="send">'+(changed?'Принять новую цену и отправить':'Отправить заявку')+'</button></footer></form>';
+ '<footer><button autofocus formnovalidate value="cancel">Назад</button><button value="send">'+(changed?'Принять цену и перейти к оплате':'Резерв на 15 минут и оплата')+'</button></footer></form>';
  document.body.append(dialog);
  return new Promise(resolve=>{
    const expires=fresh.expires*1000;
@@ -611,7 +611,7 @@ async function previewExtra(f,data,key){
   if(!r||!extension(r)||data.finish<=r.finish)throw Error('Проверьте актуальные даты поездки');
   const party=r.snapshot?.party||{};
   const params={home:data.home,start:r.finish,finish:data.finish,people:String(r.people),kids:String(party.kids||0),animal:party.animal||'no'};
-  const {snapshot:s}=await call('quote',params);
+  const {snapshot:s}=await call('quote',{...params,bookingMode:'instant-v1'});
   if(key!==epoch||data.finish!==f.elements.finish.value)return;
   out.innerHTML=savings(s.discountPercent,s.originalMinor/100,s.totalMinor/100)+'<p>Дополнительные ночи · '+money(s.totalMinor/100)+'</p><strong>Обе поездки · '+money((+r.totalMinor+s.totalMinor)/100)+'</strong><p>Исходная бронь сохранена. Перед отправкой проверьте условия и состав гостей.</p>';
   const a=document.createElement('a');a.className='textlink';a.href='/hub?'+new URLSearchParams(params)+'#catalog';a.textContent='Перейти к отдельной заявке';out.append(a)
@@ -1656,6 +1656,9 @@ function channelPanel(h){
 function calendar(h){
  const periods=h.periods||[];
  return `<details class="inventory-calendar"><summary>Календарь · ${periods.length}</summary>${conflictPairs(h)}${monthWidget(h,true)}<p>Цены в рублях за ночь. Выезд не входит в занятые даты. Минимум ночей — ${Number(h.minNights)||1}. Пояс — ${e(zones[h.zone]||'Москва')}.</p>${periods.map(p=>`<div class="rule line">${e(p.start)} → ${e(p.finish)} ${p.source.startsWith('conflict')?'<strong>Конфликт · сверьте бронь и загрузите исправленный файл</strong>':p.source.startsWith('ics')?'iCal · канал '+(p.source.split(':')[1]||'1'):p.source.startsWith('stay')?originLabel(p)+(h.details?.units?' · номер '+Number(p.unit):''):form('unblock',h,`<input type="hidden" name="start" value="${e(p.start)}"><input type="hidden" name="finish" value="${e(p.finish)}">`,'Открыть')}</div>`).join('')}
+ ${h.status==='live'&&h.instantReady?`<section class="panel"><h3>Мгновенная бронь</h3><p>Откройте только проверенные ночи. Гости смогут оплатить без вашего ответа. Дата выезда не включается.</p><details><summary>Открыто ночей · ${h.instantDates.length}</summary><p>${h.instantDates.map(e).join(' · ')||'Пока только вопросы'}</p></details>
+ ${form('instantOpen',h,range()+'<label><input type="checkbox" required name="checked" value="yes"> Я сверил все календари и разрешаю бронирование без согласования</label>','Открыть для мгновенной брони',true)}
+ <details><summary>Убрать мгновенную оплату</summary><p>Существующие резервы сохранятся.</p>${form('instantClose',h,range(),'Оставить только вопросы')}</details></section>`:''}
  ${form('block',h,range(),'Закрыть даты')}
  ${channelPanel(h)}
  <p>Для подписки во внешнем календаре создайте ссылку. Все, у кого она есть, видят занятые даты.</p>
@@ -2214,7 +2217,7 @@ box.onsubmit=async ev=>{
    if(!terms)return;
    tell('Проверяем свободные ночи и стоимость…');
    let fresh;
-   try{fresh=await call('quote',{home,kids:data.kids,animal:data.animal,early:data.early,start:terms.start,finish:terms.finish,people:terms.people})}
+   try{fresh=await call('quote',{bookingMode:'instant-v1',home,kids:data.kids,animal:data.animal,early:data.early,start:terms.start,finish:terms.finish,people:terms.people})}
    catch(err){
     if(err.status!==401||key!==epoch)throw err;
     const back=new URLSearchParams({home,city:homes.find(x=>+x.id===+home)?.city||'',prior:terms.total,kids:data.kids,animal:data.animal,early:data.early,start:terms.start,finish:terms.finish,people:terms.people});
@@ -2242,7 +2245,7 @@ box.onsubmit=async ev=>{
    if(key!==epoch||!profile.user)throw Error('Сеанс завершён. Войдите заново.');
    if(!await confirmOffer(terms,fresh,profile.user)||key!==epoch)return;
    if(s.settlement?.licenseDemo||s.settlement?.licenseLive)data.acceptLicense=s.settlement.version;
-   Object.assign(data,terms,{offer:fresh.offer,total:String(s.totalMinor/100),
+   Object.assign(data,terms,{bookingMode:'instant-v1',offer:fresh.offer,total:String(s.totalMinor/100),
     quote:Object.fromEntries(Object.entries(s.dailyMinor).map(([d,n])=>[d,n/100]))})
   }
   if(op==='decision'&&data.state==='cancelled'){
@@ -2305,6 +2308,13 @@ box.onsubmit=async ev=>{
    $('.archives').innerHTML=res.archives.map(a=>'<pre class="archive-text">'+e(JSON.stringify(typeof a.payload==='string'?JSON.parse(a.payload):a.payload,null,2))+'</pre>').join('')||'<p>Архив пуст</p>';return
   }
   if(op==='archiveDemo'){tell('Копия сохранена');return}
+  if(op==='instantOpen'||op==='instantClose'){await render(op==='instantOpen'?'Ночи открыты для мгновенной брони':'Мгновенная оплата отключена на выбранные даты');return}
+  if(op==='reserve'&&res.stay&&data.bookingMode==='instant-v1'){
+   window.pathStats?.sent(res.stay,home);
+   try{res=await call('payOnline',{stay:String(res.stay)});op='payOnline'}
+   catch{location.hash='stays';return}
+   if(!res.url){location.hash='stays';return}
+  }
   if(op==='payOnline'){if(res.url){const dest=new URL(res.url);if(dest.protocol!=='https:'||!['yoomoney.ru','yookassa.ru'].includes(dest.hostname))throw Error('Неверный адрес оплаты');location.assign(dest.href);return}await render();return}
   if(op==='paymentStatus'){
    uncheckedPayments.delete(String(data.stay));
