@@ -306,7 +306,7 @@ function finances(w){
 }
 function paymentTerms(s,owner=false){
  const t=s?.settlement;
- if(t?.licenseLive)return '<div class="license"><div>Простории через ЮKassa · 9% <b>'+money(t.feeMinor/100)+'</b></div><div>Хозяину при заселении <b>'+money(t.arrivalMinor/100)+'</b></div><small>Обе суммы входят в итоговую стоимость.</small><details><summary>Условия лицензии</summary><p>'+e(t.body)+'</p><a href="/terms#rates" target="_blank" rel="noopener">Пользовательское соглашение</a></details></div>';
+ if(t?.licenseLive)return '<div class="license"><div>Простории через ЮKassa · 9% <b>'+money(t.feeMinor/100)+'</b></div><div>Хозяину при заселении <b>'+money(t.arrivalMinor/100)+'</b></div><small>Обе суммы входят в итоговую стоимость.</small><details><summary>Условия лицензии</summary><p>'+e(t.body)+'</p></details></div>';
  if(t?.licenseDemo)return splitLicense(t.baseMinor,t.feeBps,t.feeMinor)+'<details><summary>Условия лицензии · '+e(t.version)+'</summary><p>'+e(t.body)+'</p></details>';
  if(!t)return '<p>Расчёт напрямую с хозяином. Онлайн-оплата недоступна.</p>';
  return '<p>Предоплата на сайте — '+money(t.advanceMinor/100)+'<br>Хозяину при заселении — '+money(t.arrivalMinor/100)+'</p>'+
@@ -392,7 +392,7 @@ function confirmOffer(terms,fresh,guest){
  (s.extraNightMinor?'<p>Включена доплата за гостей · '+money(s.extraNightMinor/100)+' за ночь до скидки</p>':'')+savings(s.discountPercent,s.originalMinor/100,s.totalMinor/100)+
  '<details class="night-lines"><summary>Стоимость по ночам</summary>'+Object.entries(s.dailyMinor).map(([d,n])=>'<p>'+shortDate(d)+' · '+money(n/100)+'</p>').join('')+'</details>'+
  '<strong>Итого за весь срок · '+money(s.totalMinor/100)+'</strong>'+
- paymentTerms(s)+(s.early?'<p>Запрос на заезд в '+e(s.early)+'. Требуется отдельное согласие хозяина.</p>':'')+
+ paymentTerms(s)+'<p><a href="/terms#rates" target="_blank" rel="noopener">Условия бронирования и возврата ↗</a></p>'+(s.early?'<p>Запрос на заезд в '+e(s.early)+'. Требуется отдельное согласие хозяина.</p>':'')+
  (s.settlement?.licenseLive?'<label class="lic-agree"><input type="checkbox" required name="acceptLicense"> Принимаю условия использования модуля и расчёт двух платежей.</label>':s.settlement?.licenseDemo?'<label class="lic-agree"><input type="checkbox" required name="acceptLicense"> Принимаю условия лицензии и обе суммы. Тестовый перевод в течение 15 минут после согласия хозяина.</label>':'<p>Отправляя заявку, вы соглашаетесь с расчётом напрямую при заселении. Даты закрепит хозяин при подтверждении.</p>')+
  '<small class=quote-clock role=timer></small>'+publicDetails(s.rules,s.policyVersion)+
  '<footer><button autofocus formnovalidate value="cancel">Назад</button><button value="send">'+(changed?'Принять новую цену и отправить':'Отправить заявку')+'</button></footer></form>';
@@ -1707,7 +1707,7 @@ function reviewQueue(w){
 }
 function card(h,review){
  const edit=h.proposal?{...h,...h.proposal,proof:null}:h;
- const revision=h.proposal&&!review?'<section class="proposed"><strong>Правки · '+e(statuses[edit.status])+'</strong><p>До одобрения гости видят прежнюю версию.</p><p>'+e(edit.reason)+'</p><details><summary>Посмотреть правки</summary>'+info(edit)+'</details>'+(edit.status==='pending'?'':form('submit',edit,'','Отправить правки',true))+'</section>':'';
+ const revision=h.proposal&&!review?'<section class="proposed"><strong>Правки · '+e(statuses[edit.status])+'</strong><p>До одобрения гости видят прежнюю версию.</p><p>'+e(edit.reason)+'</p><details><summary>Посмотреть правки</summary>'+info(edit)+'</details>'+(edit.status==='pending'?'':form('submit',edit,'<a href="/terms#host" target="_blank" rel="noopener">Правила для хозяина ↗</a>','Отправить правки' ,true))+'</section>':'';
  const pending=h.status==='pending',live=h.status==='live';
  return `<article class="panel" id="home-${+h.id}${h.revision?'-revision':''}"><small class="tag ${live?'live':''}">${statuses[h.status]||statuses.draft}</small> <small>${h.revision?'Правки к публикации':'Версия '+(+h.version||0)}</small>
  <h2>${e(h.title)}</h2><small>Объект №${+h.id}</small>
@@ -1720,7 +1720,7 @@ function card(h,review){
  <details class="preview" ${review?'open':''}><summary>Как увидит гость</summary>${info(h)}</details>
  ${trail(h)}
  ${review?decisionForm(h):h.status==='resting'?form('resume',h,'','Возобновить показ',true)+calendar(h):h.status==='paused'?'<p>Новые заявки недоступны до повторной проверки. Подтверждённые поездки сохранены.</p>'+calendar(h):
- `${revision}<div class="line">${live?form('rest',h,'','Поставить на паузу'):''}${h.version&&!live&&!pending?form('submit',h,'','На проверку',true):''}${h.version&&!h.proposal&&h.status!=='archived'?form('archive',h,'','В архив'):''}</div><details><summary>Редактировать</summary><p>${live?'Правки проходят проверку отдельно.':'Сохранение вернёт объявление в черновики.'}</p>${editor(edit)}</details>${h.version?uploads(edit)+pricing(h):""}${calendar(h)}`}</article>`
+ `${revision}<div class="line">${live?form('rest',h,'','Поставить на паузу'):''}${h.version&&!live&&!pending?form('submit',h,'<a href="/terms#host" target="_blank" rel="noopener">Правила для хозяина ↗</a>','На проверку',true):''}${h.version&&!h.proposal&&h.status!=='archived'?form('archive',h,'','В архив'):''}</div><details><summary>Редактировать</summary><p>${live?'Правки проходят проверку отдельно.':'Сохранение вернёт объявление в черновики.'}</p>${editor(edit)}</details>${h.version?uploads(edit)+pricing(h):""}${calendar(h)}`}</article>`
 }
 function guestBudget(total,deposit){
  const cents=Math.round(total*100),fee=Prostoria.fee(cents,900);
