@@ -687,7 +687,7 @@ function counted(n,one,few,many){
     compareHome(card,h,url)
    }
    card.dataset.location=[h.district,h.city].filter(Boolean).join(', ');
-   card.style.contentVisibility='auto';card.style.containIntrinsicSize='auto 400px';card.dataset.home=h.id;if(Array.isArray(h.point)&&h.point.length===2&&h.point.every(Number.isFinite))card.dataset.point=h.point.map(v=>v.toFixed(2)).join(',');el('cards').append(card);card.append(Saved.button(h.id));Saved.folderMenu(card,h.id);
+   card.style.contentVisibility='auto';card.style.containIntrinsicSize='auto 400px';card.dataset.home=h.id;if(Array.isArray(h.point)&&h.point.length===2&&h.point.every(Number.isFinite))card.dataset.point=h.point.map(v=>v.toFixed(2)).join(',');el('cards').append(card);card.append(Saved.button(h.id));Saved.folderMenu(card,h.id);Saved.historyButton(card,h.id);
  }
  let bbox=el('geo')?history.state?.bounds:null,controller;
  let generation=0,next=null,active;

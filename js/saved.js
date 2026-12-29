@@ -22,7 +22,8 @@
  }
  const clean=a=>[...new Set(a.map(x=>x==='l2294462'?'1':x).filter(x=>/^[1-9]\d{0,8}$/.test(x)))];
  const external=x=>x.startsWith('l');
- const local=()=>clean([...read(key),...['stayra.favs','stayra_favs'].flatMap(k=>read(k).filter(external))]);
+ let temporary=null;
+ const local=()=>temporary??clean([...read(key),...['stayra.favs','stayra_favs'].flatMap(k=>read(k).filter(external))]);
  let ids=local(),account=false;
  function store(k,a){localStorage.setItem(k,JSON.stringify(a))}
  function recent(x){
@@ -35,23 +36,47 @@
   return data
  }
  async function sync(){
-  const guest=local(),add=guest.filter(x=>!external(x)).join(',');
-  const data=await request({add});
+  const guest=local();
+  const data=await request({});
   window.savedProfileMode=data.profileMode;account=data.account;folderBar(data);
   scope=account?(data.historyScope||''):'guest';
-  if(account&&add)store(key,guest.filter(external));
-  ids=account?[...guest.filter(external),...data.ids.map(String)]:guest;
+  ids=account?clean(data.ids.map(String)):guest;
   refresh();
+  if(mode==='favs'&&account&&guest.length){
+   const offer=()=>{
+    const note=document.getElementById('saved-note');
+    if(!note||document.getElementById('import-favorites'))return;
+    const btn=document.createElement('button');btn.id='import-favorites';btn.type='button';
+    btn.textContent='Добавить избранное из этого браузера в аккаунт';
+    btn.onclick=async()=>{
+     if(!confirm('Перенести гостевые отметки в текущий аккаунт? На общем устройстве они могут принадлежать другому человеку. Повторы не добавятся.'))return;
+     btn.disabled=true;
+     try{
+      const current=await request({});
+      if(!current.account||!scope||current.historyScope!==scope)throw Error();
+      const result=await request({add:guest.join(',')});
+      if(!result.account||result.historyScope!==scope)throw Error();
+      const moved=new Set(result.ids.map(String));
+      store(key,local().filter(id=>!moved.has(id)));
+      for(const k of ['stayra.favs','stayra_favs'])if(moved.has('1')&&read(k).includes('l2294462'))store(k,read(k).filter(id=>id!=='l2294462'));
+      if(guest.every(id=>!moved.has(id)))throw Error();
+      location.reload()
+     }catch{btn.disabled=false;btn.textContent='Проверьте доступность жилья и аккаунт · повторить перенос'}
+    };
+    note.after(btn)
+   };
+   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',offer,{once:true});else offer()
+  }
  }
  function refresh(){
   window.StayraUI?.updateFavBadge();
   for(const b of document.querySelectorAll('[data-save-id]')){
    const on=ids.includes(b.dataset.saveId);
-   b.setAttribute('aria-pressed',String(on));b.textContent=on?'♥ В избранном':'♡ Сохранить';
+   b.setAttribute('aria-pressed',String(on));b.textContent=on?(temporary&&!account?'♥ Только до обновления страницы':'♥ В избранном'):'♡ Сохранить';
   }
   const note=document.getElementById('saved-note');
   if(note)note.hidden=!mode;
-  if(note)note.textContent=mode==='recent'?'Последние просмотры в этом браузере':account?'Избранное в аккаунте · часть объектов только в этом браузере':'Избранное в этом браузере · после входа объекты с прямой бронью добавятся в аккаунт';
+  if(note)note.textContent=mode==='recent'?'Последние просмотры в этом браузере':account?'Избранное в аккаунте':'Избранное в этом браузере · после входа можно перенести в аккаунт';
  }
  const ready=sync().then(()=>true,()=>false);
  function button(id){
@@ -63,6 +88,7 @@
    try{
     if(!await ready&&!external(x))await sync();
     const on=ids.includes(x);
+    if(on&&!confirm('Убрать жильё из избранного?'+(account?' Оно исчезнет и из папок.':'')))return;
     if(account&&!external(x)){
      const data=await request({[on?'remove':'add']:x});
      if(!data.account)throw Error('Сессия истекла. Обновите страницу.');
@@ -70,11 +96,11 @@
     }else{
      const updated=on?local().filter(v=>v!==x):clean([x,...local()]);
      if(updated.filter(v=>!external(v)).length>200)throw Error('Сохранено уже 200 объектов');
-     store(key,updated);
+     try{store(key,updated);temporary=null}catch{temporary=updated}
      for(const k of ['stayra.favs','stayra_favs'])if(read(k).includes(x))store(k,read(k).filter(v=>v!==x));
      ids=account?[...ids.filter(v=>!external(v)),...updated.filter(external)]:updated
     }
-    refresh();if(mode==='favs'&&on)location.reload();
+    refresh();if(mode==='favs'&&on&&!temporary)location.reload();
    }catch(err){b.textContent=err.message.includes('200')?err.message:'Не сохранено · повторить'}
    finally{b.disabled=false;b.removeAttribute('aria-busy')}
   };
@@ -133,6 +159,18 @@
   note.parentElement.after(bar)
  }
 
- window.Saved={folderMenu,clearHistory,hasRecent:()=>historyData().recent.length>0,last:()=>historyData().query,remember:query=>writeHistory({query}),account:()=>account,favorites:()=>ids.slice(),mode,button,ready,sync,recent,list,refresh};
+ function historyButton(card,id){
+  if(mode!=='recent')return;
+  const btn=document.createElement('button');btn.type='button';btn.className='forget-view';
+  btn.textContent='Убрать из истории';
+  btn.onclick=()=>{
+   const recent=historyData().recent.filter(x=>String(x)!==String(id));
+   writeHistory({recent});
+   if(historyData().recent.some(x=>String(x)===String(id))){btn.textContent='Не удалось удалить просмотр';return}
+   location.reload()
+  };
+  card.append(btn)
+ }
+ window.Saved={historyButton,folderMenu,clearHistory,hasRecent:()=>historyData().recent.length>0,last:()=>historyData().query,remember:query=>writeHistory({query}),account:()=>account,favorites:()=>ids.slice(),mode,button,ready,sync,recent,list,refresh};
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 })();

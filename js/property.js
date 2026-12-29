@@ -16,7 +16,7 @@ window.renderProperty=function listing(h,q,{box,$,e,minFor,boundaryIssue,full,fi
  const back=new URLSearchParams(q);for(const field of ['home','ask','prior','early','token','stay'])back.delete(field);
  const controls=field('Заезд','start',a,'date','required min="'+e(h.today||Stayra.TODAY)+'"')+
  field('Выезд','finish',b,'date','required min="'+e(h.today||Stayra.TODAY)+'"')+
- field('Всего гостей','people',guests,'number','required min="1" max="'+Number(h.capacity)+'"');
+ field('Гостей · до '+Number(h.capacity),'people',guests,'number','required min="1" max="'+Number(h.capacity)+'"');
  const next=invalid?nextDates(h,a,b,n,guests):offer(h,a,b,guests,n);
  box.innerHTML='<div class="room-actions"><a class="textlink" href="/search?'+e(back.toString())+'">← Вернуться к поиску</a>'+
  '<button type="button" id="share-trip" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 13v7h16v-7"/></svg>Поделиться</button></div>'+

@@ -187,7 +187,8 @@
    button.textContent=(items.length>1?'от ':'')+cost.toLocaleString('ru')+' ₽'+(items.length>1?' · '+items.length:'');
    const marker=L.marker(xy,{autoPanOnFocus:false,title:items.map(x=>x.querySelector('h3').textContent).join(', '),icon:L.divIcon({className:'price-pin',html:button,iconSize:[100,34],iconAnchor:[50,17]})}).addTo(layer);
    const icon=marker.getElement();
-   icon.setAttribute('aria-label',button.textContent+' · район приблизительный · '+items.map(c=>c.querySelector('h3').textContent).join(', '));
+   icon.dataset.homes=items.map(c=>c.dataset.home).join(',');
+   icon.setAttribute('aria-label',button.textContent+($('budget').textContent.includes('весь срок')?' за весь срок':' за ночь')+' · район приблизительный · '+items.map(c=>c.querySelector('h3').textContent).join(', '));
    const previous=items.find(c=>c.dataset.home===history.state?.listing);
    if(previous)select(previous,marker);
    const activate=()=>{
@@ -202,7 +203,7 @@
    for(const card of items){card.querySelector('button,a').onfocus=()=>select(card,marker);card.onpointermove=event=>{if(event.pointerType!=="mouse")return;select(card,marker);if(!map.getBounds().contains(xy))map.panTo(xy)};}
   }
   if(bounds.length&&!area&&!point&&!map.userZoom)map.fitBounds(bounds,{padding:[58,32],maxZoom:14,animate:false});
-  summary=bounds.length?'На карте '+bounds.length+' из '+cards.length+' · Район указан приблизительно':'Для этих вариантов нет координат';
+  summary=bounds.length?($('budget').textContent.includes('весь срок')?'За весь срок':'За ночь')+' · На карте '+bounds.length+' из '+cards.length+' · Район указан приблизительно':'Для этих вариантов нет координат';
   if(!failed)status.textContent=summary;
  }
  function toggle(id,control,show){

@@ -1096,7 +1096,7 @@ async function similarHomes(h,q,section){
   if(key!==epoch||!section.isConnected)return;
   const seen=new Set([Number(h.id)]);
   const items=result.homes.filter(x=>{
-   if(seen.has(+x.id)||x.status&&x.status!=='live'||+x.capacity<+fields.people)return false;
+   if(x.city!==h.city||x.kind!==h.kind||seen.has(+x.id)||x.status&&x.status!=='live'||+x.capacity<+fields.people)return false;
    seen.add(+x.id);return true
   });
   if(!items.length){section.remove();return}

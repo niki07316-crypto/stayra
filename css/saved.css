@@ -21,3 +21,4 @@ body.results .layout:has(#geo:not([hidden])) #list #cards article{display:flex;f
 body.results .layout:has(#geo:not([hidden])) #list #cards article img{height:185px!important;min-height:0;width:calc(100% + 32px);max-width:none;margin:0 -16px 4px;object-fit:cover}
 body.results .layout:has(#geo:not([hidden])) #list article :is(h3,a,button){margin:0}
 }
+body #cards article button.forget-view,#import-favorites{display:block;min-height:44px;background:transparent;color:#423c38;text-decoration:underline;text-underline-offset:4px;padding:8px 0;border:0;font:600 14px Manrope,Arial;cursor:pointer}
