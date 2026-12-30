@@ -781,7 +781,17 @@ function counted(n,one,few,many){
    kind.value=current;
    kind.parentElement.hidden=!options.size;
  }
+ function disconnect(){
+   generation++;
+   controller?.abort();
+   more.hidden=true;
+   for(const id of ['examples','options','compare'])if(el(id))el(id).hidden=true;
+   state('Поиск приостановлен','Когда связь восстановится, проверим цены и даты заново.');
+ }
+ addEventListener('offline',disconnect);
+ addEventListener('online',()=>load());
  async function load(append=false){
+   if(!navigator.onLine)return disconnect();
    controller?.abort();controller=new AbortController();
    const key=++generation;
    const q=append?active:Object.fromEntries(new FormData(form));
@@ -937,7 +947,7 @@ function counted(n,one,few,many){
    ['Екатеринбург','ekaterinburg.webp','Вечер зажёг<br><i>огни Урала</i>']
   ];
   const save=navigator.connection?.saveData===true;
-  let n=0,stopped=motion.matches||save,visible=true,serial=0;
+  let n=0,stopped=motion.matches||save||/^(slow-)?2g$/.test(navigator.connection?.effectiveType),visible=true,serial=0;
   const layers=new Map();
   function prepare(i){
    if(!i)return Promise.resolve(null);

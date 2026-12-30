@@ -21,13 +21,18 @@
  document.body.prepend(notice);
  function connection(){
   notice.hidden=navigator.onLine;
+  document.documentElement.classList.toggle('is-offline',!notice.hidden);
   const selector='[data-action=reserve] button,[data-action=moveQuote] button,[data-action=decision] button';
+  for(const f of document.querySelectorAll('[data-action=payOnline],[data-action=paymentStatus],[data-action=instantOpen]')){
+   if(!notice.hidden&&!f.inert){f.inert=true;f.dataset.networkPaused='1'}
+   if(notice.hidden&&f.dataset.networkPaused){f.inert=false;delete f.dataset.networkPaused}
+  }
   if(notice.hidden){
    for(const b of document.querySelectorAll('[data-offline-lock]')){b.disabled=false;delete b.dataset.offlineLock}
    return
   }
   for(const b of document.querySelectorAll(selector)){if(!b.disabled){b.disabled=true;b.dataset.offlineLock='1'}}
-  if(!notice.textContent)notice.textContent='Нет сети. Цены и даты устарели. Отправка заявок недоступна.';
+  if(!notice.textContent)notice.textContent='Нет сети. Заявки и оплата недоступны. После обрыва проверьте «Мои поездки».';
   for(const d of document.querySelectorAll('dialog.offer-check[open]'))d.close('cancel')
  }
  new MutationObserver(()=>{if(!navigator.onLine)connection()}).observe(document.body,{childList:true,subtree:true});
