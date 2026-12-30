@@ -267,3 +267,10 @@ button{border:none;background:none;padding:0}
 .offer-check .offer-note textarea{width:100%;box-sizing:border-box;font:inherit;font-weight:450;padding:12px;border:1px solid #96908a;border-radius:12px;resize:vertical;color:#21201d;background:white}
 .offer-check .offer-deposit{margin-top:8px;font-size:14px}
 .offer-check .quote-clock{font-variant-numeric:tabular-nums}
+.hub .trip-priority{display:block;width:100%;margin-bottom:16px;text-align:left;background:#f9eee6;color:#732f19;white-space:normal;overflow-wrap:anywhere;padding:16px;border:1px solid #e8cdbc;border-radius:var(--card-radius)}
+.hub .trip.cancel-limit,.hub .trip .cancel-limit{font-weight:650}
+.trip-paper{display:none}
+@media print{
+ body:has(>.paper-copy)>:not(.paper-copy){display:none!important}
+ body>.paper-copy{display:block!important;background:white;color:#171717;padding:12mm;font:14pt/1.5 Manrope,sans-serif}
+}

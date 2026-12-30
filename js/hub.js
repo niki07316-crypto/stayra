@@ -753,9 +753,35 @@ function overlap(w,r){
  others.map(x=>'<p><a class="textlink" href="#incoming/'+Number(x.id)+'">Заявка №'+Number(x.id)+' · '+shortDate(x.start)+' — '+shortDate(x.finish)+'</a></p>').join('')+
  '<small>Сверьте даты с внешними календарями до подтверждения.</small></details>'
 }
+function localDeadline(r,now=clockNow()){
+ const rules=r.snapshot?.rules,zone=rules?.zone;
+ if(rules?.cancelPolicy!=='free-v1'||!Object.hasOwn(zones,zone))return 'Условия отмены указаны в поездке.';
+ const parts=new Intl.DateTimeFormat('en-GB',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+ const part=k=>parts.find(p=>p.type===k).value;
+ const past=[part('year'),part('month'),part('day')].join('-')>=r.start;
+ return (past?'Срок бесплатной отмены закончился ':'Без штрафа до ')+r.start.split('-').reverse().join('.')+' в 00:00 · '+zones[zone]+'.'
+}
+function tripPriority(stays){
+ const now=clockNow()/1000;
+ const due=stays.filter(r=>r.state==='approved'&&r.license?.phase==='due'&&r.license.due>now)
+ .sort((a,b)=>a.license.due-b.license.due)[0];
+ const next=due||stays.filter(r=>r.state==='approved'&&['upcoming','current'].includes(r.group)&&(!r.license||r.license.phase==='paid'))
+ .sort((a,b)=>a.arriveAt-b.arriveAt)[0];
+ if(!next)return;
+ const jump=document.createElement('button');
+ jump.type='button';jump.className='trip-priority';
+ jump.textContent=(due?'Проверить оплату до '+date(due.license.due):next.group==='current'?'Сейчас в поездке':'Ближайший заезд · '+shortDate(next.start))+' · '+next.title+' →';
+ jump.onclick=()=>{
+  const card=box.querySelector('[data-trip="'+Number(next.id)+'"]');
+  if(card){card.tabIndex=-1;card.focus({preventScroll:true});card.scrollIntoView({block:'start'})}
+ };
+ box.prepend(jump)
+}
 function tripStep(r){
  const host=+r.owner,approved=r.state==='approved',phase=r.license?.phase;
- const step=r.state==='pending'?['Ответ хозяина',r.expires?'Срок ответа до '+date(r.expires):'Время ответа уточняйте в переписке',host?'Проверьте даты перед подтверждением':'Дождитесь решения в кабинете']:
+ const step=phase==='return_due'?['Ожидается возврат','Возврат ещё не подтверждён','Проверьте статус операции ниже']:
+ phase==='returned'?['Возврат подтверждён','Заявка закрыта','Сверьте сумму в истории операций']:
+ r.state==='pending'?['Ответ хозяина',r.expires?'Срок ответа до '+date(r.expires):'Время ответа уточняйте в переписке',host?'Проверьте даты перед подтверждением':'Дождитесь решения в кабинете']:
  !approved?['Заявка закрыта','Даты больше не удерживаются этой заявкой','Откройте историю заявки']:
  phase==='due'?['Оплата гостем','Резерв до '+date(r.license.due),host?'Дождитесь подтверждения сервиса':'Проверьте сумму перед оплатой']:
  phase&&phase!=='paid'?['Статус расчётов',licenseNames[phase]||'Уточняется','Проверьте операции по поездке']:
@@ -825,6 +851,8 @@ function reservations(w){
   ${owner&&pending?overlap(w,r):''}
   ${owner&&(pending||r.state==='approved')&&r.hostMinor!=null?hostAmounts(r):''}
   ${tripStep(r)}
+  ${r.state==='approved'&&r.group==='upcoming'&&r.snapshot?.rules?.cancelPolicy==='free-v1'?'<p class="cancel-limit">'+e(localDeadline(r))+'</p>':''}
+  ${['cancelled','declined'].includes(r.state)&&r.history?.some(x=>x.state===r.state)?'<p>Решение · '+date(r.history.filter(x=>x.state===r.state).at(-1).created)+'</p>':''}
   ${partyLabel(r.snapshot)}
   ${earlyRequest(r)}
   ${!r.license||r.license.phase==='paid'&&!r.license.refundedMinor?movePanel(r):''}
@@ -832,14 +860,14 @@ function reservations(w){
   ${licTrip(r)}${movementTable(r)}
   ${r.snapshot?savings(r.snapshot.discountPercent,r.snapshot.originalMinor/100,r.snapshot.totalMinor/100):''}
   ${r.snapshot?'<details><summary>Условия при отправке</summary>'+publicDetails(r.snapshot.rules,r.snapshot.policyVersion)+'</details>':''}
-  ${r.state==='approved'?`<p>Гость и хозяин · диалог №${+r.thread}</p>
-  <div class="line trip-tools"><button data-print-trip>Печать памятки</button><small>Памятка содержит условия брони. Она не подтверждает оплату и не заменяет чек.</small>
+  ${r.state==='approved'?`<section class="trip-paper"><h2>Простория · Памятка о поездке</h2><p>${e(stayLabel(r))}</p><p>${e(r.start)} — ${e(r.finish)} · гостей — ${Number(r.people)}</p><p>Стоимость за весь срок · ${money(r.totalMinor==null?r.total:r.totalMinor/100)}</p><p>Заезд · ${e(r.snapshot?.rules?.arrival||'уточнить')} · выезд · ${e(r.snapshot?.rules?.departure||'уточнить')}</p><p>${e(localDeadline(r))}</p><small>Памятка не подтверждает оплату. Адрес и контакты доступны в личном кабинете по условиям поездки.</small></section><p>Гость и хозяин · диалог №${+r.thread}</p>
+  <div class="line trip-tools"><button data-print-trip>Печать памятки</button><small>Без адреса, контактов и номера брони. Памятка не заменяет чек.</small>
   ${r.group!=='past'&&(!r.license||r.license.phase==='paid')?(r.accessFrom&&clockNow()<r.accessFrom*1000?'<small>Инструкции откроются '+date(r.accessFrom)+'</small>':'<button data-arrival>Как заселиться</button>'):''}</div>
   <p class="arrival-info" role="status" hidden></p>`:''}
   ${r.history?.length?'<details class="events"><summary>История заявки</summary>'+r.history.map(x=>'<p>'+date(x.created)+' · '+(x.state==='approved'&&r.license?'Резерв открыт':states[x.state])+'</p>').join('')+(r.state==='expired'?'<p>'+date(r.expires)+' · Срок истёк</p>':'')+'</details>':''}
   ${pending?'<p>Срок ответа до '+date(r.expires)+' по вашему времени</p>':''}
   ${pending&&owner?'<p class="decision-guide">'+(r.license?'После согласия у гостя будет 15 минут на оплату. Бронь подтвердится после проверки платежа.':'После согласия даты займёт этот гость. Расчёт с гостем — напрямую.')+'</p>':''}
-  <div class="line">${pending&&owner?act('approved',r.license?'Открыть резерв':'Подтвердить бронь')+act('declined','Отклонить'):pending||r.state==='approved'&&r.group==='upcoming'?act('cancelled','Отменить'):''}
+  <div class="line">${pending&&owner?act('approved',r.license?'Открыть резерв':'Подтвердить бронь')+act('declined','Отклонить'):pending||r.state==='approved'&&r.group==='upcoming'?act('cancelled',owner?'Отменить как хозяин':pending?'Отозвать заявку':'Отменить поездку'):''}
   <a class="textlink" href="#messages/${+r.thread}">Переписка →</a></div>${tripLinks(r)}${tripExtras(r)}${r.state==='approved'?helpForm(r.id):''}${mutualRating(r)}${guestFeedback(r)}</article>`
  }).join('')||(incoming?'<section class="panel"><h2>Пока нет заявок гостей</h2><a href="#manage">Моё жильё →</a></section>':'<section class="panel"><h2>Куда отправимся?</h2><p>Здесь появятся ваши поездки.</p><a class="textlink" href="/">Подобрать жильё →</a></section>'))+'</div>'+(w.archiveEnabled?demoArchive():'')
  if(ledgerLines(stays).length){
@@ -847,7 +875,7 @@ function reservations(w){
  }
  if(incoming)requestFilters(stays);
  if(!incoming){
-  groupTrips(stays);
+  groupTrips(stays);tripPriority(stays);
   const groups=[...box.querySelectorAll('.trip-heading')];
   if(groups.length>1){
    const jump=document.createElement('nav');jump.className='chat-trips';jump.setAttribute('aria-label','Разделы поездок');
@@ -2074,6 +2102,7 @@ async function render(message='',navigation=false){
   if(key!==epoch)return;
   const destination=location.hash.match(/^#stays\/([1-9]\d*)$/)?.[1];
   if(destination&&w.stays?.some(r=>!+r.owner&&String(r.id)===destination&&r.license?.phase==='due')){
+   tell('Проверяем статус оплаты. Не оплачивайте повторно…');
    try{await call('paymentStatus',{stay:destination});w=await call('workspace');uncheckedPayments.delete(destination)}
    catch{uncheckedPayments.add(destination);message='Статус оплаты уточняется. Проверьте его в карточке поездки.'}
    if(key!==epoch)return
@@ -2158,9 +2187,9 @@ box.onclick=async ev=>{
    edit.requestSubmit();return
   }
   if(b.matches('[data-print-trip]')){
-   const trip=b.closest('.trip'),terms=trip.querySelector('details:not(.events)'),was=terms?.open;
-   trip.classList.add('printing');if(terms)terms.open=true;
-   try{window.print()}finally{trip.classList.remove('printing');if(terms)terms.open=was}
+   const sheet=b.closest('.trip').querySelector('.trip-paper').cloneNode(true);
+   sheet.classList.add('paper-copy');document.body.append(sheet);
+   try{window.print()}finally{sheet.remove()}
    return
   }
   if(b.matches('[data-arrival]')){
@@ -2296,7 +2325,7 @@ box.onsubmit=async ev=>{
    const fresh=(await call('workspace')).stays.find(r=>String(r.id)===data.stay);
    if(key!==epoch)return;
    if(!fresh||fresh.start!==data.bookedStart||fresh.finish!==data.bookedFinish||!['approved','pending'].includes(fresh.state)||fresh.arriveAt*1000<=clockNow())throw Error('Условия изменились. Обновите поездку перед отменой.');
-   const deadline=fresh.snapshot?.rules?.cancelPolicy==='free-v1'?'Без штрафа до начала '+fresh.start+' по времени жилья.':'Условия отмены указаны в поездке.';
+   const deadline=localDeadline(fresh);
    const recipient=fresh.snapshot?.settlement?.licenseLive?'Возврат онлайн-платежа — плательщику через ЮKassa.':'Прямые расчёты — с хозяином.';
    if(!confirm('Отменить №'+data.stay+' · '+fresh.title+'?\n'+fresh.start+' — '+fresh.finish+'\n'+consequence+'\n'+deadline+'\n'+recipient+'\n'+refundText(fresh)))return
   }
