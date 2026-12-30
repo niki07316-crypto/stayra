@@ -282,3 +282,6 @@ button{border:none;background:none;padding:0}
 .hub .shift-event b{color:#943416}
 .hub .shift-event:hover span{text-decoration:underline}
 .hub .bank-alert{background:#fff0df;color:#762d10;padding:14px 16px;border-radius:14px;line-height:1.55}
+.panel label:has(> #unresolved){display:flex;align-items:center;gap:10px;min-height:44px}
+.panel #unresolved{flex:0 0 20px;width:20px;height:20px;min-height:20px;accent-color:#b83d21}
+#net{font-variant-numeric:tabular-nums;line-height:1.55}

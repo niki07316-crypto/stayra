@@ -49,18 +49,41 @@ function statementPanel(o){
  input('Платёж за вычетом возвратов, ₽','gross')+input('Удержано, ₽','cost')+input('Зачислено, ₽','net'),'Записать результат')+'</details>');
 }
 function operatorView(list){
- box.innerHTML='<section class="panel"><h2>Сверка операций</h2><p>Даты по Москве. Проживание и залог исключены. Чеки и корректировки оформляются вручную в «Мой налог».</p><div class="fields">'+field('С','from','','date','')+field('По','to','','date','')+'</div><label><input type="checkbox" id="unresolved"> Только нерешённые</label><p role="status" id="net"></p><button id="finance-export">Скачать операции CSV</button></section><div id="statements"></div>';
+ box.innerHTML='<section class="panel"><h2>Сверка операций</h2><p>Даты по Москве. Проживание и залог исключены. Оформите чек или корректировку в «Мой налог» и передайте документ гостю. Отметка здесь только для учёта.</p><div class="fields">'+field('С','from','','date','')+field('По','to','','date','')+'</div><label>Документы<select id="receipt-filter"><option value="all">Все операции</option><option value="missing">Без отметки</option><option value="issue">Нужен чек</option><option value="correction">Нужна корректировка</option></select></label><label><input type="checkbox" id="unresolved"> Только нерешённые сверки</label><p role="status" id="net"></p><button id="finance-export">Скачать операции CSV</button></section><div id="statements"></div>';
  const day=t=>new Date((Number(t)+10800)*1000).toISOString().slice(0,10);
+ const button=$('#finance-export'),net=$('#net'),cards=$('#statements');
+ let version=0;
  const refresh=()=>{
-  const from=$('[name=from]').value,to=$('[name=to]').value;
-  const rows=list.map(o=>({...o,movements:(o.movements||[]).filter(x=>(!from||day(x.at)>=from)&&(!to||day(x.at)<=to))}))
-   .filter(o=>o.movements.length&&(!$('#unresolved').checked||o.check?.state!=='matched'));
-  $('#net').textContent=from&&to&&to<from?'Проверьте порядок дат':rows.length?'За период · '+money(ledgerLines(rows).reduce((s,x)=>s+x[3],0)/100):'Нет операций за период';
-  $('#finance-export').disabled=!rows.length;
-  $('#finance-export').onclick=()=>exportLedger(rows);
-  $('#statements').innerHTML=rows.map(o=>'<article class="panel" style="overflow-wrap:anywhere"><h3>Бронь №'+Number(o.stay)+' · '+e(o.title)+'</h3>'+movementTable(o,true)+statementPanel(o)+'</article>').join('');
+  const turn=++version,from=$('[name=from]').value,to=$('[name=to]').value;
+  const mode=$('#receipt-filter').value,open=$('#unresolved').checked;
+  const filter=items=>items.filter(o=>o.production&&(!open||o.check?.state!=='matched'))
+   .map(o=>({...o,movements:(o.movements||[]).filter(x=>(!from||day(x.at)>=from)&&(!to||day(x.at)<=to)&&
+   (mode==='all'||(!x.receipt&&(mode==='missing'||(mode==='issue'?x.minor>0:x.minor<0)))))}))
+   .filter(o=>o.movements.length);
+  const rows=filter(list),ops=rows.flatMap(o=>o.movements);
+  const sum=sign=>money(ops.reduce((n,x)=>n+Math.max(0,sign*x.minor),0)/100);
+  net.textContent=from&&to&&to<from?'Проверьте порядок дат':rows.length?'По фильтру · поступления '+sum(1)+' · возвраты '+sum(-1)+' · итог '+money(ops.reduce((n,x)=>n+x.minor,0)/100)+' · без отметки '+ops.filter(x=>!x.receipt).length:'Нет операций по выбранным условиям';
+  button.disabled=!rows.length;
+  button.onclick=async()=>{
+   button.disabled=true;
+   try{
+    const w=await call('workspace');
+    if(!button.isConnected||turn!==version)return;
+    if(!w.productionFinance||!Array.isArray(w.finance)){
+     box.textContent='Доступ к финансовой панели закрыт.';return
+    }
+    const current=filter(w.finance);
+    if(JSON.stringify(ledgerLines(rows))!==JSON.stringify(ledgerLines(current))){
+     list=w.finance;refresh();net.textContent='Операции изменились. Проверьте обновлённый список и повторите выгрузку. '+net.textContent;return
+    }
+    exportLedger(current)
+   }catch{if(button.isConnected&&turn===version)net.textContent='Не удалось проверить доступ. Файл не создан. Повторите при подключении.'}
+   finally{if(button.isConnected&&turn===version)button.disabled=false}
+  };
+  cards.innerHTML=rows.map(o=>'<article class="panel" style="overflow-wrap:anywhere"><h3>Бронь №'+Number(o.stay)+'</h3>'+movementTable(o,true)+statementPanel({...o,movements:list.find(r=>r.stay===o.stay).movements})+'</article>').join('');
+  if(mode!=='all')cards.querySelectorAll('.money-events').forEach(el=>el.open=true)
  };
- box.querySelectorAll('input').forEach(x=>x.onchange=refresh);
+ box.querySelectorAll('input,select').forEach(x=>x.onchange=refresh);
  refresh()
 }
 return {call,date,money,form,field,area,range,hidden,shortDate,nestedRoute,routeChange,operatorView};

@@ -212,7 +212,7 @@ function movementTable(r,operator=false){
   const positive=x.minor>0;
   return '<div class="day-note"><strong>'+(positive?'Плата за модуль':'Возврат')+' · '+money(x.minor/100)+'</strong><p>'+date(x.at)+' · платёж '+e(x.payment)+(positive?'':' · возврат '+e(x.ref))+'</p>'+
    '<p>'+(x.receipt?(positive?'Выдача чека':'Корректировка')+' отмечена вручную · '+date(x.receipt.created):'Подтверждения '+(positive?'чека':'корректировки')+' пока нет')+'</p>'+
-   (operator&&!x.receipt?form('noteReceipt',null,hidden('stay',r.stay)+hidden('ref',x.ref)+field('Номер документа в «Мой налог»','document','','text','required pattern="[a-zA-Z0-9\\-]{6,48}" maxlength="48"')+'<label><input type="checkbox" name="verified" value="yes" required> Я оформил документ и сверил сумму</label>','Записать подтверждение'):'')+'</div>'
+   (operator&&!x.receipt?'<p>'+ (positive?'Чек за модуль · '+money(x.minor/100):'Корректировка по исходному платежу '+e(x.payment)+' · возврат '+money(-x.minor/100))+'</p>'+form('noteReceipt',null,hidden('stay',r.stay)+hidden('ref',x.ref)+field('Номер документа в «Мой налог»','document','','text','required pattern="[a-zA-Z0-9\\-]{6,48}" maxlength="48"')+'<label><input type="checkbox" name="verified" value="yes" required> Я оформил документ и сверил сумму</label>','Записать подтверждение'):'')+'</div>'
  }).join('')+'</details>'
 }
 function ledgerLines(list){
