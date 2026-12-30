@@ -250,6 +250,18 @@ function licForm(stay,step,label,inputs=''){
  return form('licenseAction',null,hidden('stay',stay)+hidden('step',step)+inputs,label,step!=='missing')
 }
 const uncheckedPayments=new Set();
+// A redirect only marks a visit to the payment form. Financial state comes from workspace.
+const bankVisits=new Set();
+function bankVisit(id,value){
+ const key='prostoria.checkout.'+id;
+ if(value===true)bankVisits.add(key);
+ if(value===false)bankVisits.delete(key);
+ try{
+  if(value===true)sessionStorage.setItem(key,'1');
+  if(value===false)sessionStorage.removeItem(key);
+  return sessionStorage.getItem(key)==='1'||bankVisits.has(key)
+ }catch{return bankVisits.has(key)}
+}
 function paymentDestination(raw){
  if(typeof raw!=='string'||!/^https:\/\/(?:yoomoney\.ru|yookassa\.ru)\/[^\s\\]+$/.test(raw))throw Error('Неверный адрес оплаты');
  return new URL(raw).href
@@ -261,7 +273,7 @@ function paymentUncertain(stay){
  if(location.hash!=='#stays/'+id){location.hash='stays/'+id;return}
  const trip=box.querySelector('[data-trip="'+id+'"]');
  trip?.querySelector('[data-action=payOnline]')?.remove();
- const message='Не удалось подтвердить оплату. Не платите повторно. Нажмите «Проверить оплату или возврат».';
+ const message='Не удалось получить статус операции. Не платите повторно. Нажмите «Проверить оплату или возврат».';
  const advice=trip?.querySelector('.payment-advice');
  if(advice){advice.textContent=message;advice.setAttribute('role','alert')}
  tell(message,true)
@@ -269,8 +281,14 @@ function paymentUncertain(stay){
 function paymentAdvice(r){
  const x=r.license;
  const unclear=uncheckedPayments.has(String(r.id));
+ if(x.phase==='due'&&!+r.owner&&!unclear&&bankVisit(r.id))return 'Подтверждения от банка пока нет. Если деньги списаны, не платите повторно. Проверьте статус здесь.';
+ if(x.phase==='return_due'){
+  const left=r.snapshot.settlement.feeMinor-(x.refundedMinor||0);
+  return (r.state==='cancelled'?'Бронь отменена. ':'')+'Возврат за модуль ещё не подтверждён.'+(left>0?' Осталось вернуть · '+money(left/100)+'.':'')+' Залог и расчёты с хозяином учитываются отдельно.'
+ }
+ if(x.phase==='returned')return 'Сервис получил подтверждение возврата за модуль. Зачисление проверьте в банке. Залог возвращает его получатель.';
+ if(x.phase==='void')return 'Резерв закрыт. Если после этого произошло списание, проверьте статус платежа и обратитесь в поддержку по номеру поездки.';
  if(x.phase==='due')return +r.owner?'Дождитесь подтверждения оплаты сервисом.':unclear?'Статус не получен. Не платите повторно. Нажмите «Проверить оплату или возврат».':'Если деньги уже списаны, проверьте статус перед повторной оплатой. Возврат на сайт не подтверждает платёж.';
- if(x.phase==='return_due')return 'Возврат ещё не подтверждён. Сумма появится в истории операций после подтверждения.';
  if(x.phase==='paid'&&x.refundedMinor>0&&x.refundedMinor<r.snapshot.settlement.feeMinor)return 'Выполнен частичный возврат. Остаток платы за модуль · '+money((r.snapshot.settlement.feeMinor-x.refundedMinor)/100);
  return ''
 }
@@ -283,7 +301,11 @@ function licTrip(r){
   const t=r.snapshot.settlement;
   const consistent=[t.baseMinor,t.feeMinor,t.arrivalMinor].every(n=>Number.isSafeInteger(n)&&n>0)&&t.baseMinor===r.totalMinor&&t.arrivalMinor+t.feeMinor===t.baseMinor&&t.feeMinor===Math.floor((t.baseMinor*9+50)/100);
   if(!consistent&&x.phase==='due')controls='<p role="alert">Суммы заказа расходятся. Обновите поездку или обратитесь в поддержку.</p>';
-  if(consistent&&!uncheckedPayments.has(String(r.id))&&x.phase==='due'&&!+r.owner&&r.state==='approved'&&x.due*1000>clockNow())controls+=form('payOnline',null,hidden('stay',r.id),'Оплатить '+fee+' через ЮKassa',true);
+  if(x.phase!=='due'&&!+r.owner)bankVisit(r.id,false);
+  if(consistent&&!uncheckedPayments.has(String(r.id))&&x.phase==='due'&&!+r.owner&&r.state==='approved'&&x.due*1000>clockNow()){
+   const pay=form('payOnline',null,hidden('stay',r.id),'Оплатить '+fee+' через ЮKassa',true);
+   controls+=bankVisit(r.id)?'<details class="resume-bank"><summary>Закрыли форму без оплаты?</summary><p>Продолжайте только если списания нет и вы не подтверждали платёж в банке.</p>'+pay+'</details>':pay
+  }
   if(['due','check_cancel','return_due','void'].includes(x.phase))controls+=form('paymentStatus',null,hidden('stay',r.id),'Проверить оплату или возврат');
   if(controls&&consistent&&x.phase==='due'&&!+r.owner)controls='<p>В стоимость '+money(t.baseMinor/100)+' уже входят 9% Простории. При заселении хозяину · '+money(t.arrivalMinor/100)+'. Залог отдельно, если предусмотрен.</p><small>Способ оплаты выберите на странице ЮKassa. Здесь данные карты вводить не нужно.</small>'+controls;
   const advice=paymentAdvice(r);
@@ -2556,6 +2578,7 @@ box.onsubmit=async ev=>{
   try{res=op==='edit'&&f.commitEdit?await f.commitEdit(data):await call(op,data)}
   catch(err){
    if(op==='payOnline'){if(key===epoch)paymentUncertain(data.stay);return}
+   if(op==='paymentStatus'&&f.closest('[data-trip]')?.querySelector('[data-action=payOnline]')){if(key===epoch)paymentUncertain(data.stay);return}
    if(op==='reserve'&&(!err.status||err.status>=500)){
     f.pendingOffer=data.offer;
     tell('Проверяем, сохранилась ли заявка…');
@@ -2595,7 +2618,7 @@ box.onsubmit=async ev=>{
   }
   if(op==='payOnline'){
    if(res.url){
-    try{location.assign(paymentDestination(res.url))}
+    try{const href=paymentDestination(res.url);bankVisit(data.stay,true);location.assign(href)}
     catch{paymentUncertain(data.stay)}
     return
    }
