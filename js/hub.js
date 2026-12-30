@@ -902,7 +902,11 @@ function pricing(h){
 }
 async function encodePhoto(file){
  if(!file?.size||file.size>15000000||!['image/jpeg','image/webp','image/png'].includes(file.type))throw Error('Выберите JPEG, WebP или PNG до 15 МБ');
- const image=await createImageBitmap(file).catch(()=>{throw Error('Не удалось прочитать изображение')});
+ const bytes=new Uint8Array(await file.slice(0,12).arrayBuffer());
+ const magic=String.fromCharCode(...bytes);
+ const matches={'image/jpeg':magic.startsWith('\xff\xd8\xff'),'image/png':magic.startsWith('\x89PNG\r\n\x1a\n'),'image/webp':magic.startsWith('RIFF')&&magic.slice(8)==='WEBP'};
+ if(!matches[file.type])throw Error('Содержимое файла не соответствует формату фотографии');
+ const image=await createImageBitmap(file,{imageOrientation:'from-image'}).catch(()=>{throw Error('Не удалось прочитать изображение')});
  if(image.width*image.height>50000000){image.close();throw Error('Уменьшите снимок до 50 мегапикселей')}
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
  for(const edge of [1500,1200,900,640]){
@@ -1016,7 +1020,7 @@ function photoTabs(){
 }
 function uploads(h){
  const photos=h.photos||[];
- return `<details class="uploads"><summary>Фотографии · ${photos.length}</summary><p>Первая фотография будет обложкой. Изменения фотографий требуют повторной проверки.</p>
+ return `<details class="uploads"><summary>Фотографии · ${photos.length}</summary><p>Проверьте, что в кадре нет паспортов, банковских карт и других документов. Первая фотография будет обложкой. Изменения фотографий требуют повторной проверки.</p>
  <div class="thumbs">${photos.map((id,i)=>'<div><img alt="Фото '+(i+1)+'" data-photo="'+Number(id)+'">'+(i?form('cover',h,hidden('photo',id),'На обложку'):'<strong>Обложка</strong>')+(i>1?form('reorder',h,hidden('photo',id)+hidden('position',i),'Раньше'):'')+(i<photos.length-1?form('reorder',h,hidden('photo',id)+hidden('position',i+2),'Позже'):'')+form('erase',h,hidden('photo',id),'Удалить №'+(i+1))+'</div>').join('')}</div>
  ${photos.length<12?form('upload',h,'<label>JPEG, PNG или WebP до 15 МБ и 50 Мп. Длинная сторона до 1500 пикселей, метаданные исходника удаляются.<input type="file" name="file" accept="image/jpeg,image/png,image/webp" required></label>','Добавить фото',true):''}</details>`
 }
@@ -1325,6 +1329,7 @@ function publicDetails(d={},version){
  return (lines.length?'<p>'+e(lines.join(' · '))+'</p>':'') +termsBlock(d,version)+(d.rules?'<p class="copy">'+e(d.rules)+'</p>':'')
 }
 const zones={'Europe/Moscow':'Москва · UTC+3','Europe/Kaliningrad':'Калининград · UTC+2','Europe/Samara':'Самара · UTC+4','Asia/Yekaterinburg':'Екатеринбург · UTC+5','Asia/Omsk':'Омск · UTC+6','Asia/Krasnoyarsk':'Красноярск · UTC+7','Asia/Irkutsk':'Иркутск · UTC+8','Asia/Yakutsk':'Якутск · UTC+9','Asia/Vladivostok':'Владивосток · UTC+10','Asia/Magadan':'Магадан · UTC+11','Asia/Kamchatka':'Камчатка · UTC+12'};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)document.querySelectorAll('.home-wizard').forEach(f=>f.retryDraft?.())});
 addEventListener('online',()=>document.querySelectorAll('.home-wizard').forEach(f=>f.retryDraft?.()));
 function setupEditor(f,w){
  const {home,version}=f.dataset;
@@ -1349,7 +1354,14 @@ function setupEditor(f,w){
  };
  f.replaceChildren(nav,check,...pages,tools,state,submit);
  f.classList.add('home-wizard');
- const stepInputs=()=>[...f.querySelectorAll('input,textarea,select')].sort((a,b)=>Number(!!a.closest('.special-days'))-Number(!!b.closest('.special-days')));
+ // Keep positional draft keys stable when moving the property type.
+ const kind=f.elements.kind;
+ pages[0].querySelector('h3').after(kind.closest('label'));
+ const stepInputs=()=>{
+  const keys=[...f.querySelectorAll('input,textarea,select')].filter(x=>x!==kind&&!x.hasAttribute('data-helper'));
+  keys.splice(keys.indexOf(f.elements.district)+1,0,kind);
+  return keys.sort((a,b)=>Number(!!a.closest('.special-days'))-Number(!!b.closest('.special-days')));
+ };
  const draft=w.editNotes?.find(x=>+x.home===+home&&+x.version===+version);
  if(draft){
   try{
@@ -1366,6 +1378,54 @@ function setupEditor(f,w){
    }
   }catch{}
  }
+ const parts=document.createElement('details');
+ parts.innerHTML='<summary>Собрать точный адрес</summary><p>Только для закрытого раздела. Ввод здесь временный. Перенесите адрес в поле ниже перед сохранением.</p><div class="fields">'+['Улица','Дом и корпус','Квартира'].map(t=>'<label>'+t+'<input data-helper maxlength="80" autocomplete="off"></label>').join('')+'</div>';
+ f.elements.address.closest('label').before(parts);
+ const [street,house,flat]=parts.querySelectorAll('input');
+ make(parts,'Заменить поле «Точный адрес»',()=>{
+  for(const x of [street,house])if(!x.value.trim()){x.focus();return}
+  const address=f.elements.address;
+  address.value=[street.value.trim(),'д. '+house.value.trim(),flat.disabled||!flat.value.trim()?'':'кв. '+flat.value.trim()].filter(Boolean).join(', ');
+  address.dispatchEvent(new Event('input',{bubbles:true}));address.focus()
+ });
+ const adapt=()=>{
+  const separate=kind.value==='Дом';
+  flat.disabled=flat.closest('label').hidden=separate;
+  const lift=f.querySelector('[value="lift"]');
+  lift.disabled=lift.closest('label').hidden=separate;
+  f.querySelector('.unit-config').hidden=kind.value!=='Отель'
+ };
+ adapt();kind.addEventListener('change',adapt);
+ const locate=make(pages[0],'Указать район на карте',async()=>{
+  locate.disabled=true;
+  try{
+   if(!window.L)await new Promise((ok,fail)=>{
+    const css=document.createElement('link'),lib=document.createElement('script');
+    css.rel='stylesheet';css.href='/vendor/leaflet.css';lib.src='/vendor/leaflet.js';
+    lib.onload=ok;lib.onerror=fail;document.head.append(css,lib)
+   });
+   const box=document.createElement('div'),hint=document.createElement('p');
+   box.style.cssText='height:280px;isolation:isolate;width:100%';
+   hint.textContent='Выберите ориентир рядом с домом. Можно также ввести координаты выше.';
+   locate.after(hint,box);
+   const {mapLat:lat,mapLon:lon}=f.elements;
+   const point=[lat,lon].map(x=>Number(x.value.replace(',','.')));
+   const set=lat.value&&lon.value&&Math.abs(point[0])<85&&Math.abs(point[1])<=180;
+   const map=L.map(box,{scrollWheelZoom:false}).setView(set?point:[56,85],set?13:3);
+   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).on('tileerror',()=>hint.textContent='Часть карты недоступна. Координаты можно ввести вручную.').addTo(map);
+   const dot=L.circleMarker(set?point:[0,0],{radius:9});
+   for(const input of [lat,lon])input.addEventListener('input',e=>{if(e.isTrusted){dot.remove();hint.textContent='Указаны координаты вручную'}});
+   const resize=new ResizeObserver(()=>{if(box.isConnected)map.invalidateSize();else resize.disconnect()});resize.observe(box);
+   if(set)dot.addTo(map);
+   map.on('click',({latlng})=>{
+    lat.value=latlng.lat.toFixed(2);lon.value=latlng.wrap().lng.toFixed(2);
+    dot.setLatLng([+lat.value,+lon.value]).addTo(map);
+    hint.textContent='Ориентир для гостей · '+lat.value+', '+lon.value;
+    lat.dispatchEvent(new Event('input',{bubbles:true}))
+   });
+   locate.hidden=true
+  }catch{locate.disabled=false;locate.textContent='Повторить загрузку карты'}
+ });
  const quality=()=>{
   for(const key of ['longNights','longPercent'])f.elements[key].required=!!(f.elements.longNights.value||f.elements.longPercent.value);
   for(const key of ['receiver','refundHours'])f.elements[key].required=+f.elements.deposit.value>0;
@@ -1374,6 +1434,9 @@ function setupEditor(f,w){
    for(const k of keys)f.elements[k].required=used
   }
   f.elements.included.max=Math.max(0,+f.elements.capacity.value-1);
+  for(const x of [f.elements.title,f.elements.description,f.elements.rules]){
+   if(x)x.setCustomValidity(/@\w|(?:\+7|\b8)(?:[\s()–-]*\d){10}\b|(?:t\.me|wa\.me)\/|(?:переведите|оплатите|перевод|предоплата).{0,24}(?:карт|сбп|счёт)/iu.test(x.value)?'Уберите контакты и инструкции по оплате из открытого текста':'')
+  }
   const bad=[...f.elements].filter(x=>x.willValidate&&!x.validity.valid);
   const optional=['region','district','areaM2','bedCount'].map(k=>f.elements[k]).filter(x=>x&&!x.value&&!bad.includes(x));
   check.innerHTML='<summary>Обязательные поля · '+bad.length+' &nbsp; Советы · '+optional.length+'</summary>';
@@ -1395,7 +1458,7 @@ function setupEditor(f,w){
   if(index===4){
    const values=new FormData(f),data=Object.fromEntries(values);
    const preview=pages[4];
-   preview.innerHTML='<h3>Как увидит гость</h3><small>Предпросмотр · только для вас</small>'+info({photos:h.photos,title:data.title,description:data.description,city:data.city,price:+data.price,kind:data.kind,capacity:data.capacity,details:{included:+data.included,perExtra:+data.perExtra,specialNights:[1,2].map(i=>({start:data['specialStart'+i],end:data['specialEnd'+i],min:+data['specialMin'+i]})).filter(x=>x.start&&x.end&&x.min),arrival:data.arrival,departure:data.departure,deposit:+data.deposit,receiver:data.receiver,refundHours:+data.refundHours,quiet:data.quiet,age:+data.age,smoking:data.smoking,rules:data.rules,cancelPolicy:data.cancelPolicy,pets:data.pets,children:data.children,rooms:+data.rooms,areaM2:+data.areaM2,bedCount:+data.bedCount,minNights:+data.minNights,zone:data.zone,noArrival:values.getAll('noArrival'),noDeparture:values.getAll('noDeparture'),longStay:data.longNights&&data.longPercent?{nights:+data.longNights,percent:+data.longPercent}:null,amenities:values.getAll('amenities')}})+'<p>После сохранения откроется раздел фотографий. Объявление отправляется на проверку отдельно.</p>';
+   preview.innerHTML='<h3>Как увидит гость</h3><small>Предпросмотр · только для вас</small>'+info({photos:h.photos,title:data.title,description:data.description,city:data.city,price:+data.price,kind:data.kind,capacity:data.capacity,details:{included:+data.included,perExtra:+data.perExtra,specialNights:[1,2].map(i=>({start:data['specialStart'+i],end:data['specialEnd'+i],min:+data['specialMin'+i]})).filter(x=>x.start&&x.end&&x.min),arrival:data.arrival,departure:data.departure,deposit:+data.deposit,receiver:data.receiver,refundHours:+data.refundHours,quiet:data.quiet,age:+data.age,smoking:data.smoking,rules:data.rules,cancelPolicy:data.cancelPolicy,pets:data.pets,children:data.children,rooms:+data.rooms,beds:+data.beds,areaM2:+data.areaM2,bedCount:+data.bedCount,minNights:+data.minNights,zone:data.zone,noArrival:values.getAll('noArrival'),noDeparture:values.getAll('noDeparture'),longStay:data.longNights&&data.longPercent?{nights:+data.longNights,percent:+data.longPercent}:null,amenities:values.getAll('amenities')}})+'<p>После сохранения откроется раздел фотографий. Объявление отправляется на проверку отдельно.</p>';
    for(const img of preview.querySelectorAll('[data-photo]'))photoLoader.observe(img)
   }
   quality()
@@ -2300,7 +2363,7 @@ box.onsubmit=async ev=>{
   const plan=[...f.querySelectorAll('[data-rows] .fields')].map(row=>({type:row.querySelector('select').value,places:+row.querySelector('input').value}));
   if(plan.length&&(plan.length!==+data.rooms||plan.reduce((sum,r)=>sum+r.places,0)!==+data.beds||+data.beds>+data.capacity)){tell('Проверьте число комнат, сумму спальных мест и вместимость.',true);return}
   data.roomPlan=JSON.stringify(plan);
-  data.units=data.unitList.trim()?data.unitList.split(',').map(x=>x.trim()):[];
+  data.units=data.kind==='Отель'&&data.unitList.trim()?data.unitList.split(',').map(x=>x.trim()):[];
   delete data.unitList
  }
  if(action==='edit'&&!!data.longNights!==!!data.longPercent){
