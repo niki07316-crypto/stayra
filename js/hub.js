@@ -387,13 +387,15 @@ function confirmOffer(terms,fresh,guest){
  dialog.setAttribute('aria-labelledby','offer-title');
  dialog.innerHTML='<form method="dialog"><h2 id="offer-title" tabindex="-1" autofocus>'+(changed?'Стоимость изменилась':'Проверьте заявку')+'</h2>'+
  partyLabel(s)+'<p>Заявка от '+e(guest.nickname||'гостя')+' · '+e(guest.login||'')+'</p>'+
- '<p>'+shortDate(s.start)+' — '+shortDate(s.finish)+' · гостей — '+Number(s.people)+'</p>'+
+ '<p>'+shortDate(s.start)+' — '+shortDate(s.finish)+' · '+counted(Object.keys(s.dailyMinor).length,'ночь','ночи','ночей')+' · гостей — '+Number(s.people)+'</p>'+
  (changed?'<p>Было '+money(diff.length?terms.total:prior)+'</p>'+diff.map(([day,n])=>'<p>'+shortDate(day)+' · '+money(terms.quote[day])+' → '+money(n/100)+'</p>').join(''):'')+
  (s.extraNightMinor?'<p>Включена доплата за гостей · '+money(s.extraNightMinor/100)+' за ночь до скидки</p>':'')+savings(s.discountPercent,s.originalMinor/100,s.totalMinor/100)+
  '<details class="night-lines"><summary>Стоимость по ночам</summary>'+Object.entries(s.dailyMinor).map(([d,n])=>'<p>'+shortDate(d)+' · '+money(n/100)+'</p>').join('')+'</details>'+
  '<strong>Итого за весь срок · '+money(s.totalMinor/100)+'</strong>'+
+ (s.rules?.deposit!=null?'<p class="offer-deposit">'+(+s.rules.deposit?'Залог отдельно · '+money(+s.rules.deposit)+' при заезде. '+(s.rules.receiver==='agent'?'Получает представитель. ':'Получает хозяин. ')+(s.rules.refundHours==null?'Уточните срок возврата.':+s.rules.refundHours?'Возврат в течение '+Number(s.rules.refundHours)+' ч после выезда.':'Возврат при выезде.'):'Без залога')+'</p>':'')+
  paymentTerms(s)+'<p><a href="/terms#rates" target="_blank" rel="noopener">Условия бронирования и возврата ↗</a></p>'+(s.early?'<p>Запрос на заезд в '+e(s.early)+'. Требуется отдельное согласие хозяина.</p>':'')+
  (s.settlement?.licenseLive?'<label class="lic-agree"><input type="checkbox" required name="acceptLicense"> Принимаю условия использования модуля и расчёт двух платежей.</label>':s.settlement?.licenseDemo?'<label class="lic-agree"><input type="checkbox" required name="acceptLicense"> Принимаю условия лицензии и обе суммы. Тестовый перевод в течение 15 минут после согласия хозяина.</label>':'<p>Отправляя заявку, вы соглашаетесь с расчётом напрямую при заселении. Даты закрепит хозяин при подтверждении.</p>')+
+ '<label class="offer-note">Сообщение хозяину · по желанию<textarea rows="2" maxlength="1000" name="hostNote" placeholder="Например, приедем около 17:00"></textarea><small>После создания резерва текст отправится в чат до оплаты. Без контактов и платёжных данных.</small></label>'+
  '<small class=quote-clock role=timer></small>'+publicDetails(s.rules,s.policyVersion)+
  '<footer><button autofocus formnovalidate value="cancel">Назад</button><button value="send">'+(changed?'Принять цену и перейти к оплате':'Резерв на 15 минут и оплата')+'</button></footer></form>';
  document.body.append(dialog);
@@ -413,7 +415,12 @@ function confirmOffer(terms,fresh,guest){
    }
    const timer=setInterval(tick,1000);tick();
    document.addEventListener('visibilitychange',syncTime,{signal:modalSignal(dialog)});
-   dialog.onclose=()=>{clearInterval(timer);dialog.remove();resolve(dialog.returnValue==='send'&&!checking&&clockNow()<expires)};
+   dialog.onclose=()=>{
+    clearInterval(timer);
+    const approved=dialog.returnValue==='send'&&!checking&&clockNow()<expires;
+    if(approved)fresh.hostNote=dialog.querySelector('[name=hostNote]').value.trim();
+    dialog.remove();resolve(approved)
+   };
    dialog.showModal();
    dialog.scrollTop=0;
  });
@@ -2278,6 +2285,7 @@ box.onsubmit=async ev=>{
    const [profile]=await Promise.all([call('me'),call('workspace')]);
    if(key!==epoch||!profile.user)throw Error('Сеанс завершён. Войдите заново.');
    if(!await confirmOffer(terms,fresh,profile.user)||key!==epoch)return;
+   f.hostNote=fresh.hostNote;
    if(s.settlement?.licenseDemo||s.settlement?.licenseLive)data.acceptLicense=s.settlement.version;
    Object.assign(data,terms,{bookingMode:'instant-v1',offer:fresh.offer,total:String(s.totalMinor/100),
     quote:Object.fromEntries(Object.entries(s.dailyMinor).map(([d,n])=>[d,n/100]))})
@@ -2345,6 +2353,16 @@ box.onsubmit=async ev=>{
   if(op==='instantOpen'||op==='instantClose'){await render(op==='instantOpen'?'Ночи открыты для мгновенной брони':'Мгновенная оплата отключена на выбранные даты');return}
   if(op==='reserve'&&res.stay&&data.bookingMode==='instant-v1'){
    window.pathStats?.sent(res.stay,home);
+   if(f.hostNote){
+    const text=f.hostNote;delete f.hostNote;
+    const packet={home,text,requestId:'booking-note-'+String(res.stay).padStart(12,'0')};
+    try{await call('send',packet)}
+    catch{
+     if(key!==epoch)return;
+     alert('Резерв №'+Number(res.stay)+' создан. Доставку сообщения подтвердить не удалось. Проверьте чат после оплаты.')
+    }
+    if(key!==epoch)return
+   }
    try{res=await call('payOnline',{stay:String(res.stay)});op='payOnline'}
    catch{location.hash='stays';return}
    if(!res.url){location.hash='stays';return}
