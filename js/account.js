@@ -80,7 +80,7 @@ if(!window.Prostoria){
     const intro=query.get('ask')==='1'?'После входа откроем переписку по этому жилью.':booking?'После входа проверьте условия и подтвердите отправку. Сейчас платить не нужно.':hosting?'Для размещения жилья нужен аккаунт. В нём же можно бронировать поездки.':'Один аккаунт для поездок и сдачи жилья.';
     const identity=legacy?'<label>Прежний логин<input required name="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30"></label>':mobile;
     panel.innerHTML=`<h1>${recover?title:hosting?'Сдать жильё':query.get('ask')==='1'?'Вопрос хозяину':booking?'Ваша заявка':'Моя Простория'}</h1>
-      <p>${recover?'Введите резервный код, который вы сохранили при регистрации или смене пароля.':intro}</p>
+      <p>${recover?'Введите последний резервный код. После восстановления вы получите новый код, а на других устройствах потребуется войти заново. По одному номеру без кода доступ восстановить нельзя.':intro}</p>
       <div class="switch"><button data-view="signin" aria-pressed="${view==='signin'}">Вход</button>
       <button data-view="signup" aria-pressed="${signup}">Регистрация</button></div>
       ${form(view,identity+
@@ -101,7 +101,9 @@ if(!window.Prostoria){
         phone.setAttribute('aria-invalid','true');phone.setAttribute('aria-errormessage',issue.id);issue.hidden=false;
         issue.textContent=phone.value?'Проверьте номер. Пример формата +7 900 000-00-00':'Введите номер телефона';
       };
-      phone.oninput=()=>{phone.setCustomValidity('');phone.removeAttribute('aria-invalid');phone.removeAttribute('aria-errormessage');issue.hidden=true;issue.textContent=''};
+      phone.oninput=()=>{
+       const digits=phone.value.replace(/[ ()\u00a0\u202f-]/g,'');
+       phone.setCustomValidity(digits&&!/^(?:\+7|7|8)?9\d{9}$/.test(digits)?'Введите российский мобильный номер полностью':'');phone.removeAttribute('aria-invalid');phone.removeAttribute('aria-errormessage');issue.hidden=true;issue.textContent=''};
       phone.onblur=()=>{
         const digits=phone.value.replace(/[ ()\u00a0\u202f-]/g,'').match(/^(?:\+7|7|8)?(9\d{9})$/)?.[1];
         if(digits)phone.value='+7 '+digits.slice(0,3)+' '+digits.slice(3,6)+'-'+digits.slice(6,8)+'-'+digits.slice(8);
@@ -178,7 +180,9 @@ if(!window.Prostoria){
       });
       const data=await response.json();
       if(!response.ok){
-        if(response.status===401 && action==='save') auth('signin');
+        if(response.status===401 && action==='save'){
+          auth('signin');notify('Сеанс завершён. Войдите снова и повторите сохранение профиля.',true);return
+        }
         if(action==='me') throw Error();
         return notify((data.error||'Повторите попытку')+(/^[a-f0-9]{16}$/.test(data.trace)?' · Код '+data.trace:''),true);
       }

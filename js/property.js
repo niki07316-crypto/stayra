@@ -1,5 +1,5 @@
 'use strict';
-window.renderProperty=function listing(h,q,{box,$,e,minFor,boundaryIssue,full,field,nextDates,offer,info,neighborhood,comments,housingReport,monthWidget,form,area,zones,tripTools,photoLoader,loadImage,similarHomes,quotes}){
+window.renderProperty=function listing(h,q,{previewStay,box,$,e,minFor,boundaryIssue,full,field,nextDates,offer,info,neighborhood,comments,housingReport,monthWidget,form,area,zones,tripTools,photoLoader,loadImage,similarHomes,quotes}){
  if(!h){
   const city=document.querySelector('meta[name="listing-city"]')?.content||q.get('city')||'';
   const similar=new URLSearchParams();
@@ -56,5 +56,6 @@ window.renderProperty=function listing(h,q,{box,$,e,minFor,boundaryIssue,full,fi
  const suggestions=document.createElement('section');
  suggestions.className='similar';suggestions.setAttribute('aria-live','polite');box.append(suggestions);
  similarHomes(h,q,suggestions);
- edit.oninput=()=>{box.querySelector('.room-period')?.remove();box.querySelector('.trip-total')?.remove();suggestions.remove();quotes.delete(+h.id);$('#summary').textContent='Проверьте даты, чтобы обновить стоимость.'};
+ $('#summary').setAttribute('aria-live','polite');
+ edit.oninput=()=>{box.querySelector('.room-period')?.remove();box.querySelector('.trip-total')?.remove();suggestions.remove();quotes.delete(+h.id);$('#summary').innerHTML=previewStay(h,edit)};
 };

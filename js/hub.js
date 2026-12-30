@@ -240,7 +240,7 @@ function offer(h,start,finish,people,n){
  ${h.licenseBps?splitLicense(Math.round(total*100),h.licenseBps):guestBudget(total,h.details?.deposit)}
  <details class="night-lines"><summary>Цена по ночам</summary>${Object.entries(quote).map(([d,v])=>'<p>'+shortDate(d)+' · '+money(v)+'</p>').join('')}</details>
  ${h.details?.cancelPolicy==='free-v1'?'<p>Без штрафа до начала '+shortDate(start)+' по местному времени жилья.</p>':''}
- ${!h.instantReady||!Object.keys(quote).every(day=>h.instantDates?.includes(day))?'<p>Мгновенная бронь на весь срок пока недоступна. Уточните даты у хозяина.</p>':'<p>Мгновенная бронь · 15 минут на оплату после резерва</p>'+form('reserve',h,composition(h,people)+field('Ранний заезд · по желанию','early',routeQuery().get('early')||'','time','')+'<small>По местному времени. Дождитесь отдельного ответа хозяина.</small>','Забронировать и оплатить',true)}</div>`
+ ${!h.instantReady||!Object.keys(quote).every(day=>h.instantDates?.includes(day))?'<p>Мгновенная бронь на весь срок пока недоступна. Хозяин проверит даты вручную после вашего сообщения.</p>':'<p>Мгновенная бронь · 15 минут на оплату после резерва</p>'+form('reserve',h,composition(h,people)+field('Ранний заезд · по желанию','early',routeQuery().get('early')||'','time','')+'<small>По местному времени. Дождитесь отдельного ответа хозяина.</small>','Забронировать и оплатить',true)}</div>`
 }
 const licenseNames={request:'Заявка на рассмотрении',due:'Резерв · ожидает оплаты',reported:'Проверяем перевод',paid:'Оплата подтверждена',check_cancel:'Отмена · проверяем перевод',return_due:'Ожидается возврат',returned:'Возврат выполнен',void:'Резерв закрыт'};
 function splitLicense(total,bps,fee=Prostoria.fee(total,bps)){
@@ -1044,6 +1044,8 @@ function weekRule(d,key,title){
 }
 function nextDates(h,a,b,n,guests){
  const fallback='<p>Выберите доступные даты и число гостей.</p>';
+ if(n>90)return '<p>Для одной заявки можно выбрать до 90 ночей. Сократите срок поездки.</p>';
+ if(a&&b&&n<=0)return '<p>Выезд должен быть позже заезда.</p>';
  if(a&&b&&n>0&&n<minFor(h,a,b))return '<p>По выбранным датам минимум ночей — '+minFor(h,a,b)+'. Применяется самый длинный срок из совпавших правил.</p>';
  if(!Number.isInteger(n)||n<(h.minNights||1)||n>90||a<h.today||!/^\d{4}-\d{2}-\d{2}$/.test(a)||!/^\d{4}-\d{2}-\d{2}$/.test(b)||!Number.isInteger(+guests)||+guests<1||+guests>h.capacity)return fallback;
  const shift=(day,by)=>new Date(Date.parse(day)+86400000*by).toISOString().slice(0,10);
@@ -1244,7 +1246,20 @@ function guestDate(b){
  z.value=d;z.dispatchEvent(new Event('input',{bubbles:true}));f.requestSubmit()
 }
 
-function listing(h,q){window.renderProperty(h,q,{box,$,e,minFor,boundaryIssue,full,field,nextDates,offer,info,neighborhood,comments,housingReport,monthWidget,form,area,zones,tripTools,photoLoader,loadImage,similarHomes,quotes});photoTabs();window.pathStats?.open(h?.id)}
+function previewStay(h,edit){
+ const {start,finish,people}=edit.elements,a=start.value,b=finish.value,g=Number(people.value);
+ const nights=(finish.valueAsNumber-start.valueAsNumber)/86400000;
+ if(!people.validity.valid)return '<p>Выберите от 1 до '+Number(h.capacity)+' гостей.</p>';
+ if(!a||!b)return '<p>'+(!a?'Выберите дату заезда.':'Выберите дату выезда.')+' Минимум ночей — '+(h.minNights||1)+', максимум — 90.</p>';
+ if(a<h.today||nights<=0||nights>90||nights<minFor(h,a,b)||boundaryIssue(h,a,b)||full(h,a,b,g))return nextDates(h,a,b,nights,g);
+ let gross=0;
+ for(let i=0;i<nights;i++){
+  const day=new Date(start.valueAsNumber+86400000*i).toISOString().slice(0,10);
+  gross+=Number(h.rates?.[day]??h.price)+extraFor(h,g)
+ }
+ return '<p>Предварительно за '+counted(nights,'ночь','ночи','ночей')+' — <strong>'+money(stayPrice(gross,stayPercent(h,nights)))+'</strong>. Проверьте даты перед бронированием.</p>'
+}
+function listing(h,q){window.renderProperty(h,q,{previewStay,box,$,e,minFor,boundaryIssue,full,field,nextDates,offer,info,neighborhood,comments,housingReport,monthWidget,form,area,zones,tripTools,photoLoader,loadImage,similarHomes,quotes});photoTabs();window.pathStats?.open(h?.id)}
 function catalog(){
  box.innerHTML='<section class="panel">'+form('filter',null,'<div class="fields">'+field('Город','city','','text','placeholder="Вся Россия"')+field('Гости','capacity',1,'number','required min="1" max="50"')+'</div>'+range(''),'Найти жильё',true)+'</section><p>Выберите даты для расчёта стоимости и отправки заявки. Не переводите предоплату напрямую.</p><div class="grid-hub" id="results"></div>';
  const query=routeQuery();
@@ -2404,6 +2419,32 @@ async function refreshWorkspace(){
   }
  }catch(err){if(key===epoch)failure(err)}finally{polling=false}
 }
+let calendarCheck=0;
+async function checkGuestCalendar(){
+ const edit=box.querySelector('[data-action=reprice]');
+ if(document.hidden||page!=='catalog'||busy||!edit)return;
+ const seq=++calendarCheck,key=epoch,id=routeQuery().get('home');
+ if(!id)return;
+ const valid=()=>seq===calendarCheck&&key===epoch&&edit.isConnected&&!busy;
+ try{
+  const fresh=await call('catalog',{home:id});
+  if(!valid())return;
+  const h=fresh.homes.find(x=>String(x.id)===id),old=calendars.get(+id);
+  if(h&&JSON.stringify(h)===JSON.stringify(old))return;
+  if(h&&old){
+   Object.assign(old,h);
+   const month=box.querySelector('.calendar-link .month');
+   if(month)drawMonth(month);
+  }
+  edit.dispatchEvent(new Event('input',{bubbles:true}));
+  $('#summary').textContent=h?'Условия изменились. Проверьте выбранные даты и новую цену.':'Жильё больше не доступно. Вернитесь к поиску.';
+ }catch{
+  if(!valid())return;
+  edit.dispatchEvent(new Event('input',{bubbles:true}));
+  $('#summary').textContent='Не удалось обновить календарь. Проверьте даты ещё раз.'
+ }
+}
+document.addEventListener('visibilitychange',checkGuestCalendar);
 setInterval(refreshWorkspace,15000);
 addEventListener('online',refreshWorkspace);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshWorkspace()});
