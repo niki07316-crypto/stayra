@@ -472,7 +472,7 @@ function guestFeedback(r){
 function comments(h){
  if(!h.rating||!h.reviews?.length)return '<p>Отзывов после подтверждённых поездок пока нет.</p>';
  const avg=h.rating;
- return '<details class="reviews"><summary>★ '+score(avg.stars)+' из 5 · отзывов '+Number(avg.n)+'</summary>'+
+ return '<details class="reviews"><summary>★ '+score(avg.stars)+' из 5 · отзывов '+Number(avg.n)+'</summary><p>Оценки оставили гости после подтверждённого проживания. Общая оценка учитывает чистоту, соответствие описанию и комфорт.</p>'+
  Object.entries(criteria).map(([key,title])=>'<p>'+title+' · '+score(avg[key])+'</p>').join('')+
  h.reviews.map(r=>'<div class="rule"><strong>'+score((+r.clean + +r.accuracy + +r.comfort)/3)+' из 5</strong><p class="copy">'+e(r.body)+'</p>'+
  (r.response?'<b>Ответ хозяина</b><p class="copy">'+e(r.response)+'</p>':'')+
@@ -505,7 +505,7 @@ const optionsFor=items=>Object.entries(items).map(([v,title])=>'<option value="'
 function helpForm(stay,tid){
  const topic=stay?hidden('stay',stay)+'<label>Что случилось<select name="topic" required><option value="">Выберите тему</option>'+optionsFor({keys:topics.keys,noShow:topics.noShow,issue:topics.issue})+'</select></label>':hidden('thread',tid)+hidden('topic','transfer');
  return '<details class="help-form"><summary>'+(stay?'Помощь с поездкой №'+Number(stay):'Сообщить о просьбе перевести деньги')+'</summary>'+
- '<p>Обращение увидит поддержка. Не указывайте данные карт, пароли и коды доступа.</p>'+
+ (stay?'<p>Для спора о залоге или ущербе выберите проблему с проживанием. Укажите сумму и обстоятельства. Отправка обращения не списывает деньги.</p>':'')+'<p>Обращение увидит поддержка. Не указывайте данные карт, пароли и коды доступа.</p>'+
  form('report',null,topic+area('Опишите ситуацию','text',800),'Отправить обращение',true)+'</details>';
 }
 function tripLinks(r){
@@ -628,7 +628,7 @@ function replyTemplates(){
  const f=box.querySelector('form[data-action="send"]');
  const menu=document.createElement('details');
  menu.innerHTML='<summary>Быстрые ответы</summary><small>Выберите текст, отредактируйте и нажмите «Отправить».</small>';
- for(const [label,text] of [['Даты','Здравствуйте! Проверю доступность на выбранные даты и отвечу здесь.'],['Заезд','Подскажите, пожалуйста, во сколько планируете приехать?'],['Оплата','Пожалуйста, проверяйте сумму и статус оплаты в разделе «Поездки». Не переводите деньги по ссылкам в чате.']]){
+ for(const [label,text] of [['Ключи','Давайте согласуем передачу ключей. Какой способ и время вам удобны?'],['Задержка уборки','Подготовка жилья задерживается. Извините за ожидание. Сообщу здесь, когда можно будет заселиться.'],['Даты','Здравствуйте! Проверю доступность на выбранные даты и отвечу здесь.'],['Заезд','Подскажите, пожалуйста, во сколько планируете приехать?'],['Оплата','Пожалуйста, проверяйте сумму и статус оплаты в разделе «Поездки». Не переводите деньги по ссылкам в чате.']]){
   const b=document.createElement('button');b.type='button';b.textContent=label;
   b.onclick=ev=>{ev.stopPropagation();const input=f.elements.text;
    const draft=(input.value?input.value+'\n':'')+text;
@@ -669,9 +669,11 @@ function businessDraft(r,data){
  const text=['Простория · Черновик командировки','Для согласования расходов. Не подтверждает оплату.','Бронь №'+r.id,r.title,r.start+' — '+r.finish,'Путешественник — '+traveller,'Плательщик — '+payer,'Общая стоимость — '+money(r.totalMinor/100),breakdown,'Платёж хозяину сервис не проверяет. Запросите документы у каждого получателя.'].join('\r\n');
  downloadText('trip-'+Number(r.id)+'.txt',text)
 }
-function reportPanel(){
- return '<details class="panel stay-report"><summary>Финансы за период</summary><p>Выберите даты заезда включительно. Отчёт учитывает и отменённые брони с оплатой модуля.</p>'+
- form('periodReport',null,'<div class="fields">'+field('Заезды с','start','','date')+field('По включительно','finish','','date')+'</div>','Рассчитать')+'<section aria-live="polite" data-report-output></section></details>'
+function reportPanel(stays){
+ const homes=new Map(stays.filter(r=>+r.owner===1&&+r.home>0).map(r=>[+r.home,r.title]));
+ const choices=[...homes].map(([id,title])=>'<option value="'+id+'">№'+id+' · '+e(title)+'</option>').join('');
+ return '<details class="panel stay-report"><summary>Финансы за период</summary><p>Обе даты включены. Вся сумма поездки относится к выбранному событию, даже если проживание захватывает два месяца.</p>'+
+ form('periodReport',null,'<div class="fields"><label>Жильё<select name="property"><option value="">Все мои объекты</option>'+choices+'</select></label><label>Считать по<select name="basis"><option value="start">Дате заезда</option><option value="finish">Дате выезда</option></select></label>'+field('С','start','','date','required')+field('По включительно','finish','','date','required')+'</div>','Рассчитать')+'<section aria-live="polite"></section></details>'
 }
 function showReport(f,rows,data){
  const out=f.nextElementSibling;
@@ -679,16 +681,20 @@ function showReport(f,rows,data){
  f.oninput=()=>out.replaceChildren();
  const date=x=>/^\d{4}-\d{2}-\d{2}$/.test(x);
  if(!date(data.start)||!date(data.finish)||data.finish<data.start)throw Error('Проверьте даты отчёта');
- const csv=[['Бронь','Заезд','Выезд','Статус','Стоимость действующих броней, коп.','Хозяину по расчёту, коп.','Оплачено за модуль, коп.','Возвращено за модуль, коп.','Ожидает возврата, коп.','Выплаты через сервис, коп.','Дата оплаты МСК','Дата возврата МСК']];
+ const basis=data.basis==='finish'?'finish':'start';
+ let cancelled=0;
+ const csv=[['Бронь','Заезд','Выезд','Статус','Стоимость действующих броней, коп.','Хозяину по расчёту, коп.','Оплачено за модуль, коп.','Возвращено за модуль, коп.','Ожидает возврата, коп.','Выплаты через сервис, коп.','Дата оплаты МСК','Дата возврата МСК','Объект','Отмена']];
  const stamp=t=>t?new Date((Number(t)+10800)*1000).toISOString().slice(0,19).replace('T',' '):'';
  let count=0,total=0,host=0,fees=0,refunds=0,pending=0,unknown=0;
  const seen=new Set();
  for(const r of rows){
-  if(Number(r.owner)!==1||r.start<data.start||r.start>data.finish)continue;
+  if(Number(r.owner)!==1||(data.property&&String(r.home)!==data.property)||r[basis]<data.start||r[basis]>data.finish)continue;
   const terms=r.snapshot?.settlement,l=r.license;
   if(terms?.licenseDemo)continue;
   const live=terms?.licenseLive===true;
   const active=r.state==='approved'&&(!l||l.phase==='paid');
+  const cancel=r.state==='cancelled';
+  if(cancel)cancelled++;
   if(!active&&!(live&&l?.received))continue;
   const id=Number(r.id),fee=live?terms.feeMinor:0;
   const valid=n=>Number.isSafeInteger(n)&&n>=0;
@@ -702,11 +708,11 @@ function showReport(f,rows,data){
   if(active)count++;
   if(valid(expected))host+=expected;else unknown++;
   total+=amount;fees+=fee;refunds+=returned;pending+=due;
-  csv.push([id,r.start,r.finish,due?'Ожидает возврата':returned?(returned<fee?'Частичный возврат':'Возвращено'):'Подтверждено',amount,valid(expected)?expected:'',fee,returned,due,0,stamp(l?.received),stamp(l?.returned)]);
+  csv.push([id,r.start,r.finish,(cancel?'Отмена · ':'')+(due?'Ожидает возврата':returned?(returned<fee?'Частичный возврат':'Возвращено'):active?'Подтверждено':'Оплата модуля'),amount,valid(expected)?expected:'',fee,returned,due,0,stamp(l?.received),stamp(l?.returned),Number(r.home),cancel?'Да':'Нет']);
  }
- if(!seen.size){out.textContent='За эти даты нет подтверждённых заездов или возвратов.';return}
+ if(!seen.size){out.textContent='За эти даты нет подтверждённых поездок или операций модуля. Отмен · '+cancelled;return}
  const line=(name,value)=>'<div>'+name+' · <strong>'+money(value/100)+'</strong></div>';
- out.innerHTML='<p>Подтверждённых заездов · '+count+'</p>'+line('Стоимость проживания с учётом модуля',total)+
+ out.innerHTML='<h3>'+(basis==='finish'?'По выездам':'По заездам')+' · '+count+'</h3><p>Отмен · '+cancelled+'. В CSV включены только подтверждённые поездки и операции модуля.</p>'+line('Стоимость проживания с учётом модуля',total)+
  line('Хозяину по расчёту',host)+(unknown?'<p>Без расчёта для хозяина · '+unknown+'</p>':'')+
  '<p>Гость рассчитывается с вами напрямую. Получение этих денег сервис не проверяет.</p>'+
  line('Выплаты хозяину через сервис',0)+'<h3>Модуль бронирования</h3>'+
@@ -722,11 +728,11 @@ function showReport(f,rows,data){
   const tr=body.insertRow();
   [0,1,2,3,5,7].forEach((index,i)=>{
    const cell=tr.insertCell();cell.dataset.label=labels[i];
-   cell.textContent=index<5?String(row[index]):row[index]===''?'—':money(row[index]/100)
+   cell.textContent=index===0?'№'+row[0]+' · объект '+row[12]:index<5?String(row[index]):row[index]===''?'—':money(row[index]/100)
   })
  }
  out.append(table);
- out.querySelector('button').onclick=()=>downloadText('stays-'+data.start+'-'+data.finish+'.csv',csv.map(row=>row.join(';')).join('\r\n'),'text/csv');
+ out.querySelector('button').onclick=()=>downloadText('stays-'+basis+'-'+(Number(data.property)||'all')+'-'+data.start+'-'+data.finish+'.csv',csv.map(row=>row.join(';')).join('\r\n'),'text/csv');
 }
 function englishTerms(d,version){
  const lines=[];
@@ -840,7 +846,7 @@ function hostAmounts(r){
 function reservations(w){
  const incoming=page==='incoming';
  const stays=(w.stays||[]).filter(r=>!!+r.owner===incoming);
- box.innerHTML=(incoming?duty+reportPanel():(w.completedTrips?'<p>Завершённых поездок без открытых споров · '+Number(w.completedTrips)+'</p>':''))+'<div class="grid-hub">'+(stays.map(r=>{
+ box.innerHTML=(incoming?duty+reportPanel(stays):(w.completedTrips?'<p>Завершённых поездок без открытых споров · '+Number(w.completedTrips)+'</p>':''))+'<div class="grid-hub">'+(stays.map(r=>{
   const owner=+r.owner,pending=r.state==='pending';
 
   const act=(state,label)=>form('decision',{id:r.home},hidden('stay',r.id)+hidden('bookedStart',r.start)+hidden('bookedFinish',r.finish)+hidden('state',state)+(state==='approved'?'<label><input required type="checkbox" name="checkedCalendar" value="yes"> Я вручную проверил эти даты во всех календарях</label>':''),label,state==='approved');
@@ -2011,11 +2017,21 @@ function housekeeping(w,shift=false){
    const {access,jobs}=await call('crewList');
    if(turn!==rev||!root.isConnected)return;
    const stamp=s=>s?s.replace(/(\d+)\.(\d+)\.(\d+)/,'$3-$2-$1'):'9999';
+   const urgent=j=>{
+    if(!j.ready||j.done||!j.before)return '';
+    const home=w.mine.find(h=>+h.id===+j.home);
+    if(!home)return '';
+    const zone=home.details?.zone||home.zone;
+    if(!zone)return '';
+    const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(clockNow()).map(x=>[x.type,x.value]));
+    const now=parts.year+'-'+parts.month+'-'+parts.day+' '+parts.hour+':'+parts.minute;
+    return stamp(j.before)<=now?'Время заезда наступило. Уборка не отмечена.':stamp(j.before).slice(0,10)===now.slice(0,10)?'Заезд сегодня. Проверьте готовность.':''
+   };
    jobs.sort((a,b)=>Number(a.done)-Number(b.done)||Number(b.ready)-Number(a.ready)||stamp(a.ready?a.before:a.after).localeCompare(stamp(b.ready?b.before:b.after)));
    const html=(shift?[]:w.mine).map(h=>{
     const role=access.find(x=>+x.home===+h.id)?.role;
     return '<p><b>№'+Number(h.id)+' · '+e(h.title)+'</b> · '+(role==='assigned'?'Есть помощник':role==='waiting'?'Ожидает принятия':'Без помощника')+'</p><button type="button" data-house="'+Number(h.id)+'" data-crew-op="'+(role?'crewRevoke':'crewInvite')+'">'+(role?'Отозвать доступ':'Создать приглашение')+'</button>'
-   }).join('')+access.filter(x=>x.role==='helper').map(x=>'<p>Вы помогаете с уборкой · №'+Number(x.home)+'</p>').join('')+'<h3>График уборки</h3>'+(jobs.map(j=>'<p>№'+Number(j.home)+' · после '+e(j.after)+(j.before?' · следующий заезд '+e(j.before):' · следующий заезд не назначен')+'</p>'+(j.done?'<strong>Выполнено</strong>':j.ready?'<button type="button" data-crew-op="crewDone" data-job="'+e(j.job)+'">Уборка выполнена</button>':'<small>Ожидается выезд</small>')).join('')||'<p>Заданий пока нет</p>');
+   }).join('')+access.filter(x=>x.role==='helper').map(x=>'<p>Вы помогаете с уборкой · №'+Number(x.home)+'</p>').join('')+'<h3>График уборки</h3>'+(jobs.map(j=>(urgent(j)?'<p class="error" role="status">'+urgent(j)+'</p>':'')+'<p>№'+Number(j.home)+' · после '+e(j.after)+(j.before?' · следующий заезд '+e(j.before):' · следующий заезд не назначен')+'</p>'+(j.done?'<strong>Выполнено</strong>':j.ready?'<button type="button" data-crew-op="crewDone" data-job="'+e(j.job)+'">Уборка выполнена</button>':'<small>Ожидается выезд</small>')).join('')||'<p>Заданий пока нет</p>');
    if(previous!==html){list.innerHTML=html;previous=html}
    if(!access.some(x=>x.role==='waiting'&&String(x.home)===invite.dataset.home))invite.replaceChildren()
   }catch{if(turn===rev){list.textContent='Не удалось обновить график. Повторяем запрос…';previous=''}}
@@ -2402,7 +2418,7 @@ box.onsubmit=async ev=>{
    if(action==='periodReport')f.nextElementSibling.replaceChildren();
    const current=await call('workspace');
    if(key!==epoch)return;
-   if(action==='periodReport'&&(data.start!==f.elements.start.value||data.finish!==f.elements.finish.value))return;
+   if(action==='periodReport'&&(data.start!==f.elements.start.value||data.finish!==f.elements.finish.value||data.property!==f.elements.property.value||data.basis!==f.elements.basis.value))return;
    if(action==='businessDraft')businessDraft(current.stays.find(r=>String(r.id)===data.stay),data);
    else showReport(f,current.stays,data);
    return
