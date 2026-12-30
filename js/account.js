@@ -178,14 +178,10 @@ if(!window.Prostoria){
         method:'POST',credentials:'include',redirect:'error',signal:AbortSignal.timeout(15000),
         headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...fields})
       });
-      const data=await response.json();
-      if(!response.ok){
-        if(response.status===401 && action==='save'){
-          auth('signin');notify('Сеанс завершён. Войдите снова и повторите сохранение профиля.',true);return
-        }
-        if(action==='me') throw Error();
-        return notify((data.error||'Повторите попытку')+(/^[a-f0-9]{16}$/.test(data.trace)?' · Код '+data.trace:''),true);
+      if(response.status===401&&action==='save'){
+        auth('signin');notify('Сеанс завершён. Войдите снова и повторите сохранение профиля.',true);return
       }
+      const data=await window.readStayraResponse(response);
       if(action==='forgetExtras'){
        Prostoria.reset();
        Saved.clearHistory();
@@ -212,14 +208,15 @@ if(!window.Prostoria){
       else auth(action==='me'&&location.hash==='#host'?'signup':'signin');
       window.scrollTo(0,0);
       notify(({logoutAll:'Все сеансы завершены',forgetExtras:'Указанные данные удалены',stopWatches:'Подписки отключены',save:'Профиль сохранён',logout:'Вы вышли из аккаунта'})[action]);
-    } catch {
+    } catch (error) {
+      const message=error.name==='StayraResponseError'?error.message:'';
       if(action==='me'){
         waiting=true;
         retryTimer=setTimeout(reconnect,60000);
         panel.innerHTML='<h1>Личный кабинет</h1><button class="primary" data-view="me">Повторить подключение</button><p><a href="search.html">Перейти к поиску жилья →</a></p>';
-        notify('Сейчас нет защищённого соединения с сервером. Проверим снова через минуту.',true);
+        notify((message||'Нет ответа от сервера.')+' Проверим снова через минуту.',true);
       }else{
-        notify('Не удалось получить ответ сервера. Проверьте подключение. Запрос не будет отправлен повторно автоматически.',true);
+        notify(message||'Не удалось получить ответ сервера. Проверьте подключение. Запрос не будет отправлен повторно автоматически.',true);
       }
     } finally {busy=false;panel.inert=false;if(trigger&&action!=='me'){
         trigger.removeAttribute('aria-busy');trigger.disabled=false;

@@ -2,9 +2,8 @@ window.hubCore=({$,box,e,api,sync,render,ledgerLines,exportLedger,movementTable,
 async function call(action,data={}){
  if(!navigator.onLine)throw Object.assign(Error('Нет сети. Проверьте даты и цену после подключения.'),{status:503});
  const r=await fetch(api,{method:'POST',credentials:'include',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data}),signal:AbortSignal.timeout(15000)});
- const result=await r.json().catch(()=>{throw Error('Сервер вернул нечитаемый ответ. Повторите загрузку.')});
+ const result=await window.readStayraResponse(r);
  if(action==='catalog' && r.ok && (!Array.isArray(result?.homes)||result.homes.some(h=>!h||!Number.isInteger(+h.id)||+h.id<1||typeof h.city!=='string'||!Array.isArray(h.periods))))throw Error('Некорректный ответ каталога. Повторите загрузку.');
- if(!r.ok)throw Object.assign(new Error((result?.error||'Ошибка сервера')+(/^[a-f0-9]{16}$/.test(result?.trace)?' · Код '+result.trace:'')),{status:r.status});
  sync(action,result);
  return result
 }
