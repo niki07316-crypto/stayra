@@ -848,6 +848,7 @@ function reservations(w){
   <small>${r.state==='approved'&&(!r.license||r.license.phase==='paid')?'Бронь':'Заявка'} №${+r.id}${owner&&r.unit?' · Единица №'+Number(r.unit):''}</small><h2 id="title-${+r.id}">${e(r.title)}</h2>
   <p>${shortDate(r.start)} — ${shortDate(r.finish)} · гости — ${+r.people}</p>
   ${['declined','expired','changed','cancelled'].includes(r.state)?'<p>К оплате ничего нет.</p>'+(owner?'':'<a class="textlink" href="/search?'+new URLSearchParams({start:r.start,finish:r.finish,people:r.people})+'">Найти другое жильё на те же даты →</a>'):`<strong class="list-price">${money(r.totalMinor==null?r.total:r.totalMinor/100)}</strong>${breakdown(JSON.parse(r.quote))}`}
+  ${owner&&(pending||r.move?.status==='pending')?'<p><a class="textlink" href="/hub?resumeHome='+Number(r.home)+'&amp;fromRequest='+Number(r.id)+'#manage">Сверить календарь объекта →</a></p>':''}
   ${owner&&pending?overlap(w,r):''}
   ${owner&&(pending||r.state==='approved')&&r.hostMinor!=null?hostAmounts(r):''}
   ${tripStep(r)}
@@ -1817,6 +1818,52 @@ function incidentGuide(){
  '<p>Укажите время, действие и код ошибки. Не отправляйте пароль, коды входа, данные карт, документы или код от двери.</p></details>'
 }
 
+function shiftAgenda(w){
+ if(!w.mine.length)return;
+ const prefs=history.state?.shift||{};
+ const root=document.createElement('section');root.className='panel shift-agenda';
+ root.innerHTML='<h2>План дня</h2><div class="fields"><label>Жильё<select name="unit"><option value="">Все объекты</option></select></label><label>Местная дата<input type="date" name="day"></label></div><button type="button">Сегодня по месту жилья</button><div role="status"></div>';
+ const select=root.querySelector('select'),dateInput=root.querySelector('input'),out=root.lastElementChild;
+ for(const h of w.mine)select.add(new Option(h.title+' · №'+Number(h.id),String(h.id)));
+ if(w.mine.some(h=>String(h.id)===prefs.unit))select.value=prefs.unit;
+ dateInput.value=prefs.day||'';
+ function update(){
+  const unit=select.value,day=dateInput.value;
+  history.replaceState({...history.state,shift:{unit,day}},'');
+  const group=w.mine.filter(h=>!unit||String(h.id)===unit);
+  let expected=0,known=0;
+  const items=[];
+  for(const h of group){
+   const target=day||h.today;
+   if(!target)continue;
+   for(const r of w.stays){
+    if(!+r.owner||+r.home!==+h.id||r.state!=='approved'||r.license&&r.license.phase!=='paid')continue;
+    const rules=r.snapshot?.rules||{};
+    for(const [type,when,time,at] of [['Выезд',r.finish,rules.departure,r.accessUntil],['Заезд',r.start,rules.arrival,r.arriveAt]]){
+     if(when!==target||at&&+at*1000<=clockNow())continue;
+     if(type==='Заезд'&&Number.isSafeInteger(r.hostMinor)){expected+=r.hostMinor;known++}
+     items.push({time:time||'—',r,type,zone:zones[rules.zone]||'Местное время'})
+    }
+   }
+  }
+  items.sort((a,b)=>a.time.localeCompare(b.time)||a.r.id-b.r.id);
+  out.innerHTML=items.map(({r,type,time,zone})=>'<a class="shift-event" href="#incoming/'+Number(r.id)+'"><b>'+type+' · '+e(time)+'</b><span>'+e(r.title)+' · №'+Number(r.id)+'</span><small>'+e(zone)+'</small></a>').join('')||'<p>На этот день предстоящих заездов и выездов нет.</p>';
+  if(known)out.innerHTML+='<p>К получению при заезде · <b>'+money(expected/100)+'</b></p><small>План по заездам с известной суммой. Прямой расчёт с гостем сервис не подтверждает.</small>';
+  if(unit){
+   const h=group[0],periods=[...(h.periods||[])].sort((a,b)=>a.start.localeCompare(b.start));
+   let end='';const gaps=[];
+   for(const p of periods){
+    if(end&&end<p.start&&end>=(h.today||'')&&p.start>(day||h.today))gaps.push(shortDate(end)+' — '+shortDate(p.start));
+    if(p.finish>end)end=p.finish
+   }
+   if(gaps.length&&!h.details?.units)out.innerHTML+='<h3>Между занятыми датами</h3><p>'+gaps.slice(0,3).map(e).join(' · ')+'</p><small>Промежутки в календаре. Проверьте ограничения заезда и минимальный срок.</small>';
+   out.innerHTML+='<p><a class="textlink" href="/hub?resumeHome='+Number(h.id)+'#manage">Календарь объекта →</a></p>'
+  }
+ }
+ select.onchange=dateInput.onchange=update;
+ root.querySelector('button').onclick=()=>{dateInput.value='';update()};
+ update();box.querySelector('.stack').prepend(root)
+}
 function today(w){
  const active=w.stays.filter(r=>r.state==='pending'||r.state==='approved'&&['upcoming','current'].includes(r.group));
  const rank=r=>+r.owner&&(r.state==='pending'||r.move?.status==='pending')?0:r.group==='current'?1:2;
@@ -1833,8 +1880,8 @@ function today(w){
   if(r.state==='pending')events.push([r.start,'Новая заявка',r]);
   else{
    if(r.move?.status==='pending')events.push([r.start,'Запрос переноса',r]);
-   if(r.group!=='current')events.push([r.start,'Заезд',r]);
-   events.push([r.finish,'Выезд',r])
+   if(r.group!=='current'&&(!r.license||r.license.phase==='paid'))events.push([r.start,'Заезд',r]);
+   if(!r.license||r.license.phase==='paid')events.push([r.finish,'Выезд',r])
   }
  }
  const days=new Map();
@@ -1844,13 +1891,15 @@ function today(w){
  }
  const urgent=active.filter(r=>+r.owner&&(r.state==='pending'||r.move?.status==='pending'));
  const mine=active.filter(r=>!+r.owner);
+ const questions=(w.threads||[]).filter(t=>t.partner==='Гость'&&+t.unread>0);
+ const unread=questions.length?'<article class="panel"><h2>Непрочитанные сообщения гостей</h2>'+questions.map(t=>'<p><a class="textlink" href="#messages/'+Number(t.id)+'">'+e(t.title)+' · диалог №'+Number(t.id)+' · '+Number(t.unread)+'</a></p>').join('')+'</article>':'';
  const cards=(urgent.length?'<article class="panel"><h2>Требуют ответа</h2>'+urgent.map(r=>'<p><a class="textlink" href="#incoming/'+Number(r.id)+'">'+e(r.title)+' · '+(r.state==='pending'?date(r.expires):'перенос')+'</a></p>').join('')+'</article>':'')+
  [...days].map(([day,items])=>'<section><h2>'+shortDate(day)+'</h2><div class="grid-hub">'+items.join('')+'</div></section>').join('')+
  (mine.length?'<section><h2>Мои путешествия</h2><div class="grid-hub">'+mine.map(tile).join('')+'</div></section>':'');
  const draft=w.mine.some(h=>h.status==='draft');
- box.innerHTML='<div class="stack">'+(w.mode==='host'||w.mine.length?hostDigest(w):'')+(cards||'<article class="panel"><h2>Нет активных поездок и заявок</h2><a class="textlink" href="/">Найти жильё →</a></article>')+
+ box.innerHTML='<div class="stack">'+(w.mode==='host'||w.mine.length?hostDigest(w):'')+unread+(cards||'<article class="panel"><h2>Нет активных поездок и заявок</h2><a class="textlink" href="/">Найти жильё →</a></article>')+
  (w.mode==='host'||w.mine.length?'<article class="panel"><h2>Моё жильё</h2><a class="textlink" href="#manage">'+(draft?'Продолжить объявление':w.mine.length?'Цены и календари':'Добавить жильё')+' →</a></article>':'')+'</div>'
- if(w.mode==='host'||w.mine.length)housekeeping(w,true)
+ if(w.mode==='host'||w.mine.length){housekeeping(w,true);shiftAgenda(w)}
 }
 function counted(n,one,few,many){
  const a=n%100,b=n%10;
@@ -1916,11 +1965,22 @@ function manage(w){
  housekeeping(w);
  const resume=new URL(location.href),target=resume.searchParams.get('resumeHome');
  if(target){
+  const from=resume.searchParams.get('fromRequest');
+  resume.searchParams.delete('fromRequest');
   resume.searchParams.delete('resumeHome');
   history.replaceState(history.state,'',resume);
   const card=/^[1-9]\d*$/.test(target)&&box.querySelector('#home-'+target);
   if(card)requestAnimationFrame(()=>{
    if(!card.isConnected)return;
+   if(from&&w.stays.some(r=>+r.owner&&String(r.id)===from&&String(r.home)===target)){
+    const calendar=card.querySelector('.inventory-calendar');
+    if(calendar){
+     calendar.open=true;
+     const link=document.createElement('a');link.className='textlink';link.href='/hub#incoming/'+Number(from);
+     link.textContent='← Вернуться к заявке №'+Number(from);calendar.before(link);
+     link.focus({preventScroll:true});link.scrollIntoView({block:'center'});return
+    }
+   }
    card.tabIndex=-1;card.focus({preventScroll:true});card.scrollIntoView({block:'start'})
   })
  }
@@ -1999,12 +2059,12 @@ function parseICS(raw,zone='Europe/Moscow'){
 function inbox(w){
  return w.threads.map(t=>`<a class="thread" href="#messages/${+t.id}" ${thread==t.id?'aria-current="page"':''}><small>${t.partner==='Гость'?'Вы хозяин':'Вы гость'} · ${e(t.partner)} · №${+t.id} ${badge(t.unread)}</small>${e(t.title)}</a>`).join('')||'<p>Диалогов пока нет. <a class="textlink" href="#catalog">Найти жильё →</a></p>'
 }
-const tripRoutes=new Map();
+const tripRoutes=new Map(),closedTrips=new Set();
 function alertLink(text){
  const id=String(text).match(/^(?:Бронь |Заявка )?№(\d+)\b/)?.[1];
  const ticket=String(text).match(/^(?:Обращение|Повторное обращение|Ответ по обращению|Новое обращение ·|Нет ключей ·) №(\d+)/)?.[1];
  if(ticket)return '<a class="textlink" href="#help/'+ticket+'">К обращению №'+ticket+'</a>';
- return tripRoutes.has(id)?'<a class="textlink" href="'+tripRoutes.get(id)+'">Открыть №'+id+'</a>':''
+ return tripRoutes.has(id)?'<a class="textlink" href="'+tripRoutes.get(id)+'">'+(closedTrips.has(id)?'Завершено · №':'Открыть №')+id+'</a>':''
 }
 function alertRows(alerts,pageSize=alerts.length){
  const groups=new Map();
@@ -2031,21 +2091,32 @@ function watchList(w){
  return '<section class="panel"><h2>Следим за датами</h2>'+w.watches.map(x=>'<div class="rule"><a class="textlink" href="/hub?'+e(new URLSearchParams({home:x.home,start:x.start,finish:x.finish,people:x.people}).toString())+'#catalog">'+e(x.title)+'</a><p>'+shortDate(x.start)+' — '+shortDate(x.finish)+' · гостей '+Number(x.people)+'</p>'+form('dropWatch',null,hidden('watch',x.id),'Отписаться')+'</div>').join('')+'</section>'
 }
 let noticeList=[];
+function deadlineNotices(w){
+ const pending=(w.stays||[]).filter(r=>+r.owner&&r.state==='pending'&&r.expires*1000>clockNow()).sort((a,b)=>a.expires-b.expires);
+ return pending.length?'<section class="panel deadline-notices"><h2>Ожидают вашего ответа</h2>'+pending.map(r=>'<a class="shift-event" href="#incoming/'+Number(r.id)+'"><b>До '+date(r.expires)+' по вашему времени</b><span>'+e(r.title)+' · №'+Number(r.id)+'</span></a>').join('')+'</section>':''
+}
 function notices(w){
  noticeList=w.alerts;
+ closedTrips.clear();for(const r of w.stays||[])if(['closed','past'].includes(r.group))closedTrips.add(String(r.id));
  tripRoutes.clear();for(const r of w.stays||[])tripRoutes.set(String(r.id),'#'+(+r.owner?'incoming':'stays')+'/'+Number(r.id));
- return '<details class="panel"><summary>Настройки связи</summary><p>Заявки, изменения поездок и ответы поддержки всегда видны в кабинете. Внешние рассылки отключены.</p>'+form('muteOffers',null,hidden('mute',w.muteOffers?'0':'1'),w.muteOffers?'Снять запрет на рекламные предложения':'Запретить рекламные предложения')+'</details>'+watchList(w)+(w.unread?form('ack',null,hidden('upto',w.alerts[0].id),'Отметить все прочитанными'):'')+'<div class="stack" data-events>'+(alertRows(w.alerts)||'<p>Новых событий пока нет</p>')+'</div>'
+ return '<div data-reply-queue>'+deadlineNotices(w)+'</div><details class="panel"><summary>Настройки связи</summary><p>Заявки, изменения поездок и ответы поддержки всегда видны в кабинете. Внешние рассылки отключены.</p>'+form('muteOffers',null,hidden('mute',w.muteOffers?'0':'1'),w.muteOffers?'Снять запрет на рекламные предложения':'Запретить рекламные предложения')+'</details>'+watchList(w)+(w.unread?form('ack',null,hidden('upto',w.alerts[0].id),'Отметить все прочитанными'):'')+'<div class="stack" data-events>'+(alertRows(w.alerts)||'<p>Новых событий пока нет</p>')+'</div>'
 }
 function showChat(data,older=false){
  const el=$('#messages'), rows=data.messages;
  if(!el||data.thread!=thread)return;
  const alert=$('.chat-layout .help-form');
+ if(alert&&!alert.dataset.bank&&rows.some(m=>!+m.mine&&/(?:код|парол[ья]).{0,40}(?:смс|sms|банк|пуш|push)|(?:сообщ|продикт|пришли|назов|отправ|скинь).{0,35}код|cvv|cvc/iu.test(m.body))){
+  alert.dataset.bank='1';
+  const warning=document.createElement('p');warning.className='bank-alert';warning.role='alert';
+  warning.textContent='Не сообщайте коды из СМС, пароли и данные карты. Для брони они собеседнику не нужны.';
+  alert.before(warning)
+ }
  if(alert&&!alert.dataset.warned&&rows.some(m=>!+m.mine&&/(перевед|скинь|отправьте|оплат|предоплат|задаток).{0,80}(карт|сбп|номер|ссылк|напрямую|счёт|счет)|в обход сайта/iu.test(m.body))){
   alert.dataset.warned='1';alert.open=true;
   const tip=document.createElement('p');tip.role='alert';tip.textContent='Возможна просьба об оплате вне сервиса. Не переходите по ссылкам и не сообщайте коды. Проверьте сумму в поездке. Если вас просят перевести деньги, отправьте обращение ниже.';
   alert.querySelector('summary').after(tip)
  }
- const html=rows.map(m=>`<article class="${+m.mine?'mine':''}">${e(m.body)}<small>${date(m.created)} ${+m.mine&&+m.seen?' · Прочитано':''}</small></article>`).join('');
+ const html=rows.map(m=>`<article data-chat-message="${Number(m.id)}" class="${+m.mine?'mine':''}">${e(m.body)}<small>${date(m.created)} ${+m.mine&&+m.seen?' · Прочитано':''}</small></article>`).join('');
  const before=el.scrollHeight,near=before-el.clientHeight-el.scrollTop<65;
  if(older){el.insertAdjacentHTML('afterbegin',html);el.scrollTop+=el.scrollHeight-before}
  else{el.innerHTML=html;last=Number(rows.at(-1)?.id||0);if(near)el.scrollTop=el.scrollHeight}
@@ -2451,10 +2522,15 @@ async function refreshWorkspace(){
   if(page==='today'&&!box.contains(document.activeElement))today(w);
   if(['incoming','stays'].includes(page)&&!box.contains(document.activeElement)&&!box.querySelector('details[open]'))reservations(w);
   if(page==='notices'){
+   const queue=box.querySelector('[data-reply-queue]');
+   if(queue&&!queue.contains(document.activeElement)){
+    const content=deadlineNotices(w);
+    if(queue.innerHTML!==content)queue.innerHTML=content
+   }
    const first=box.querySelector('[data-notice]');
-   if(Number(first?.dataset.notice||0)!==Number(w.alerts[0]?.id||0)){
+   if(Number(first?.dataset.notice||0)!==Number(w.alerts[0]?.id||0)||w.alerts.some((a,i)=>+a.seen!==+noticeList[i]?.seen)){
     if(box.contains(document.activeElement)||box.querySelectorAll('[data-notice]').length>100){
-     if(!box.querySelector('[data-refresh-help]'))box.insertAdjacentHTML('afterbegin','<button data-refresh-help>Показать новые уведомления</button>');
+     if(!box.querySelector('[data-refresh-help]'))box.insertAdjacentHTML('afterbegin','<button data-refresh-help>Обновить уведомления</button>');
     }else box.innerHTML='<div class="stack">'+notices(w)+'</div>';
    }
   }
@@ -2462,7 +2538,7 @@ async function refreshWorkspace(){
    $('.inbox').innerHTML=inbox(w);
    const t=w.threads.find(t=>t.id==thread);
    if(thread&&!t)return render();
-   if(t&&+t.lastId!==last){const data=await call('chat',{thread});if(key===epoch&&!busy&&+data.messages.at(-1)?.id>last){showChat(data);t.unread=0;$('.inbox').innerHTML=inbox(w);tabs(w)}}
+   if(t&&+t.lastId!==last){const data=await call('chat',{thread});if(key===epoch&&!busy&&+data.messages.at(-1)?.id>last){showChat(data);t.unread=0;tabs(w);$('.inbox').innerHTML=inbox(w);tabs(w)}}
   }
  }catch(err){if(key===epoch)failure(err)}finally{polling=false}
 }

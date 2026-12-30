@@ -274,3 +274,11 @@ button{border:none;background:none;padding:0}
  body:has(>.paper-copy)>:not(.paper-copy){display:none!important}
  body>.paper-copy{display:block!important;background:white;color:#171717;padding:12mm;font:14pt/1.5 Manrope,sans-serif}
 }
+.hub .shift-agenda{display:grid;gap:14px;min-width:0}
+.hub .shift-agenda .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.hub .shift-agenda :is(label,select,input){min-width:0;width:100%;box-sizing:border-box}
+.hub .shift-agenda button{justify-self:start}
+.hub .shift-event{display:grid;gap:5px;padding:14px 0;border-top:1px solid #ded9d1;overflow-wrap:anywhere;color:inherit}
+.hub .shift-event b{color:#943416}
+.hub .shift-event:hover span{text-decoration:underline}
+.hub .bank-alert{background:#fff0df;color:#762d10;padding:14px 16px;border-radius:14px;line-height:1.55}
