@@ -250,6 +250,22 @@ function licForm(stay,step,label,inputs=''){
  return form('licenseAction',null,hidden('stay',stay)+hidden('step',step)+inputs,label,step!=='missing')
 }
 const uncheckedPayments=new Set();
+function paymentDestination(raw){
+ if(typeof raw!=='string'||!/^https:\/\/(?:yoomoney\.ru|yookassa\.ru)\/[^\s\\]+$/.test(raw))throw Error('Неверный адрес оплаты');
+ return new URL(raw).href
+}
+function paymentUncertain(stay){
+ const id=String(stay);
+ if(!/^[1-9]\d*$/.test(id))return tell('Откройте поездки и проверьте статус оплаты.',true);
+ uncheckedPayments.add(id);
+ if(location.hash!=='#stays/'+id){location.hash='stays/'+id;return}
+ const trip=box.querySelector('[data-trip="'+id+'"]');
+ trip?.querySelector('[data-action=payOnline]')?.remove();
+ const message='Не удалось подтвердить оплату. Не платите повторно. Нажмите «Проверить оплату или возврат».';
+ const advice=trip?.querySelector('.payment-advice');
+ if(advice){advice.textContent=message;advice.setAttribute('role','alert')}
+ tell(message,true)
+}
 function paymentAdvice(r){
  const x=r.license;
  const unclear=uncheckedPayments.has(String(r.id));
@@ -264,8 +280,12 @@ function licTrip(r){
  const fee=money(r.snapshot.settlement.feeMinor/100);
  if(r.snapshot.settlement.licenseLive){
   let controls='';
-  if(!uncheckedPayments.has(String(r.id))&&x.phase==='due'&&!+r.owner&&r.state==='approved'&&x.due*1000>clockNow())controls+=form('payOnline',null,hidden('stay',r.id),'Оплатить '+fee+' через ЮKassa',true);
+  const t=r.snapshot.settlement;
+  const consistent=[t.baseMinor,t.feeMinor,t.arrivalMinor].every(n=>Number.isSafeInteger(n)&&n>0)&&t.baseMinor===r.totalMinor&&t.arrivalMinor+t.feeMinor===t.baseMinor&&t.feeMinor===Math.floor((t.baseMinor*9+50)/100);
+  if(!consistent&&x.phase==='due')controls='<p role="alert">Суммы заказа расходятся. Обновите поездку или обратитесь в поддержку.</p>';
+  if(consistent&&!uncheckedPayments.has(String(r.id))&&x.phase==='due'&&!+r.owner&&r.state==='approved'&&x.due*1000>clockNow())controls+=form('payOnline',null,hidden('stay',r.id),'Оплатить '+fee+' через ЮKassa',true);
   if(['due','check_cancel','return_due','void'].includes(x.phase))controls+=form('paymentStatus',null,hidden('stay',r.id),'Проверить оплату или возврат');
+  if(controls&&consistent&&x.phase==='due'&&!+r.owner)controls='<p>В стоимость '+money(t.baseMinor/100)+' уже входят 9% Простории. При заселении хозяину · '+money(t.arrivalMinor/100)+'. Залог отдельно, если предусмотрен.</p><small>Способ оплаты выберите на странице ЮKassa. Здесь данные карты вводить не нужно.</small>'+controls;
   const advice=paymentAdvice(r);
   const note=licenseNames[x.phase]||'Уточняем статус оплаты';
   return '<section class="license">'+(note===stayLabel(r)?'':'<strong>'+e(note)+'</strong>')+(x.phase==='due'?'<strong class="hold-time" data-deadline="'+Number(x.due)+'"></strong>':'')+'<p>Плата за модуль · '+fee+'</p>'+(x.refundedMinor?'<p>Возвращено гостю · '+money(x.refundedMinor/100)+'</p>':'')+(advice?'<p class="payment-advice">'+e(advice)+'</p>':'')+controls+'</section>';
@@ -2535,6 +2555,7 @@ box.onsubmit=async ev=>{
   let res;
   try{res=op==='edit'&&f.commitEdit?await f.commitEdit(data):await call(op,data)}
   catch(err){
+   if(op==='payOnline'){if(key===epoch)paymentUncertain(data.stay);return}
    if(op==='reserve'&&(!err.status||err.status>=500)){
     f.pendingOffer=data.offer;
     tell('Проверяем, сохранилась ли заявка…');
@@ -2567,11 +2588,21 @@ box.onsubmit=async ev=>{
     }
     if(key!==epoch)return
    }
-   try{res=await call('payOnline',{stay:String(res.stay)});op='payOnline'}
-   catch{location.hash='stays';return}
-   if(!res.url){location.hash='stays';return}
+   data.stay=String(res.stay);
+   try{res=await call('payOnline',{stay:data.stay});op='payOnline'}
+   catch{if(key===epoch)paymentUncertain(data.stay);return}
+   if(key!==epoch)return
   }
-  if(op==='payOnline'){if(res.url){const dest=new URL(res.url);if(dest.protocol!=='https:'||!['yoomoney.ru','yookassa.ru'].includes(dest.hostname))throw Error('Неверный адрес оплаты');location.assign(dest.href);return}await render();return}
+  if(op==='payOnline'){
+   if(res.url){
+    try{location.assign(paymentDestination(res.url))}
+    catch{paymentUncertain(data.stay)}
+    return
+   }
+   if(location.hash!=='#stays/'+data.stay)location.hash='stays/'+data.stay;
+   else await render();
+   return
+  }
   if(op==='paymentStatus'){
    uncheckedPayments.delete(String(data.stay));
    await render('Заявка №'+Number(data.stay)+' · '+(licenseNames[res.phase]||'Статус уточняется'));
