@@ -113,3 +113,14 @@
 #flex-list button{min-height:44px}
 #compare section p{line-height:1.45;margin:8px 0}
 #compare section>strong{display:block;font-size:16px}
+.map-radius{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 12px 12px;font-size:14px}
+.map-radius select{width:auto;min-height:44px}
+#compare .compare-tools{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+#compare .compare-tools details{margin-bottom:10px;padding:12px;background:white;border-radius:12px}
+#compare .compare-tools summary{padding:10px 0}
+#compare .compare-tools button{border:1px solid #827669;margin:4px 4px 4px 0;max-width:100%}
+#compare .compare-tools button[aria-pressed=true]{background:#103d39;color:white}
+#compare .by-attribute>div{border-top:1px solid #ded5c7;padding:12px 0}
+#compare .by-attribute p{display:flex;gap:8px;justify-content:space-between;font-size:14px}
+#compare .by-attribute p span{flex:0 0 38%;text-align:right}
+#compare section>a{position:sticky;top:76px;background:white;padding:8px 0;z-index:1;border-bottom:1px solid #e6dece}

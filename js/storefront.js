@@ -189,6 +189,63 @@ if(!window.Prostoria){
   const notice=document.createElement('p');notice.textContent='Прошлые даты истекли. Выберите новые даты и проверьте бюджет.';notice.role='status';form.before(notice)
  }
  const compare=el('compare'),chosen=new Map();
+ function compareOptions(box){
+  const entries=[...chosen.values()];
+  if(!entries.length)return;
+  const tools=add(box,'div','');tools.className='compare-tools';box.prepend(tools);
+  const fields=add(tools,'details','');fields.className='by-attribute';
+  add(fields,'summary','По параметрам');
+  const q=new URL(entries[0].link).searchParams;
+  const rows=[
+   [q.get('start')?'За весь срок':'Базовая цена за ночь',x=>money(x.total)],
+   ['Возвратный залог',x=>x.deposit==null?'Уточните':Number(x.deposit)===0?'Без залога':money(+x.deposit)],
+   ['Спальных мест',x=>x.beds||'Не указано'],
+   ['Гостей',x=>x.capacity],
+   ...convenience.map(k=>[labels[k],x=>x.amenities?.includes(k)?'Есть':'Не указано'])
+  ];
+  for(const [name,value] of rows){
+   const group=add(fields,'div','');add(group,'strong',name);
+   for(const {item,link} of entries){
+    const row=add(group,'p','');add(row,'a',item.title).href=link;add(row,'span',value(item))
+   }
+  }
+  const preview=add(tools,'details','');
+  add(preview,'summary','Предпросмотр подборки');
+  add(preview,'p','Личный черновик. Никто другой его не видит.');
+  if(q.get('start'))add(preview,'strong',[q.get('start'),q.get('finish')].map(v=>v.split('-').reverse().join('.')).join(' — '));
+  const buttons=[];
+  const message=add(preview,'p','');message.setAttribute('role','status');
+  for(const {item} of entries){
+   const btn=add(preview,'button','Вариант №'+item.id+' · '+money(item.total)+(q.get('start')?' за срок':' за ночь'));
+   buttons.push(btn);btn.type='button';btn.setAttribute('aria-pressed','false');
+   btn.onclick=()=>{
+    for(const b of buttons)b.setAttribute('aria-pressed',String(b===btn));
+    message.textContent='Мой выбор · №'+item.id+'. Выбор хранится до изменения подборки или закрытия страницы.'
+   }
+  }
+  const check=add(tools,'button','Проверить цены и наличие');check.type='button';
+  const notice=add(tools,'div','');notice.setAttribute('role','status');
+  check.onclick=async()=>{
+   check.disabled=true;notice.textContent='Проверяем предложения…';
+   const data={ids:entries.map(x=>x.item.id).join(','),people:q.get('people')||'2'};
+   for(const k of ['start','finish','pets','children'])if(q.get(k))data[k]=q.get(k);
+   try{
+    const reply=await api('search',data);
+    if(!box.contains(tools))return;
+    notice.replaceChildren();
+    for(const {item,link} of entries){
+     const current=reply.homes.find(x=>String(x.id)===String(item.id));
+     const line=add(notice,'p',item.title+' · ');
+     if(!current){line.append('Недоступно. Другие варианты остались в сравнении.');continue}
+     const diff=current.total-item.total;
+     const a=add(line,'a',money(current.total)+(diff?' · '+(diff>0?'дороже на ':'дешевле на ')+money(Math.abs(diff)):' · без изменений'));
+     const url=new URL(link);url.searchParams.delete('prior');a.href=url.href;
+    }
+    add(notice,'small','Ниже — цены на момент добавления. Для бронирования откройте актуальный вариант выше.')
+   }catch{notice.textContent='Не удалось обновить цены. Повторите проверку.'}
+   finally{check.disabled=false}
+  }
+ }
  function compareHome(card,h,url){
   const button=document.createElement('button');button.type='button';button.className='compare-home';
   function refresh(){
@@ -217,6 +274,7 @@ if(!window.Prostoria){
     }
     remove.type='button';remove.textContent='Убрать';remove.onclick=()=>toggle.click();section.append(remove);box.append(section)
    }
+   compareOptions(box)
   }
   button.onclick=()=>{
    if(chosen.has(h.id))chosen.delete(h.id);
@@ -935,7 +993,7 @@ function counted(n,one,few,many){
      el('message').dataset.tone='';
      el('message').textContent=(q.start?'Цены за весь срок':'Базовые цены за ночь')+' · Показано '+count+' из '+(result.count+extra);
      const pressure=result.pressure;
-     if(pressure?.sample>=30&&pressure.booked*5>=pressure.sample*4&&pressure.booked<=pressure.sample)
+     if(Number.isSafeInteger(pressure?.sample)&&Number.isSafeInteger(pressure.booked)&&pressure.sample>=30&&pressure.booked*5>=pressure.sample*4&&pressure.booked<=pressure.sample)
       el('message').textContent+=' · На часть этих дат или весь срок есть брони у '+Number(pressure.booked)+' из '+Number(pressure.sample)+' отдельных домов и квартир города в Простории.';
      if(!append||filling){
       const remembered=history.state?.listing;

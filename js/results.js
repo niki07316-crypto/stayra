@@ -80,7 +80,17 @@
   document.querySelectorAll('.chosen').forEach(x=>x.classList.remove('chosen'));
   card.classList.add('chosen');marker.getElement()?.classList.add('chosen');marker.setZIndexOffset(1000);
  }
- let point=null,pin=null;
+ let point=null,pin=null,ring=null;
+ const radius=document.createElement('label');
+ radius.hidden=true;radius.className='map-radius';
+ radius.innerHTML='Радиус на карте <select><option value="500">500 м</option><option value="1000" selected>1 км</option><option value="3000">3 км</option><option value="5000">5 км</option></select>';
+ $('point-info').after(radius);
+ function drawRadius(){
+  ring?.remove();ring=null;radius.hidden=!point;
+  if(point)ring=L.circle(point,{radius:Number(radius.querySelector('select').value),interactive:false,color:'#963313',weight:2,fillOpacity:.08}).addTo(map);
+ }
+ radius.onchange=()=>{drawRadius();distances()};
+
  const tools=$('point-tools'),info=$('point-info'),choose=$('landmark');
  function selecting(on){
   tools.hidden=!on;choose.setAttribute('aria-pressed',String(on));
@@ -96,7 +106,7 @@
    const length=metres<1000?'менее 1 км':'около '+Math.round(metres).toLocaleString('ru')+' км';
    const line=document.createElement('small');line.className='straight-line';
    line.textContent=point.label+' · '+length+' по прямой';
-   line.textContent+=' · до района, по карте OpenStreetMap';
+   line.textContent+=' · до района, по карте OpenStreetMap'+(ring&&metres<=ring.getRadius()?' · в радиусе':' · за радиусом');
    card.querySelector('p')?.append(line)
   }
  }
@@ -119,12 +129,12 @@
   order.querySelector('[value=distance]').disabled=!latlng;
   if(!latlng&&order.value==='distance')order.value='price';
   pin?.remove();pin=null;point=latlng?.wrap()||null;
-  selecting(false);info.hidden=$('forget-point').hidden=!point;
+  drawRadius();selecting(false);info.hidden=$('forget-point').hidden=!point;
   if(point){
    point.label=$('point-type').value;
    pin=L.circleMarker(point,{radius:10,color:'#fff',weight:3,fillColor:'#cd124a',fillOpacity:1,interactive:false,pane:'markerPane'}).addTo(map);
    pin.bindTooltip(point.label,{permanent:true,direction:'top',offset:[0,-10]});
-   info.textContent='Вы выбрали «'+point.label+'». По прямой до приблизительной точки на карте. Карта OpenStreetMap. Время в пути не рассчитывается.';
+   info.textContent='Вы выбрали «'+point.label+'». По прямой до приблизительной точки на карте. Круг служит ориентиром и не скрывает жильё. Карта OpenStreetMap. Время в пути не рассчитывается.';
   }
   distances();sortCards()
  }

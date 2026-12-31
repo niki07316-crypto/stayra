@@ -696,6 +696,16 @@ function replyTemplates(){
  f.before(menu)
 }
 
+function arrivalPlan(r){
+ const rules=r.snapshot?.rules||{};
+ const list=['Уточните у хозяина, какие документы понадобятся при заселении.'];
+ if(rules.age)list.push('Минимальный возраст гостя · '+rules.age+' лет.');
+ if(+rules.deposit>0)list.push('Подготовьте возвратный залог · '+money(+rules.deposit)+'.');
+ if(rules.pets==='no')list.push('Проживание с питомцами не предусмотрено.');
+ const request=+r.thread?form('send',null,hidden('thread',Number(r.thread))+hidden('arrivalStay',r.id)+
+ '<div class="fields"><label>Приеду с<input type="time" required name="from"></label><label>До<input type="time" required name="until"></label></div><p>Местное время жилья. Если конец раньше начала, интервал заканчивается на следующий день. Дождитесь ответа хозяина в переписке.</p>','Отправить время хозяину'):'';
+ return '<details class="arrival-plan"><summary>План заезда и выезда</summary><ol><li><b>Перед дорогой</b><ul>'+list.map(text=>'<li>'+e(text)+'</li>').join('')+'</ul></li><li><b>'+shortDate(r.start)+' · заезд '+(rules.arrival?'с '+e(rules.arrival):'по согласованию')+'</b>'+request+'</li><li><b>При входе</b><p>Проверьте ключи и состояние жилья. Сообщите хозяину о повреждениях в переписке.</p></li><li><b>'+shortDate(r.finish)+' · выезд '+(rules.departure?'до '+e(rules.departure):'по согласованию')+'</b><p>Верните ключи'+(+rules.deposit>0?' и уточните возврат залога':'')+'.</p></li></ol></details>'
+}
 function tripExtras(r){
  if(+r.owner)return '';
  const active=r.state==='approved',visible=active&&r.group!=='past';
@@ -705,7 +715,7 @@ function tripExtras(r){
  const transport=visible||remove?'<details><summary>Трансфер · опрос</summary>'+remove+vote+'</details>':'';
  const business=active?'<details><summary>Для командировки</summary><p>Скачайте черновик для согласования расходов. Это не счёт и не чек. Поля остаются в этой вкладке. Не вводите паспортные или банковские данные.</p>'+
  form('businessDraft',null,hidden('stay',r.id)+field('Путешественник','traveller','','text','required maxlength="90" autocomplete="off"')+field('Плательщик или организация','payer','','text','required maxlength="120" autocomplete="off"'),'Скачать черновик · TXT')+'</details>':'';
- return '<div class="trip-extra">'+extension(r)+business+transport+'</div>'
+ return '<div class="trip-extra">'+(visible&&(!r.license||r.license.phase==='paid')?arrivalPlan(r):'')+extension(r)+business+transport+'</div>'
 }
 function transferSummary(w){
  if(!w.transferStats?.length)return '';
@@ -1102,7 +1112,7 @@ function roomFacts(h){
  return names.length?'<p><b>'+label+'</b> · '+names.join(', ')+'</p>':''
  }).join('')+
  (absent.length?'<p>Нет сведений · '+absent.join(', ')+'</p>':'')+
- '<p>Вход без ступеней и ширину дверей уточните у хозяина.</p>'+
+ '<p>Ступени у входа и доступность для коляски уточните отдельно. Спросите про пандус, пороги, ширину дверей и лифт.</p>'+
  '<details class="trust-note"><summary>Что проверено</summary>'+(evidence(h)||'<p>Подтверждение полномочий не указано.</p>')+
  '<p>Отдельной отметки о проверке личности нет. Качество жилья оценивают гости после поездки.</p></details>'
 }
@@ -1178,7 +1188,7 @@ function neighborhood(h){
  let region='<p>Хозяин пока не указал ориентир. Панорама недоступна.</p>';
  if(valid){
   const [lat,lon]=point.map(v=>v.toFixed(2));
-  region='<p>'+link('https://yandex.ru/maps/?ll='+lon+'%2C'+lat+'&z=14','Открыть район в Яндекс Картах','Яндекс Карты получат примерные координаты района.')+'</p><small>Показан район без точного адреса. Панорама улицы может отсутствовать. Проверьте слой панорам на карте.</small>';
+  region='<p>'+link('https://yandex.ru/maps/?ll='+lon+'%2C'+lat+'&z=14','Открыть район в Яндекс Картах','Яндекс Карты получат примерные координаты района.')+' · '+link('https://2gis.ru/?m='+lon+'%2C'+lat+'%2F14','Район в 2ГИС','2ГИС получит примерные координаты района.')+'</p><small>Показан район без точного адреса. Панорама улицы может отсутствовать. Проверьте слой панорам на карте.</small>';
  }
  const date=new Intl.DateTimeFormat('ru-RU',{timeZone:zones[h.details?.zone]?h.details.zone:'Europe/Moscow',day:'numeric',month:'long'}).format(new Date());
  const weather=slug?'<p>'+link('https://yandex.ru/pogoda/ru/'+slug,'Почасовой прогноз на сегодня, '+date,'Яндекс Погода получит название города.')+'</p><small>Прогноз по городу на сегодня. Местное время и обновления показаны в Яндекс Погоде. Даты поездки не передаются.</small>':'<p>Для этого города нет прямой ссылки на прогноз. '+link('https://yandex.ru/pogoda/','Выбрать город в Яндекс Погоде','Откроется Яндекс Погода без данных о жилье.')+'</p>';
@@ -2576,6 +2586,11 @@ box.onsubmit=async ev=>{
   if(op==='resetRate'){op='rate';data.price=''}
 
   if(action==='send'){
+   if(data.arrivalStay){
+    if(data.from===data.until){tell('Укажите разное время начала и конца интервала.',true);return}
+    data.text='Поездка №'+data.arrivalStay+'. Планирую приехать с '+data.from+' до '+data.until+(data.until<data.from?' следующего дня':'')+' по местному времени. Подтвердите, пожалуйста, возможность заезда.';
+    delete data.from;delete data.until;delete data.arrivalStay
+   }
    if(thread)data.thread=thread;
    if(sending.get(f)?.text!==data.text)sending.set(f,{text:data.text,id:crypto.randomUUID()});
    data.requestId=sending.get(f).id;

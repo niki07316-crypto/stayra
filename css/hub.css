@@ -290,3 +290,11 @@ button{border:none;background:none;padding:0}
 .help-form :is(select,textarea){width:100%;min-width:0;box-sizing:border-box}
 .help-form textarea{min-height:8em;scroll-margin-block:90px 12em}
 .support-card p,.help-form p{max-width:65ch;overflow-wrap:anywhere}
+.arrival-plan>ol{list-style:none;padding-left:16px;margin:12px 0;max-width:60ch}
+.arrival-plan>ol>li{position:relative;border-left:2px solid #dccdc0;padding:0 0 20px 20px;overflow-wrap:anywhere}
+.arrival-plan>ol>li:before{content:'';position:absolute;left:-7px;top:5px;width:12px;height:12px;background:#ae401e;border-radius:50%}
+.arrival-plan>ol>li:last-child{border-color:transparent;padding-bottom:0}
+.arrival-plan ul{padding-left:16px;margin-top:8px}
+.arrival-plan input[type=time]{width:100%;min-width:0;min-height:44px}
+.arrival-plan .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px}
+.arrival-plan form{margin-top:12px}
