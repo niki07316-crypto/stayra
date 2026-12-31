@@ -283,3 +283,5 @@ html:has(.viewer[open]){overflow:hidden}
 .special-days legend,.money-events summary{font-weight:750}
 .special-days input,.special-days .fields>*{min-width:0;max-width:100%;box-sizing:border-box}
 .money-events,.day-note{overflow-wrap:anywhere}
+
+:is(.mast,#site-nav) :is(a,button):focus-visible{outline:3px solid #fff!important;outline-offset:2px;box-shadow:0 0 0 6px #101114!important}

@@ -37,3 +37,9 @@ body :is(button:not(.leaflet-control *),summary,.textlink,#cards article>a,.jour
  .detail-grid #results .month .days{width:min(380px,100vw - 4px);position:relative;left:50%;transform:translateX(-50%);padding:4px;gap:0;box-sizing:border-box;background:white;border-radius:12px}
  .detail-grid #results .days button:focus-visible{outline-offset:-3px;box-shadow:none!important}
 }
+
+.offer-check footer{gap:12px;flex-wrap:wrap}
+.offer-check footer button,.offer-check label:has(input[type=checkbox]){min-height:44px}
+.offer-check footer button{min-width:44px}
+.offer-check label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px}
+[data-action=reprice] :is(input,select),#search-form :is(input,select):not([type=hidden]){border-color:#707784}

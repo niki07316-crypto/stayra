@@ -57,5 +57,6 @@ window.renderProperty=function listing(h,q,{previewStay,box,$,e,minFor,boundaryI
  suggestions.className='similar';suggestions.setAttribute('aria-live','polite');box.append(suggestions);
  similarHomes(h,q,suggestions);
  $('#summary').setAttribute('aria-live','polite');
+ $('#summary').setAttribute('aria-atomic','true');
  edit.oninput=()=>{box.querySelector('.room-period')?.remove();box.querySelector('.trip-total')?.remove();suggestions.remove();quotes.delete(+h.id);$('#summary').innerHTML=previewStay(h,edit)};
 };

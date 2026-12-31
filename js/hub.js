@@ -1678,7 +1678,8 @@ function drawMonth(el,move=0){
   const restriction=[forbidden(item.details,'noArrival',day)&&'без заезда',forbidden(item.details,'noDeparture',day)&&'без выезда'].filter(Boolean).join(', ');
   const special=owner&&item.rates?.[day]!=null;
   const cell=num+(special?'<small aria-hidden="true">◆</small>':'')+(restriction?'<small class="boundary" title="'+restriction+'">•</small>':'')+(!taken&&day>=today?'<small class="night-price">'+price+'</small>':'');
-  const label=shortDate(day)+(owner?(special?' · особая цена':' · базовая цена'):'')+(day===start?' · заезд':'')+(day===finish?' · выезд':'')+' · '+money(price)+(sources.length?' · '+sources.map(originLabel).join(', '):'')+(taken?' занято':picked?' выбрано':' свободно')+(restriction?' · '+restriction:'');
+  const spokenDate=new Date(day+'T00:00:00Z').toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+  const label=spokenDate+(owner?(special?' · особая цена':' · базовая цена'):'')+(day===start?' · заезд':'')+(day===finish?' · выезд':'')+' · '+money(price)+(sources.length?' · '+sources.map(originLabel).join(', '):'')+(taken?' занято':picked?' выбрано':' свободно')+(restriction?' · '+restriction:'');
   const endOnly=start&&!finish&&day>start;
   const leaving=!owner&&endOnly;
   const nights=leaving?(Date.parse(day)-Date.parse(start))/86400000:0;
@@ -1697,7 +1698,7 @@ function drawMonth(el,move=0){
   const only=leaving&&allowed&&(taken||forbidden(item.details,'noArrival',day));
   const departure=day===finish&&start&&finish>start;
   const edge=day===start?' arrival':departure?' departure':'';
-  html+=owner?'<button type="button" data-day="'+day+'" class="'+cls+'" aria-label="'+label+'" '+(day<today?'disabled':'')+'>'+cell+'</button>':!form?'<span class="'+cls+'" aria-label="'+label+'">'+cell+'</span>':'<button type="button" data-guest-day="'+day+'" class="'+((only?'checkout':cls)+edge)+'" data-reason="'+e(reason)+'" aria-label="'+e((only?shortDate(day)+' · только выезд':departure?shortDate(day)+' · выбранный выезд':label)+(reason?' · '+reason:''))+'" '+(allowed?'':'aria-disabled="true"')+'>'+ (only||departure?num+'<small>Выезд</small>':cell)+'</button>';
+  html+=owner?'<button type="button" data-day="'+day+'" class="'+cls+'" aria-label="'+label+'" '+(day<today?'disabled':'')+'>'+cell+'</button>':!form?'<span class="'+cls+'" aria-label="'+label+'">'+cell+'</span>':'<button type="button" data-guest-day="'+day+'" class="'+((only?'checkout':cls)+edge)+'" data-reason="'+e(reason)+'" aria-label="'+e((departure?spokenDate+' · выбранный выезд':only?spokenDate+' · только выезд':label)+(reason?' · '+reason:''))+'" '+(allowed?'':'aria-disabled="true"')+'>'+ (only||departure?num+'<small>Выезд</small>':cell)+'</button>';
   first.setUTCDate(num+1)
  }
  const limitText=[['noArrival','без заезда'],['noDeparture','без выезда']].map(([k,t])=>item.details?.[k]?.length?t+' — '+item.details[k].map(x=>weekdays[x-1]).join(', '):'').filter(Boolean).join('. ');
