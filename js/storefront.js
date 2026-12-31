@@ -194,21 +194,33 @@ if(!window.Prostoria){
   function refresh(){
    button.textContent=chosen.has(h.id)?'Убрать из сравнения':'Сравнить';
    button.setAttribute('aria-pressed',String(chosen.has(h.id)));
-   compare.hidden=!chosen.size;compare.querySelector('summary').textContent='Сравнение · '+chosen.size+' из 4';
+   compare.hidden=!chosen.size;compare.querySelector('summary').textContent='Сравнение · '+chosen.size+' из 3';
    const box=compare.querySelector('div');box.replaceChildren();
    for(const {item,link,toggle} of chosen.values()){
     const section=document.createElement('section'),a=document.createElement('a'),remove=document.createElement('button');
     a.textContent=item.title;a.href=link;section.append(a);
     const q=new URL(link).searchParams;
-    for(const text of [q.get('start')?q.get('start')+' — '+q.get('finish'):'Базовая цена за ночь',item.total.toLocaleString('ru')+' ₽',item.district||'Район не указан','Спальных мест · '+(item.beds||'уточнить'),'Кроватей · '+(item.bedCount||'уточнить'),item.cancelPolicy==='free-v1'?'Без штрафа до дня заезда':'Отмену уточните у хозяина',deposit(item),'До '+item.capacity+' гостей', 'Удобства · '+(convenience.filter(k=>item.amenities?.includes(k)).map(k=>labels[k]).join(', ')||'уточнить'),q.get('children')==='yes'?'Можно с детьми':'Дети · уточнить условия',q.get('pets')==='yes'?'Можно с питомцами':'Питомцы · уточнить условия']){
-     const line=document.createElement('p');line.textContent=text;section.append(line)
+    if(q.get('start')){
+     const fee=Math.round(item.total*9)/100;
+     add(section,'p',[q.get('start'),q.get('finish')].map(v=>v.split('-').reverse().join('.')).join(' — '));
+     add(section,'strong',money(item.total)+' за весь срок');
+     add(section,'p','Расчёт при 9% · онлайн '+money(fee)+' · при заселении '+money(Math.round((item.total-fee)*100)/100));
+     if(item.deposit!=null)add(section,'p','С учётом залога понадобится '+money(item.total+Number(item.deposit))+'. После полного возврата залога расходы составят '+money(item.total)+'.');
+     if(item.cancelPolicy==='free-v1')add(section,'p','Без штрафа по '+new Date(Date.parse(q.get('start'))-day).toLocaleDateString('ru-RU',{timeZone:'UTC'})+' включительно, по времени жилья');
+    }
+    for(const text of [q.get('start')?'Точные условия — при бронировании':money(item.total)+' за ночь без дат',item.district||'Район не указан','Спальных мест · '+(item.beds||'уточнить'),'Кроватей · '+(item.bedCount||'уточнить'),item.cancelPolicy==='free-v1'?(q.get('start')?'':'Без штрафа до дня заезда'):'Отмену уточните у хозяина',deposit(item),'До '+item.capacity+' гостей', 'Удобства · '+(convenience.filter(k=>item.amenities?.includes(k)).map(k=>labels[k]).join(', ')||'уточнить'),q.get('children')==='yes'?'Можно с детьми':'Дети · уточнить условия',q.get('pets')==='yes'?'Можно с питомцами':'Питомцы · уточнить условия']){
+     if(text)add(section,'p',text)
+    }
+    if(chosen.size>1)for(const k of convenience){
+     const value=x=>x.amenities?.includes(k)?'Есть':'Не указано';
+     if(new Set([...chosen.values()].map(x=>value(x.item))).size>1)add(section,'p',labels[k]+' · '+value(item)).className='feature-diff';
     }
     remove.type='button';remove.textContent='Убрать';remove.onclick=()=>toggle.click();section.append(remove);box.append(section)
    }
   }
   button.onclick=()=>{
    if(chosen.has(h.id))chosen.delete(h.id);
-   else if(chosen.size===4){compare.open=true;compare.querySelector('summary').textContent='Выбрано 4 из 4 · уберите один вариант';compare.querySelector('summary').focus();return}
+   else if(chosen.size===3){compare.open=true;compare.querySelector('summary').textContent='Выбрано 3 из 3 · уберите один вариант';compare.querySelector('summary').focus();return}
    else chosen.set(h.id,{item:h,link:url.href,toggle:button});
    refresh()
   };
@@ -495,7 +507,13 @@ function counted(n,one,few,many){
    const filtered=[...el('filters').querySelectorAll('input,select')].some(e=>e.type==='checkbox'?e.checked:e.value!=='');
    if(!absent&&filtered&&chips&&!bbox&&!collection&&el('examples').hidden)suggestRemoval(q,payload,version,actions);
    if(!absent&&filtered)action('Сбросить фильтры',()=>el('reset').click());
-   if(!absent&&q.start)action('Изменить даты',()=>start.focus());
+   if(!absent&&q.start){
+    action('Изменить даты',()=>start.focus());
+    if(!collection&&el('options')){
+     el('options').hidden=false;el('order').closest('label').hidden=true;el('order-note').textContent='';
+     flexible(payload,null,version)
+    }
+   }
    if(other.length===1)action('Проверить · '+other[0].textContent,()=>other[0].click());
    if(other.length>1)action('Все города',()=>el('towns').querySelector('a').click());
    action('Изменить город',()=>{city.focus();city.select()});
@@ -694,33 +712,85 @@ function counted(n,one,few,many){
  const more=el('more');
  function flexible(payload,home,key){
   const button=el('flex'),box=el('flex-list');
+  if(!button)return;
   box.replaceChildren();button.disabled=false;
   button.hidden=!payload.start||!payload.finish||!!collection;
-  button.onclick=async()=>{
-   if(box.childElementCount){box.replaceChildren();return}
-   button.disabled=true;box.textContent='Сравниваем стоимость за тот же срок…';
-   const shift=(v,n)=>new Date(Date.parse(v)+n*day).toISOString().slice(0,10);
-   const options=await Promise.all([-1,1].map(async n=>{
-    const start=shift(payload.start,n),finish=shift(payload.finish,n);
-    if(start<today)return null;
-    const label=[start,finish].map(x=>x.split('-').reverse().join('.')).join(' – ');
-    const data={...payload,start,finish,ids:String(home.id)};
-    try{
-     const r=await api('search',data);
-     const item=r.homes.find(x=>x.id===home.id);
-     if(!item)return document.createTextNode(label+' · нет варианта по фильтрам');
-     const delta=item.total-home.total,a=document.createElement('a');
-     delete data.ids;if(kids())data.kids=String(kids());
-     a.href='/search?'+new URLSearchParams(data);
-     a.textContent=label+' · '+item.total.toLocaleString('ru')+' ₽ ('+(delta>0?'+':'')+delta.toLocaleString('ru')+' ₽)';
-     return a
-    }catch{return document.createTextNode(label+' · не удалось проверить')}
-   }));
-   if(key!==generation)return;
-   box.textContent='Сравнение для «'+home.title+'» · '+home.total.toLocaleString('ru')+' ₽ за выбранные даты';
-   for(const option of options.filter(Boolean)){const row=document.createElement('div');row.append(option);box.append(row)}
-   button.disabled=false
-  }
+  button.textContent=home?'Сравнить даты':'Найти ближайшие даты';
+  button.setAttribute('aria-expanded','false');
+  const iso=n=>new Date(n).toISOString().slice(0,10);
+  const first=Date.parse(payload.start),nights=(Date.parse(payload.finish)-first)/day;
+  const stamp=v=>v.split('-').reverse().join('.');
+  const childCount=kids();
+  let run=0;
+  button.onclick=()=>{
+   run++;
+   if(box.childElementCount){box.replaceChildren();button.setAttribute('aria-expanded','false');return}
+   button.setAttribute('aria-expanded','true');
+   add(box,'strong',home?home.title+' · '+money(home.total):'Ищем в пределах недели от заезда');
+   add(box,'p','Ночей · '+nights+'. Сохраняем гостей и фильтры. Исходные даты не изменятся.');
+   const tools=add(box,'div',''),out=add(box,'div','');
+   tools.className='window-tools';
+   const offsets=Array.from({length:14},(_,i)=>(i%2?1:-1)*(1+Math.floor(i/2)));
+   const friday=(5-new Date(first).getUTCDay()+7)%7;
+   const weekend=friday>=5?friday-7:friday;
+   const month=[];
+   for(let i=0;i<31;i++){
+    const t=Date.parse(payload.start.slice(0,8)+'01')+i*day;
+    if(iso(t).slice(0,7)===payload.start.slice(0,7)&&iso(t+nights*day-1).slice(0,7)===payload.start.slice(0,7))month.push((t-first)/day)
+   }
+   function tool(text,values,mode){
+    const btn=add(tools,'button',text);btn.type='button';
+    btn.onclick=async()=>{
+     const ticket=++run,valid=()=>key===generation&&ticket===run&&navigator.onLine;
+     for(const b of tools.children)b.setAttribute('aria-pressed',String(b===btn));
+     out.replaceChildren();
+     const status=add(out,'p','Проверяем даты…');
+     if(mode==='month'){
+      const stop=add(out,'button','Остановить поиск');stop.type='button';
+      stop.onclick=()=>{run++;status.textContent='Поиск остановлен. Исходные даты сохранены.';stop.remove();btn.focus()};
+     }
+     const found=[];let failed=0;
+     const dates=values.filter(i=>iso(first+i*day)>=today);
+     for(const i of dates){
+      if(!valid())return;
+      const start=iso(first+i*day),finish=iso(first+(i+nights)*day);
+      const data={...payload,start,finish};
+      if(home)data.ids=String(home.id);
+      try{
+       const item=i===0&&home?home:(await api('search',data)).homes.find(x=>!home||x.id===home.id);
+       if(!valid())return;
+       if(item&&(!data.high||item.total<=+data.high)&&(!data.low||item.total>=+data.low))found.push({start,finish,item});
+      }catch{if(!valid())return;failed++}
+      status.textContent='Проверено дат заезда · '+(dates.indexOf(i)+1)+' из '+dates.length;
+      if(mode==='near'&&found.length===3)break;
+     }
+     if(!valid())return;
+     out.querySelector('button')?.remove();
+     if(mode==='month')found.sort((a,b)=>a.item.total-b.item.total);
+     status.textContent=(failed?'Часть дат не удалось проверить. ':'')+(found.length?
+      mode==='month'?'Минимум среди проверенных дат · '+stamp(found[0].start).slice(3):'Варианты за весь срок':
+      !dates.length?'Нет подходящих дат в этом периоде.':'Доступных вариантов по фильтрам не найдено.');
+     for(const {start,finish,item} of found.slice(0,mode==='month'?1:3)){
+      const pretty=document.documentElement.dataset.homes?.split(',').includes(String(item.id));
+      const link=new URL(pretty?'/home-'+item.id:'/hub',location.href);
+      link.search=new URLSearchParams({...payload,start,finish});
+      if(!pretty){link.searchParams.set('home',item.id);link.hash='catalog'}
+      if(childCount)link.searchParams.set('kids',childCount);
+      if(payload.pets==='yes')link.searchParams.set('animal','yes');
+      const a=add(out,'a',stamp(start)+' — '+stamp(finish));a.href=link;
+      if(!home)add(a,'span',item.title);
+      const delta=home?home.total-item.total:0;
+      add(a,'strong',money(item.total)+(delta>0?' · дешевле на '+money(delta):delta<0?' · дороже на '+money(-delta):home?' · та же цена':''));
+      if(item.originalTotal>item.total)add(a,'small','В цену уже включена скидка '+money(item.originalTotal-item.total));
+     }
+    };
+    return btn
+   }
+   const initial=tool(home?'± 1 день':'До трёх вариантов',home?[-1,1]:offsets,'near');
+   if(nights<=2)tool('Пт–вс · '+stamp(iso(first+weekend*day)),nights===2?[weekend]:[weekend,weekend+1],'weekend');
+   if(home&&month.length)tool('Минимум за месяц',month,'month');
+   initial.click()
+  };
  }
  let known=[],timer,seq=0;
  const options=document.createElement('div');options.className='city-options';options.id='city-options';city.setAttribute('aria-controls',options.id);options.setAttribute('role','group');options.setAttribute('aria-label','Уточнить город');

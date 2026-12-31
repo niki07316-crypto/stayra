@@ -101,3 +101,15 @@
 #geo:has(.map-pick:not([hidden])),#geo:has(.tile-retry:not([hidden])){max-height:calc(100dvh - 100px);overflow:auto}
 #map .price-pin span{white-space:nowrap;display:inline-block;width:max-content}
 @media(max-width:950px){#geo:has(.map-pick:not([hidden])),#geo:has(.tile-retry:not([hidden])){max-height:none}}
+
+#flex-list .window-tools{display:flex;gap:6px;flex-wrap:wrap}
+.window-tools button{border:1px solid #756b64;border-radius:20px;min-height:44px;background:white;color:#352921;padding:8px 13px;font:inherit;cursor:pointer}
+.window-tools button[aria-pressed=true]{background:#352921;color:white}
+#flex-list a{display:grid;gap:5px;margin:8px 0;padding:14px;background:white;border-radius:12px;border:1px solid #d5ccc4;color:#332a25;text-decoration:none}
+#flex-list a:is(:hover,:focus-visible){border-color:#ac3d1c}
+#flex-list a strong{color:#993416}
+#compare .feature-diff{background:#ffead9;padding:8px;border-radius:8px}
+#compare section>a{display:block;margin-bottom:12px}
+#flex-list button{min-height:44px}
+#compare section p{line-height:1.45;margin:8px 0}
+#compare section>strong{display:block;font-size:16px}
