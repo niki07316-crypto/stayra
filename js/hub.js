@@ -1698,7 +1698,7 @@ function drawMonth(el,move=0){
   const only=leaving&&allowed&&(taken||forbidden(item.details,'noArrival',day));
   const departure=day===finish&&start&&finish>start;
   const edge=day===start?' arrival':departure?' departure':'';
-  html+=owner?'<button type="button" data-day="'+day+'" class="'+cls+'" aria-label="'+label+'" '+(day<today?'disabled':'')+'>'+cell+'</button>':!form?'<span class="'+cls+'" aria-label="'+label+'">'+cell+'</span>':'<button type="button" data-guest-day="'+day+'" class="'+((only?'checkout':cls)+edge)+'" data-reason="'+e(reason)+'" aria-label="'+e((departure?spokenDate+' · выбранный выезд':only?spokenDate+' · только выезд':label)+(reason?' · '+reason:''))+'" '+(allowed?'':'aria-disabled="true"')+'>'+ (only||departure?num+'<small>Выезд</small>':cell)+'</button>';
+  html+=owner?'<button type="button" data-day="'+day+'" class="'+cls+'" aria-label="'+label+'" '+(day<today?'disabled':'')+'>'+cell+'</button>':!form?'<span class="'+cls+'" aria-label="'+label+'">'+cell+'</span>':'<button type="button" data-guest-day="'+day+'" class="'+((only?'checkout':cls)+edge)+'" data-reason="'+e(reason)+'" aria-label="'+e((reason?spokenDate:departure?spokenDate+' · выбранный выезд':only?spokenDate+' · только выезд':label)+(reason?' · '+reason:''))+'" '+(allowed?'':'aria-disabled="true"')+'>'+ (only||departure?num+'<small>Выезд</small>':cell)+'</button>';
   first.setUTCDate(num+1)
  }
  const limitText=[['noArrival','без заезда'],['noDeparture','без выезда']].map(([k,t])=>item.details?.[k]?.length?t+' — '+item.details[k].map(x=>weekdays[x-1]).join(', '):'').filter(Boolean).join('. ');
