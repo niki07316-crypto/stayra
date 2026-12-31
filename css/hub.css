@@ -285,3 +285,8 @@ button{border:none;background:none;padding:0}
 .panel label:has(> #unresolved){display:flex;align-items:center;gap:10px;min-height:44px}
 .panel #unresolved{flex:0 0 20px;width:20px;height:20px;min-height:20px;accent-color:#b83d21}
 #net{font-variant-numeric:tabular-nums;line-height:1.55}
+
+.help-form [data-trip-hint]{border-inline-start:3px solid #ac3d1c;padding:10px 14px;background:white;color:#352921;line-height:1.55;max-width:62ch}
+.help-form :is(select,textarea){width:100%;min-width:0;box-sizing:border-box}
+.help-form textarea{min-height:8em;scroll-margin-block:90px 12em}
+.support-card p,.help-form p{max-width:65ch;overflow-wrap:anywhere}

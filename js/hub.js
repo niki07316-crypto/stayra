@@ -544,11 +544,26 @@ function housingReport(h,appeal=false){
 const topics={listing:'Жалоба на объявление',appeal:'Обжалование решения',keys:'Нет ключей',noShow:'Незаезд',issue:'Проблема на месте',transfer:'Просьба о переводе'};
 const outcomes={fixed:'Проблема решена',unavailable:'Замены нет',unconfirmed:'Не удалось подтвердить'};
 const optionsFor=items=>Object.entries(items).map(([v,title])=>'<option value="'+v+'">'+title+'</option>').join('');
+const tripIssues={
+ keys:['Нет ключей','keys','Напишите хозяину в переписке поездки. Укажите время приезда и что мешает попасть внутрь. Код от двери не присылайте.'],
+ contact:['Хозяин не отвечает','keys','Укажите время заезда, когда вы написали или позвонили и удалось ли попасть в квартиру. Сообщения в поездке сохранятся.'],
+ photos:['Не как на фото','issue','Перечислите отличия от фотографий в объявлении и когда вы их заметили. Сохраните фотографии без людей и документов у себя.'],
+ refusal:['Отказ от заселения','issue','Уточните, кто отказался, по какой причине и переданы ли ключи. Обращение не отменяет бронь и не оформляет возврат.'],
+ noShow:['Гость не приехал','noShow','Проверьте время заезда, договорённости в переписке и статус брони. Если гость отменил поездку заранее, выберите «Другая проблема» и укажите дату отмены.'],
+ issue:['Другая проблема','issue','Опишите проблему и желаемое решение. Для спора о залоге укажите сумму.']
+};
+box.addEventListener('change',event=>{
+ const pick=event.target;
+ if(!pick.matches('[data-trip-issue]'))return;
+ const hint=pick.form.querySelector('[data-trip-hint]');
+ hint.textContent=tripIssues[pick.value]?.[2]||'';
+ hint.hidden=!hint.textContent;
+});
 function helpForm(stay,tid){
- const topic=stay?hidden('stay',stay)+'<label>Что случилось<select name="topic" required><option value="">Выберите тему</option>'+optionsFor({keys:topics.keys,noShow:topics.noShow,issue:topics.issue})+'</select></label>':hidden('thread',tid)+hidden('topic','transfer');
+ const topic=stay?hidden('stay',stay)+'<label>Что случилось<select name="topic" data-trip-issue required><option value="">Выберите тему</option>'+optionsFor(Object.fromEntries(Object.entries(tripIssues).map(([k,v])=>[k,v[0]])))+'</select></label><p data-trip-hint role="status" hidden></p>':hidden('thread',tid)+hidden('topic','transfer');
  return '<details class="help-form"><summary>'+(stay?'Помощь с поездкой №'+Number(stay):'Сообщить о просьбе перевести деньги')+'</summary>'+
- (stay?'<p>Для спора о залоге или ущербе выберите проблему с проживанием. Укажите сумму и обстоятельства. Отправка обращения не списывает деньги.</p>':'')+'<p>Обращение увидит поддержка. Не указывайте данные карт, пароли и коды доступа.</p>'+
- form('report',null,topic+area('Опишите ситуацию','text',800),'Отправить обращение',true)+'</details>';
+ (stay?'<p>Ответ появится в разделе «Помощь». Обращение не меняет статус брони.</p>':'')+'<p>Обращение увидит поддержка. Не указывайте данные карт, пароли и коды доступа.</p>'+
+ form('report',null,topic+area('Опишите ситуацию','text',stay?750:800),'Отправить обращение',true)+'</details>';
 }
 function tripLinks(r){
  const event=!+r.owner&&r.state==='approved'&&r.group!=='past'&&(!r.license||r.license.phase==='paid')&&+r.accessUntil>+r.arriveAt?
@@ -2442,6 +2457,11 @@ box.onsubmit=async ev=>{
  ev.preventDefault();if(busy)return;
  const f=ev.target,key=epoch,{action,home,version}=f.dataset;
  const data={home,version,...Object.fromEntries(new FormData(f))};
+ if(action==='report'&&f.querySelector('[data-trip-issue]')){
+  const entry=tripIssues[data.topic];
+  if(!entry||!data.text.trim()){tell('Выберите тему и опишите ситуацию.',true);return}
+  data.topic=entry[1];data.text=entry[0]+'. '+data.text.trim();
+ }
  if(action==='edit'){
   const plan=[...f.querySelectorAll('[data-rows] .fields')].map(row=>({type:row.querySelector('select').value,places:+row.querySelector('input').value}));
   if(plan.length&&(plan.length!==+data.rooms||plan.reduce((sum,r)=>sum+r.places,0)!==+data.beds||+data.beds>+data.capacity)){tell('Проверьте число комнат, сумму спальных мест и вместимость.',true);return}
