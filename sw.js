@@ -1,5 +1,5 @@
 'use strict';
-const version='prostoria-static-h23';
+const version='prostoria-static-h24';
 const assets=['/offline.html','/img/prostoria.svg','/img/app-192.png','/img/app-512.png'];
 self.addEventListener('install',event=>event.waitUntil(
  caches.open(version).then(cache=>cache.addAll(assets)).then(()=>self.skipWaiting())

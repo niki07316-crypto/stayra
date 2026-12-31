@@ -9,7 +9,7 @@
   const active=({listing:'search',booking:'search','booking-status':'trips'})[current]||current;
   const link=([key,icon,title],small=false)=>`<a href="${key}.html" ${active===key?'aria-current="page"':''}><i data-lucide="${icon}"></i>${small?({search:'Поиск',trips:'Поездки',cabinet:'Кабинет'})[key]||title:title}</a>`;
   header.innerHTML=`<div class="nav-inner">
-    <a class="brand-home" href="index.html" aria-label="Простория — на главную"><svg aria-hidden="true" class="prostoria-mark" width="36" height="36" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#ff395e"><path d="M6 57V19Q6 6 19 6H58V57H45V18H25L37 24V53L19 61V18Q18 19 18 23V57Z"/></svg>простория</a>
+    <a class="brand-home" href="index.html" aria-label="Простория — на главную"><svg aria-hidden="true" class="prostoria-mark" width="46" height="30" style="width:1.75em;height:1.1em;flex:none;margin-right:3px" viewBox="0 0 72 44"><path fill="#fff" d="M43 23V10l10-10 10 10v13Z"/><g fill="none" stroke="#ff345b" stroke-width="7"><path stroke-linecap="round" d="M29 26H67"/><circle cx="17" cy="26" r="13"/></g><circle cx="17" cy="26" r="3.5" fill="#fff"/></svg>Простория</a>
     <nav aria-label="Основная навигация">${pages.slice(1).map(p=>link(p)).join('')}</nav>
     <a class="fav-link" href="/search?favs=1&amp;people=1" aria-label="Избранное"><i data-lucide="heart"></i><span id="global-fav-badge" class="hidden"></span></a>
     <a class="let-link" href="hub.html#manage"><i data-lucide="plus"></i>Сдать жильё</a>
