@@ -298,3 +298,11 @@ button{border:none;background:none;padding:0}
 .arrival-plan input[type=time]{width:100%;min-width:0;min-height:44px}
 .arrival-plan .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px}
 .arrival-plan form{margin-top:12px}
+.trip .arrival-info.large-guide{font-size:clamp(22px,5vw,32px);line-height:1.55;background:#fff;color:#161310;border:2px solid #392e28}
+.trip .arrival-info button{font-size:16px;min-height:44px;margin-top:12px}
+.arrival-backup{overflow-wrap:anywhere;max-width:60ch}
+.night-tip,.duty-list{background:#faf6ef;border-radius:16px;padding:16px;margin:12px 0;overflow-wrap:anywhere;min-width:0}
+.night-tip summary,.duty-list summary{cursor:pointer;font-weight:650;padding:8px 0}
+.night-tip li{margin:8px 0}
+.night-tip ul{padding-left:18px}
+.night-advice{margin:12px 0}

@@ -704,16 +704,22 @@ function arrivalPlan(r){
  if(rules.pets==='no')list.push('Проживание с питомцами не предусмотрено.');
  const request=+r.thread?form('send',null,hidden('thread',Number(r.thread))+hidden('arrivalStay',r.id)+
  '<div class="fields"><label>Приеду с<input type="time" required name="from"></label><label>До<input type="time" required name="until"></label></div><p>Местное время жилья. Если конец раньше начала, интервал заканчивается на следующий день. Дождитесь ответа хозяина в переписке.</p>','Отправить время хозяину'):'';
- return '<details class="arrival-plan"><summary>План заезда и выезда</summary><ol><li><b>Перед дорогой</b><ul>'+list.map(text=>'<li>'+e(text)+'</li>').join('')+'</ul></li><li><b>'+shortDate(r.start)+' · заезд '+(rules.arrival?'с '+e(rules.arrival):'по согласованию')+'</b>'+request+'</li><li><b>При входе</b><p>Проверьте ключи и состояние жилья. Сообщите хозяину о повреждениях в переписке.</p></li><li><b>'+shortDate(r.finish)+' · выезд '+(rules.departure?'до '+e(rules.departure):'по согласованию')+'</b><p>Верните ключи'+(+rules.deposit>0?' и уточните возврат залога':'')+'.</p></li></ol></details>'
+ return '<details class="arrival-plan"><summary>План заезда и выезда</summary><ol><li><b>Перед дорогой</b><ul>'+list.map(text=>'<li>'+e(text)+'</li>').join('')+'</ul></li><li><b>'+shortDate(r.start)+' · заезд '+(rules.arrival?'с '+e(rules.arrival):'по согласованию')+'</b>'+request+'</li><li><b>При входе</b><p>Проверьте замки, воду и состояние мебели. Отметьте повреждения в переписке с хозяином до распаковки вещей.</p></li><li><b>'+shortDate(r.finish)+' · выезд '+(rules.departure?'до '+e(rules.departure):'по согласованию')+'</b><p>Верните ключи'+(+rules.deposit>0?' и уточните возврат залога':'')+'.</p></li></ol></details>'
 }
 function tripExtras(r){
- if(+r.owner)return '';
+ if(+r.owner){
+  if(r.state!=='approved'||r.group==='past'||r.license&&r.license.phase!=='paid')return '';
+  const d=r.snapshot?.rules,valid=t=>typeof t==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t);
+  if(!valid(d?.arrival)||!valid(d?.departure))return '';
+  const draft='Здравствуйте! По условиям поездки заезд '+shortDate(r.start)+' с '+d.arrival+', выезд '+shortDate(r.finish)+' до '+d.departure+' по местному времени. Подскажите, когда вас ждать?';
+  return '<details class="trip-extra"><summary>Подготовить ответ о заезде</summary><label>Черновик по условиям брони<textarea rows="5" maxlength="800">'+e(draft)+'</textarea></label><small>Проверьте текст и перенесите его в переписку. Ничего не отправлено.</small></details>'
+ }
  const active=r.state==='approved',visible=active&&r.group!=='past';
  const vote=visible?'<p>Нужен ли вам трансфер к жилью? Это опрос. Заказа и оплаты нет. Ответ связан с бронью, перевозчику ничего не передаём.</p>'+
  form('transportInterest',null,hidden('stay',r.id)+'<label>Ваш ответ<select required name="answer"><option value="">Выберите</option>'+optionsFor(transferLabels)+'</select></label>',r.interest?'Изменить ответ':'Ответить'):'';
  const remove=r.interest?'<p>Ваш ответ · '+e(transferLabels[r.interest])+'</p>'+form('transportInterest',null,hidden('stay',r.id)+hidden('answer','remove'),'Удалить ответ'):'';
  const transport=visible||remove?'<details><summary>Трансфер · опрос</summary>'+remove+vote+'</details>':'';
- const business=active?'<details><summary>Для командировки</summary><p>Скачайте черновик для согласования расходов. Это не счёт и не чек. Поля остаются в этой вкладке. Не вводите паспортные или банковские данные.</p>'+
+ const business=active?'<details><summary>Для командировки</summary><p>Список документов от хозяина не подтверждён. Уточните в переписке, сможет ли он выдать договор и подтверждение оплаты проживания.</p><p>Скачайте черновик для согласования расходов. Это не счёт и не чек. Поля остаются в этой вкладке. Не вводите паспортные или банковские данные.</p>'+
  form('businessDraft',null,hidden('stay',r.id)+field('Путешественник','traveller','','text','required maxlength="90" autocomplete="off"')+field('Плательщик или организация','payer','','text','required maxlength="120" autocomplete="off"'),'Скачать черновик · TXT')+'</details>':'';
  return '<div class="trip-extra">'+(visible&&(!r.license||r.license.phase==='paid')?arrivalPlan(r):'')+extension(r)+business+transport+'</div>'
 }
@@ -937,7 +943,8 @@ function reservations(w){
   ${r.state==='approved'?`<section class="trip-paper"><h2>Простория · Памятка о поездке</h2><p>${e(stayLabel(r))}</p><p>${e(r.start)} — ${e(r.finish)} · гостей — ${Number(r.people)}</p><p>Стоимость за весь срок · ${money(r.totalMinor==null?r.total:r.totalMinor/100)}</p><p>Заезд · ${e(r.snapshot?.rules?.arrival||'уточнить')} · выезд · ${e(r.snapshot?.rules?.departure||'уточнить')}</p><p>${e(localDeadline(r))}</p><small>Памятка не подтверждает оплату. Адрес и контакты доступны в личном кабинете по условиям поездки.</small></section><p>Гость и хозяин · диалог №${+r.thread}</p>
   <div class="line trip-tools"><button data-print-trip>Печать памятки</button><small>Без адреса, контактов и номера брони. Памятка не заменяет чек.</small>
   ${r.group!=='past'&&(!r.license||r.license.phase==='paid')?(r.accessFrom&&clockNow()<r.accessFrom*1000?'<small>Инструкции откроются '+date(r.accessFrom)+'</small>':'<button data-arrival>Как заселиться</button>'):''}</div>
-  <p class="arrival-info" role="status" hidden></p>`:''}
+  <p class="arrival-info" role="status" hidden></p>
+  ${!owner&&r.group!=='past'?'<p class="arrival-backup">При слабой связи · <a class="textlink" href="tel:+79953672998">позвонить в поддержку Простории</a>. Не сообщайте коды доступа.</p>':''}`:''}
   ${r.history?.length?'<details class="events"><summary>История заявки</summary>'+r.history.map(x=>'<p>'+date(x.created)+' · '+(x.state==='approved'&&r.license?'Резерв открыт':states[x.state])+'</p>').join('')+(r.state==='expired'?'<p>'+date(r.expires)+' · Срок истёк</p>':'')+'</details>':''}
   ${pending?'<p>Срок ответа до '+date(r.expires)+' по вашему времени</p>':''}
   ${pending&&owner?'<p class="decision-guide">'+(r.license?'После согласия у гостя будет 15 минут на оплату. Бронь подтвердится после проверки платежа.':'После согласия даты займёт этот гость. Расчёт с гостем — напрямую.')+'</p>':''}
@@ -1979,6 +1986,67 @@ function incidentGuide(){
  '<p>Укажите время, действие и код ошибки. Не отправляйте пароль, коды входа, данные карт, документы или код от двери.</p></details>'
 }
 
+function gapAdvice(h,periods,from){
+ if(h.details?.units)return '';
+ const rows=[],key='prostoria.hideAdvice.'+Number(h.id);
+ for(let i=1;i<periods.length;i++){
+  const prev=periods[i-1],next=periods[i],a=prev.finish,b=next.start;
+  if(!a||!b||!from||a<from||Date.parse(b)-Date.parse(a)!==86400000||prev.hold||next.hold||
+   ![prev,next].every(p=>/^stay\d+$/.test(p.source))||full(h,a,b))continue;
+  const min=minFor(h,a,b),reason=boundaryIssue(h,a,b),price=Number(h.rates?.[a]??h.price);
+  const title=shortDate(a)+' — '+shortDate(b);
+  const rule=reason|| (min>1?'Действует минимум '+min+' ночей. Для этой ночи потребовалось бы отдельное исключение. Общий минимум не меняйте.':'Минимум ночей позволяет такой срок.');
+  const amounts=[0,5,10].map(pct=>{
+   const gross=Math.round(price*(100-pct)/100);
+   return '<li>'+(pct?'Скидка '+pct+'%':'Без скидки')+' · '+money(gross)+' → хозяину '+money(Math.round(gross*91)/100)+'</li>'
+  }).join('');
+  rows.push('<section class="night-tip"><b>'+e(title)+'</b><p>'+e(rule)+'</p>'+
+   (!reason&&Number.isSafeInteger(price)&&price>0?'<details><summary>Оценить свободную ночь</summary><p>Проверьте оба промежутка между выездом и следующим заездом. Укажите меньший из них и обычное время уборки.</p><div class="fields"><label>Есть минут<input type="number" min="0" max="1440" step="1" required data-buffer></label><label>Нужно минут<input type="number" min="1" max="1440" step="1" required data-clean></label></div><p role="status"></p><div hidden><ul>'+amounts+'</ul><small>Расчёт при ставке 9% до налогов и уборки. Без доплат за гостей. Спрос не прогнозируем. Календарь и цена не изменятся.</small></div></details>':'')+'</section>');
+ }
+ if(!rows.length)return '';
+ let off=false;
+ try{off=localStorage.getItem(key)==='1'}catch{}
+ return '<section class="night-advice"><button type="button" aria-expanded="'+!off+'" data-advice="'+key+'">'+(off?'Показать':'Скрыть')+' советы по этой квартире</button><div '+(off?'hidden':'')+'><h3>Одна ночь между поездками</h3>'+rows.join('')+'</div></section>'
+}
+box.addEventListener('input',ev=>{
+ const tip=ev.target.closest('.night-tip');if(!tip)return;
+ const a=tip.querySelector('[data-buffer]'),b=tip.querySelector('[data-clean]');
+ const valid=a.validity.valid&&b.validity.valid,ok=valid&&a.valueAsNumber>=b.valueAsNumber;
+ const status=tip.querySelector('[role=status]');
+ status.textContent=!valid?'Укажите время в целых минутах.':ok?'Времени на уборку хватает по вашим данным.':'Времени недостаточно. Оставьте ночь свободной для подготовки.';
+ status.nextElementSibling.hidden=!ok
+});
+box.addEventListener('click',ev=>{
+ const btn=ev.target.closest('[data-advice]');if(!btn)return;
+ const content=btn.nextElementSibling;content.hidden=!content.hidden;
+ btn.textContent=(content.hidden?'Показать':'Скрыть')+' советы по этой квартире';
+ btn.setAttribute('aria-expanded',String(!content.hidden));
+ try{localStorage.setItem(btn.dataset.advice,content.hidden?'1':'0')}catch{}
+});
+function dutyQueue(w,group,items,day){
+ const rows=new Map(),add=(r,rank,text)=>{
+  if(!rows.has(r.id))rows.set(r.id,{r,rank,tasks:[]});
+  const row=rows.get(r.id);row.rank=Math.min(rank,row.rank);row.tasks.push(text)
+ };
+ const relevant=w.stays.filter(r=>+r.owner&&group.some(h=>+h.id===+r.home)&&
+  (r.state==='pending'||r.state==='approved'&&['upcoming','current'].includes(r.group)));
+ if(!day)for(const r of relevant){
+  if(r.state==='pending')add(r,0,'Заявка · ответить до '+date(r.expires));
+  if(r.move?.status==='pending')add(r,0,'Гость ожидает решения о переносе');
+  if(r.license?.phase==='due')add(r,1,'Ожидается оплата гостя · проверьте статус перед передачей ключей');
+  if(w.threads?.some(t=>+t.id===+r.thread&&+t.unread>0)&&relevant.filter(x=>+x.thread===+r.thread).length===1)add(r,2,'Есть непрочитанное сообщение');
+ }
+ for(const item of items){
+  const at=item.type==='Заезд'?item.r.arriveAt:item.r.accessUntil;
+  const clash=at&&items.some(other=>other!==item&&+at===+(other.type==='Заезд'?other.r.arriveAt:other.r.accessUntil));
+  add(item.r,clash?0:3,item.type+' · '+item.time+' · '+item.zone+(clash?' · совпадение по времени, проверьте распределение задач':''))
+ }
+ if(!rows.size)return '';
+ const ordered=[...rows.values()].sort((a,b)=>a.rank-b.rank||a.r.id-b.r.id);
+ return '<details class="duty-list" open><summary>'+(day?'События на дату':'Что требует внимания')+' · поездок '+ordered.length+'</summary>'+
+ ordered.map(({r,tasks})=>'<a class="shift-event" href="#incoming/'+Number(r.id)+'"><b>№'+Number(r.id)+' · '+e(r.title)+'</b>'+tasks.map(x=>'<span>'+e(x)+'</span>').join('')+'</a>').join('')+
+ '<small>По текущим данным · '+ordered.reduce((n,x)=>n+x.tasks.length,0)+' пунктов. Перед завершением смены обновите страницу и проверьте непрочитанные диалоги.</small></details>'
+}
 function shiftAgenda(w){
  if(!w.mine.length)return;
  const prefs=history.state?.shift||{};
@@ -2009,6 +2077,7 @@ function shiftAgenda(w){
   }
   items.sort((a,b)=>a.time.localeCompare(b.time)||a.r.id-b.r.id);
   out.innerHTML=items.map(({r,type,time,zone})=>'<a class="shift-event" href="#incoming/'+Number(r.id)+'"><b>'+type+' · '+e(time)+'</b><span>'+e(r.title)+' · №'+Number(r.id)+'</span><small>'+e(zone)+'</small></a>').join('')||'<p>На этот день предстоящих заездов и выездов нет.</p>';
+  const tasks=dutyQueue(w,group,items,day);if(tasks)out.innerHTML=tasks;
   if(known)out.innerHTML+='<p>К получению при заезде · <b>'+money(expected/100)+'</b></p><small>План по заездам с известной суммой. Прямой расчёт с гостем сервис не подтверждает.</small>';
   if(unit){
    const h=group[0],periods=[...(h.periods||[])].sort((a,b)=>a.start.localeCompare(b.start));
@@ -2017,12 +2086,30 @@ function shiftAgenda(w){
     if(end&&end<p.start&&end>=(h.today||'')&&p.start>(day||h.today))gaps.push(shortDate(end)+' — '+shortDate(p.start));
     if(p.finish>end)end=p.finish
    }
+   out.innerHTML+=gapAdvice(h,periods,day&&day>h.today?day:h.today);
    if(gaps.length&&!h.details?.units)out.innerHTML+='<h3>Между занятыми датами</h3><p>'+gaps.slice(0,3).map(e).join(' · ')+'</p><small>Промежутки в календаре. Проверьте ограничения заезда и минимальный срок.</small>';
    out.innerHTML+='<p><a class="textlink" href="/hub?resumeHome='+Number(h.id)+'#manage">Календарь объекта →</a></p>'
   }
  }
  select.onchange=dateInput.onchange=update;
  root.querySelector('button').onclick=()=>{dateInput.value='';update()};
+ const end=document.createElement('button'),summary=document.createElement('div');
+ end.type='button';end.textContent='Сводка к концу смены';
+ summary.setAttribute('role','status');
+ end.onclick=async()=>{
+  const previous=epoch;end.disabled=true;summary.textContent='Проверяем все объекты…';
+  try{
+   const fresh=await call('workspace');
+   if(previous!==epoch||!root.isConnected)return;
+   const pending=fresh.stays.filter(r=>+r.owner&&(r.state==='pending'||r.move?.status==='pending')).length;
+   const payments=fresh.stays.filter(r=>+r.owner&&r.state==='approved'&&r.license?.phase==='due').length;
+   const messages=fresh.threads.filter(t=>t.partner==='Гость'&&+t.unread>0).length;
+   const arrivals=fresh.stays.filter(r=>+r.owner&&r.state==='approved'&&r.start===r.today&&(!r.license||r.license.phase==='paid')&&r.arriveAt*1000>clockNow()).length;
+   summary.textContent='Все объекты · '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'. Ждут решения: '+pending+'. Ожидают оплаты: '+payments+'. Диалоги с непрочитанными сообщениями: '+messages+'. Предстоящие заезды сегодня: '+arrivals+'.';
+  }catch{summary.textContent='Не удалось обновить сводку. Проверьте подключение и повторите.'}
+  finally{end.disabled=false}
+ };
+ root.append(end,summary);
  update();box.querySelector('.stack').prepend(root)
 }
 function today(w){
@@ -2441,8 +2528,12 @@ box.onclick=async ev=>{
    try{
     const {info,remaining}=await call('arrivalInfo',{stay:trip.dataset.trip});
     if(key!==epoch||document.hidden||out.hidden)return;
+    const zoom=document.createElement('button');zoom.type='button';zoom.textContent='Увеличить инструкцию';zoom.setAttribute('aria-pressed','false');
+    zoom.onclick=()=>{const big=out.classList.toggle('large-guide');zoom.textContent=big?'Обычный размер':'Увеличить инструкцию';zoom.setAttribute('aria-pressed',String(big))};
+    out.classList.remove('large-guide');
     out.textContent=[info.guestAddress,info.guestArrival].filter(Boolean).join('\n')||'Попросите инструкцию у хозяина в переписке.';
-    setTimeout(()=>{out.textContent='';out.hidden=true},Math.min(60000,remaining*1000))
+    out.append(document.createElement('br'),zoom);
+    setTimeout(()=>{if(out.contains(zoom)){out.textContent='';out.hidden=true}},Math.min(60000,remaining*1000))
    }catch(err){out.textContent=err.status?err.message:'Нет связи. Повторите запрос.'}
    finally{b.disabled=false}
    return
@@ -2713,7 +2804,7 @@ async function refreshWorkspace(){
   if(['incoming','stays'].includes(page))for(const el of box.querySelectorAll('.arrival-info:not([hidden])')){
    if(!w.stays.some(r=>r.id==el.closest('.trip').dataset.trip&&r.state==='approved'&&(!r.license||r.license.phase==='paid')&&(!r.accessFrom||r.accessFrom*1000<=clockNow()&&r.accessUntil*1000>clockNow())))clearArrival()
   }
-  if(page==='today'&&!box.contains(document.activeElement))today(w);
+  if(page==='today'&&!box.contains(document.activeElement)&&!box.querySelector('.night-tip details[open]'))today(w);
   if(['incoming','stays'].includes(page)&&!box.contains(document.activeElement)&&!box.querySelector('details[open]'))reservations(w);
   if(page==='notices'){
    const queue=box.querySelector('[data-reply-queue]');
