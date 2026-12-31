@@ -57,7 +57,7 @@ if(!window.Prostoria){
       if(!Number.isFinite(trip.at)||Date.now()-trip.at>900000||trip.at>Date.now()){
         sessionStorage.removeItem(key);return
       }
-      if(['home','start','finish','people'].some(k=>trip[k]!==query.get(k))||trip.total!==query.get('prior')||!(+trip.total>0))return;
+      if(['home','start','finish','people'].some(k=>trip[k]!==query.get(k))||String(trip.total)!==query.get('prior')||!(+trip.total>0))return;
       const date=d=>new Date(d+'T00:00:00Z').toLocaleDateString('ru',{day:'numeric',month:'short',timeZone:'UTC'});
       const money=n=>Number(n).toLocaleString('ru')+' ₽';
       const card=document.createElement('div');
@@ -66,7 +66,7 @@ if(!window.Prostoria){
       add('b',trip.title);
       add('span',trip.city+' · гостей — '+trip.people);
       add('span',date(trip.start)+(trip.start.slice(0,4)!==trip.finish.slice(0,4)?' '+trip.start.slice(0,4):'')+' — '+date(trip.finish)+' '+trip.finish.slice(0,4));
-      add('b','За весь срок · '+money(trip.total));
+      add('b','Предварительно за весь срок · '+money(trip.total));
       add('small',+trip.deposit>0?'Возвратный залог отдельно · '+money(trip.deposit):trip.deposit==null?'Залог уточните у хозяина':'Предварительный расчёт');
       panel.querySelector('.switch').before(card)
     }catch{}
@@ -79,7 +79,7 @@ if(!window.Prostoria){
     const title=signup?'Создать аккаунт':recover?'Восстановить доступ':'Войти';
     const intro=query.get('ask')==='1'?'После входа откроем переписку по этому жилью.':booking?'После входа проверьте условия и подтвердите отправку. Сейчас платить не нужно.':hosting?'Для размещения жилья нужен аккаунт. В нём же можно бронировать поездки.':'Один аккаунт для поездок и сдачи жилья.';
     const identity=legacy?'<label>Прежний логин<input required name="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30"></label>':mobile;
-    panel.innerHTML=`<h1>${recover?title:hosting?'Сдать жильё':query.get('ask')==='1'?'Вопрос хозяину':booking?'Ваша заявка':'Моя Простория'}</h1>
+    panel.innerHTML=`<h1>${recover?title:hosting?'Сдать жильё':query.get('ask')==='1'?'Вопрос хозяину':booking?'Ваша поездка':'Моя Простория'}</h1>
       <p>${recover?'Введите последний резервный код. После восстановления вы получите новый код, а на других устройствах потребуется войти заново. По одному номеру без кода доступ восстановить нельзя.':intro}</p>
       <div class="switch"><button data-view="signin" aria-pressed="${view==='signin'}">Вход</button>
       <button data-view="signup" aria-pressed="${signup}">Регистрация</button></div>
@@ -193,6 +193,14 @@ if(!window.Prostoria){
         panel.innerHTML='<h1>Сохраните резервный код</h1><p>Он понадобится для восстановления доступа. Запишите его вместе с данными для входа в менеджер паролей. Повторно код не показывается.</p><b></b><code></code><button class="primary" data-view="me">Код сохранён, продолжить</button>';
         panel.querySelector('b').textContent=data.user.login;
         panel.querySelector('code').textContent=data.code;
+        if(booking){
+          const ask=query.get('ask')==='1';
+          const note=document.createElement('p');
+          note.textContent=ask?'После сохранения кода откроем переписку.':'Даты и число гостей сохранены. Перед бронированием ещё раз проверьте цену и доступность.';
+          const next=panel.querySelector('[data-view=me]');
+          next.before(note);
+          next.textContent=ask?'Код сохранён · к переписке':'Код сохранён · к поездке';
+        }
       } else if(data.user){
         const q=Prostoria.read();
         if(['me','signin'].includes(action)&&/^[1-9][0-9]{0,8}$/.test(q.get('home'))){

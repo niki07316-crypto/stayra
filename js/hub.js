@@ -2530,7 +2530,7 @@ box.onsubmit=async ev=>{
     const back=new URLSearchParams({home,city:homes.find(x=>+x.id===+home)?.city||'',prior:terms.total,kids:data.kids,animal:data.animal,early:data.early,start:terms.start,finish:terms.finish,people:terms.people});
     const item=homes.find(x=>+x.id===+home);
     try{
-     if(item&&!item.licenseBps)sessionStorage.setItem('prostoria.tripPreview',JSON.stringify({
+     if(item)sessionStorage.setItem('prostoria.tripPreview',JSON.stringify({
       at:Date.now(),home:String(home),title:item.title,city:item.city,start:terms.start,finish:terms.finish,
       people:terms.people,total:terms.total,deposit:item.details?.deposit
      }));
